@@ -6,20 +6,21 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    /**
-     * Run the migrations.
-     */
     public function up(): void
     {
         Schema::create('orders', function (Blueprint $table) {
             $table->id();
+            $table->foreignId('customer_id')->constrained()->restrictOnDelete();
+            $table->string('status')->default('pending');
+            $table->string('fulfillment_type')->default('dine_in'); // dine_in | takeout
+            $table->string('order_type')->default('food');          // food | retail
+            $table->text('notes')->nullable();
+            $table->decimal('total', 8, 2);
+            $table->timestamp('scheduled_at')->nullable();
             $table->timestamps();
         });
     }
 
-    /**
-     * Reverse the migrations.
-     */
     public function down(): void
     {
         Schema::dropIfExists('orders');
