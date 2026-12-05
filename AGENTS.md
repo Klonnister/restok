@@ -23,6 +23,12 @@
 - Backend only. Do NOT create Inertia pages, Vue components, or any frontend files until explicitly instructed.
 - Focus on migrations, models, relationships, enums, form requests, policies, and controllers only.
 
+## Frontend — Dark Mode
+- Every Vue component and layout MUST support dark mode.
+- Use `dark:` Tailwind variants on all hardcoded color classes (bg, text, border, ring, shadow).
+- Nuxt UI components handle dark mode automatically; only custom HTML elements need explicit `dark:` classes.
+- Do not test a frontend change as complete without verifying both light and dark appearances.
+
 </project-rules>
 
 <laravel-boost-guidelines>
