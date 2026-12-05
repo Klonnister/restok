@@ -11,7 +11,7 @@ const form = useForm({
 })
 
 function submit() {
-    form.put('/settings/password', {
+    form.put('/configuraciones/seguridad', {
         onFinish: () => form.reset(),
     })
 }
@@ -27,18 +27,18 @@ function submit() {
         <!-- Tabs -->
         <div class="flex gap-1 mb-8 border-b rk-border-muted">
             <Link
-                href="/settings/profile"
+                href="/configuraciones/perfil"
                 class="px-4 py-2 text-sm font-medium transition-colors border-b-2 -mb-px"
-                :class="$page.url.startsWith('/settings/profile')
+                :class="$page.url.startsWith('/configuraciones/perfil')
                     ? 'border-zinc-900 dark:border-white rk-text-strong'
                     : 'border-transparent rk-text-muted hover:rk-text-strong'"
             >
                 Perfil
             </Link>
             <Link
-                href="/settings/security"
+                href="/configuraciones/seguridad"
                 class="px-4 py-2 text-sm font-medium transition-colors border-b-2 -mb-px"
-                :class="$page.url.startsWith('/settings/security')
+                :class="$page.url.startsWith('/configuraciones/seguridad')
                     ? 'border-zinc-900 dark:border-white rk-text-strong'
                     : 'border-transparent rk-text-muted hover:rk-text-strong'"
             >

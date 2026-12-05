@@ -37,7 +37,7 @@ const navItems = [
         <aside class="w-56 rk-bg-elevated flex flex-col fixed inset-y-0 left-0 z-10">
             <!-- Usuario -->
             <Link
-                href="/settings/profile"
+                href="/configuraciones/perfil"
                 class="p-4 flex items-center gap-3 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors"
             >
                 <div class="w-9 h-9 rounded-full bg-zinc-200 dark:bg-zinc-700 flex items-center justify-center text-sm font-semibold shrink-0 rk-text-strong">
