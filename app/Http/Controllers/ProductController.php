@@ -6,6 +6,7 @@ use App\Http\Requests\ProductRequest;
 use App\Http\Resources\ProductResource;
 use App\Models\Category;
 use App\Models\Product;
+use App\Models\ProductType;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Inertia\Inertia;
@@ -16,8 +17,9 @@ class ProductController extends Controller
     public function index(): Response
     {
         return Inertia::render('Products/Index', [
-            'products'   => ProductResource::collection(Product::with('category')->ordered()->get())->resolve(),
+            'products' => ProductResource::collection(Product::with('category', 'productType')->ordered()->get())->resolve(),
             'categories' => Category::active()->ordered()->get(['id', 'name']),
+            'product_types' => ProductType::orderBy('name')->get(['id', 'name']),
         ]);
     }
 
@@ -47,12 +49,12 @@ class ProductController extends Controller
     public function list(): AnonymousResourceCollection
     {
         return ProductResource::collection(
-            Product::with('category')->ordered()->get()
+            Product::with('category', 'productType')->ordered()->get()
         );
     }
 
     public function show(Product $product): ProductResource
     {
-        return new ProductResource($product->load('category'));
+        return new ProductResource($product->load('category', 'productType'));
     }
 }

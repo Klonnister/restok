@@ -2,8 +2,6 @@
 
 namespace App\Models;
 
-use App\Enums\OrderType;
-use App\Enums\ProductType;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -21,11 +19,10 @@ class Product extends Model implements HasMedia
 
     protected $fillable = [
         'category_id',
+        'product_type_id',
         'name',
         'description',
         'price',
-        'type',
-        'order_type',
         'is_available',
         'sort_order',
     ];
@@ -34,8 +31,6 @@ class Product extends Model implements HasMedia
     {
         return [
             'price' => 'decimal:2',
-            'type' => ProductType::class,
-            'order_type' => OrderType::class,
             'is_available' => 'boolean',
         ];
     }
@@ -43,6 +38,11 @@ class Product extends Model implements HasMedia
     public function category(): BelongsTo
     {
         return $this->belongsTo(Category::class);
+    }
+
+    public function productType(): BelongsTo
+    {
+        return $this->belongsTo(ProductType::class);
     }
 
     public function orderItems(): HasMany
@@ -68,31 +68,6 @@ class Product extends Model implements HasMedia
     public function scopeOrdered(Builder $query): Builder
     {
         return $query->orderBy('sort_order');
-    }
-
-    public function scopeDishes(Builder $query): Builder
-    {
-        return $query->where('type', ProductType::Dish);
-    }
-
-    public function scopeAddons(Builder $query): Builder
-    {
-        return $query->where('type', ProductType::Addon);
-    }
-
-    public function scopeCombos(Builder $query): Builder
-    {
-        return $query->where('type', ProductType::Combo);
-    }
-
-    public function scopeForFood(Builder $query): Builder
-    {
-        return $query->where('order_type', OrderType::Food);
-    }
-
-    public function scopeForRetail(Builder $query): Builder
-    {
-        return $query->where('order_type', OrderType::Retail);
     }
 
     public function registerMediaCollections(): void
