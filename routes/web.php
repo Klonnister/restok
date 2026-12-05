@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Auth\AuthController;
 use App\Http\Controllers\Auth\RegisterController;
+use App\Http\Controllers\ProductController;
 use Illuminate\Support\Facades\Route;
 
 Route::redirect('/', '/login')->name('home');
@@ -17,8 +18,14 @@ Route::middleware('guest')->group(function () {
 Route::middleware('auth')->group(function () {
     Route::post('/logout', [AuthController::class, 'destroy'])->name('logout');
 
-    Route::prefix('admin')->name('admin.')->group(function () {
-        Route::get('/', fn () => response()->json(['status' => 'authenticated']))->name('dashboard');
+    Route::get('/productos', [ProductController::class, 'index'])->name('products.index');
+
+    Route::prefix('api')->name('api.')->group(function () {
+        Route::get('/productos', [ProductController::class, 'list'])->name('products.list');
+        Route::get('/productos/{product}', [ProductController::class, 'show'])->name('products.show');
+        Route::post('/productos', [ProductController::class, 'store'])->name('products.store');
+        Route::put('/productos/{product}', [ProductController::class, 'update'])->name('products.update');
+        Route::delete('/productos/{product}', [ProductController::class, 'destroy'])->name('products.destroy');
     });
 });
 
