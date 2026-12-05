@@ -1,3 +1,16 @@
+<script setup lang="ts">
+import { computed } from 'vue'
+import { useColorMode } from '@vueuse/core'
+
+const colorMode = useColorMode()
+const isDark = computed(() => colorMode.value === 'dark')
+
+function toggleDark() {
+    colorMode.value = isDark.value ? 'light' : 'dark'
+    document.cookie = `appearance=${colorMode.value}; path=/; max-age=31536000; SameSite=Lax`
+}
+</script>
+
 <template>
     <div class="min-h-screen flex">
         <div class="w-full flex">
@@ -8,6 +21,15 @@
                 <div class="absolute top-5 left-5">
                     <img src="/images/logos/logo-color.png" alt="Logo" class="h-8" />
                 </div>
+
+                <button
+                    type="button"
+                    class="absolute bottom-5 left-5 flex items-center gap-2 px-3 py-1.5 rounded-full text-sm text-white backdrop-blur-md bg-white/10 hover:bg-white/20 transition-colors"
+                    @click="toggleDark"
+                >
+                    <UIcon :name="isDark ? 'i-lucide-sun' : 'i-lucide-moon'" class="w-4 h-4" />
+                    {{ isDark ? 'Modo claro' : 'Modo oscuro' }}
+                </button>
             </div>
 
             <div class="w-full lg:w-1/2 rk-bg-surface flex items-center justify-center px-12 py-10 min-h-screen">
