@@ -3,51 +3,26 @@ import { ref, computed } from 'vue'
 import { useForm, router } from '@inertiajs/vue3'
 import AppLayout from '@/layouts/app/AppLayout.vue'
 import StatCard from '@/components/StatCard.vue'
+import type { Category, Product, ProductType } from '@/types'
 
 defineOptions({ layout: AppLayout })
-
-// ─── Types ───────────────────────────────────────────────────────────────────
-
-interface Category {
-    id: number
-    name: string
-}
-
-interface Product {
-    id: number
-    name: string
-    description: string | null
-    price: number
-    type: string
-    type_label: string
-    order_type: string
-    is_available: boolean
-    sort_order: number
-    category: Category
-}
 
 // ─── Props ────────────────────────────────────────────────────────────────────
 
 const props = defineProps<{
     products: Product[]
     categories: Category[]
+    product_types: ProductType[]
 }>()
 
 // ─── Options para selects ─────────────────────────────────────────────────────
 
-const typeItems = [
-    { label: 'Platillo', value: 'dish' },
-    { label: 'Adicional', value: 'addon' },
-    { label: 'Combo', value: 'combo' },
-]
-
-const orderTypeItems = [
-    { label: 'Comida', value: 'food' },
-    { label: 'Productos', value: 'retail' },
-]
-
 const categoryItems = computed(() =>
     props.categories.map(c => ({ label: c.name, value: c.id }))
+)
+
+const productTypeItems = computed(() =>
+    props.product_types.map(t => ({ label: t.name, value: t.id }))
 )
 
 // ─── Stats ────────────────────────────────────────────────────────────────────
@@ -80,8 +55,7 @@ const createForm = useForm({
     description: '',
     price: 0,
     category_id: null as number | null,
-    type: 'dish',
-    order_type: 'food',
+    product_type_id: null as number | null,
     is_available: true,
     sort_order: 0,
 })
@@ -111,8 +85,7 @@ const editForm = useForm({
     description: '',
     price: 0,
     category_id: null as number | null,
-    type: 'dish',
-    order_type: 'food',
+    product_type_id: null as number | null,
     is_available: true,
     sort_order: 0,
 })
@@ -123,8 +96,7 @@ function openEdit(product: Product) {
     editForm.description = product.description ?? ''
     editForm.price = product.price
     editForm.category_id = product.category.id
-    editForm.type = product.type
-    editForm.order_type = product.order_type
+    editForm.product_type_id = product.product_type.id
     editForm.is_available = product.is_available
     editForm.sort_order = product.sort_order
     editOpen.value = true
@@ -206,7 +178,7 @@ function availabilityColor(available: boolean) {
                     >
                         <td class="px-4 py-3 rk-text-strong">{{ product.name }}</td>
                         <td class="px-4 py-3 rk-text-muted">{{ product.category.name }}</td>
-                        <td class="px-4 py-3 rk-text-muted">{{ product.type_label }}</td>
+                        <td class="px-4 py-3 rk-text-muted">{{ product.product_type.name }}</td>
                         <td class="px-4 py-3 text-right rk-text-strong">
                             Q{{ product.price.toFixed(2) }}
                         </td>
@@ -273,12 +245,8 @@ function availabilityColor(available: boolean) {
                             <USelect v-model="createForm.category_id" :items="categoryItems" placeholder="Selecciona una categoría" class="w-full" />
                         </UFormField>
 
-                        <UFormField label="Tipo" :error="createForm.errors.type">
-                            <USelect v-model="createForm.type" :items="typeItems" class="w-full" />
-                        </UFormField>
-
-                        <UFormField label="Tipo de orden" :error="createForm.errors.order_type">
-                            <USelect v-model="createForm.order_type" :items="orderTypeItems" class="w-full" />
+                        <UFormField label="Tipo" :error="createForm.errors.product_type_id">
+                            <USelect v-model="createForm.product_type_id" :items="productTypeItems" placeholder="Selecciona un tipo" class="w-full" />
                         </UFormField>
 
                         <UFormField label="Disponible">
@@ -328,12 +296,8 @@ function availabilityColor(available: boolean) {
                             <USelect v-model="editForm.category_id" :items="categoryItems" class="w-full" />
                         </UFormField>
 
-                        <UFormField label="Tipo" :error="editForm.errors.type">
-                            <USelect v-model="editForm.type" :items="typeItems" class="w-full" />
-                        </UFormField>
-
-                        <UFormField label="Tipo de orden" :error="editForm.errors.order_type">
-                            <USelect v-model="editForm.order_type" :items="orderTypeItems" class="w-full" />
+                        <UFormField label="Tipo" :error="editForm.errors.product_type_id">
+                            <USelect v-model="editForm.product_type_id" :items="productTypeItems" class="w-full" />
                         </UFormField>
 
                         <UFormField label="Disponible">
