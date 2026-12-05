@@ -23,6 +23,12 @@
 - Backend only. Do NOT create Inertia pages, Vue components, or any frontend files until explicitly instructed.
 - Focus on migrations, models, relationships, enums, form requests, policies, and controllers only.
 
+## Frontend — TypeScript Types
+- All shared TypeScript types and interfaces go in `resources/js/types/`.
+- Domain model types (Product, Category, Order, etc.) go in `resources/js/types/models.ts`.
+- Each new type file must be re-exported from `resources/js/types/index.ts`.
+- Do NOT declare inline interfaces inside `.vue` files; always import from `@/types`.
+
 ## Frontend — Dark Mode
 - Every Vue component and layout MUST support dark mode.
 - Use `dark:` Tailwind variants on all hardcoded color classes (bg, text, border, ring, shadow).
