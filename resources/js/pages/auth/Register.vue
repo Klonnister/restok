@@ -21,7 +21,7 @@ function submit() {
 
 <template>
     <div class="space-y-6">
-        <h1 class="text-3xl font-bold text-strong">
+        <h1 class="text-3xl font-bold rk-text-strong">
             Crear cuenta
         </h1>
 
@@ -78,7 +78,7 @@ function submit() {
             </UButton>
 
             <div>
-                <a href="/login" class="text-sm text-muted underline hover:text-strong">
+                <a href="/login" class="text-sm rk-text-muted underline hover:rk-text-strong">
                     ¿Ya tienes cuenta? Inicia sesión
                 </a>
             </div>

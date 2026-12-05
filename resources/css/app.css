@@ -36,25 +36,28 @@
    ============================================ */
 
 :root {
-    --text-strong:  var(--color-zinc-900);
-    --text-muted:   var(--color-zinc-600);
-    --text-soft:    var(--color-zinc-800);
-    --bg-surface:   var(--color-white);
-    --border-muted: var(--color-zinc-100);
+    --rk-text-strong:  var(--color-zinc-900);
+    --rk-text-muted:   var(--color-zinc-600);
+    --rk-text-soft:    var(--color-zinc-800);
+    --rk-bg-surface:   var(--color-white);
+    --rk-bg-elevated:  var(--color-zinc-50);
+    --rk-border-muted: var(--color-zinc-100);
 }
 
 .dark {
-    --text-strong:  var(--color-white);
-    --text-muted:   var(--color-zinc-400);  
-    --text-soft:    var(--color-zinc-200);
-    --bg-surface:   var(--color-zinc-950);
-    --border-muted: var(--color-zinc-700);
+    --rk-text-strong:  var(--color-white);
+    --rk-text-muted:   var(--color-zinc-400);
+    --rk-text-soft:    var(--color-zinc-200);
+    --rk-bg-surface:   var(--color-zinc-950);
+    --rk-bg-elevated:  var(--color-zinc-900);
+    --rk-border-muted: var(--color-zinc-700);
 }
 
-/* Utilities semánticas — composables con variantes (hover:, md:, etc.) */
-@utility text-strong  { color: var(--text-strong); }
-@utility text-muted   { color: var(--text-muted); }
-@utility text-soft    { color: var(--text-soft); }
-@utility bg-surface   { background-color: var(--bg-surface); }
-@utility border-muted { border-color: var(--border-muted); }
-@utility border-card  { border: 1px solid var(--border-muted); }
+/* Utilities semánticas — prefijo rk- para evitar colisiones con Nuxt UI */
+@utility rk-text-strong  { color: var(--rk-text-strong); }
+@utility rk-text-muted   { color: var(--rk-text-muted); }
+@utility rk-text-soft    { color: var(--rk-text-soft); }
+@utility rk-bg-surface   { background-color: var(--rk-bg-surface); }
+@utility rk-bg-elevated  { background-color: var(--rk-bg-elevated); }
+@utility rk-border-muted { border-color: var(--rk-border-muted); }
+@utility rk-border-card  { border: 1px solid var(--rk-border-muted); }

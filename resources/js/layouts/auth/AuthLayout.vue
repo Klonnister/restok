@@ -10,7 +10,7 @@
                 </div>
             </div>
 
-            <div class="w-full lg:w-1/2 bg-surface flex items-center justify-center px-12 py-10 min-h-screen">
+            <div class="w-full lg:w-1/2 rk-bg-surface flex items-center justify-center px-12 py-10 min-h-screen">
                 <div class="w-full max-w-xs">
                     <slot />
                 </div>
