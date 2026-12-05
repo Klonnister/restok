@@ -47,7 +47,7 @@
     --text-strong:  var(--color-white);
     --text-muted:   var(--color-zinc-400);  
     --text-soft:    var(--color-zinc-200);
-    --bg-surface:   var(--color-zinc-900);
+    --bg-surface:   var(--color-zinc-950);
     --border-muted: var(--color-zinc-700);
 }
 
