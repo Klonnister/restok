@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { usePage, useForm } from '@inertiajs/vue3'
+import { usePage, useForm, Link } from '@inertiajs/vue3'
 import { getInitials } from '@/composables/useInitials'
 import { useColorMode } from '@vueuse/core'
 import { computed } from 'vue'
@@ -36,7 +36,10 @@ const navItems = [
         <!-- Sidebar -->
         <aside class="w-56 rk-bg-elevated flex flex-col fixed inset-y-0 left-0 z-10">
             <!-- Usuario -->
-            <div class="p-4 flex items-center gap-3">
+            <Link
+                href="/settings/profile"
+                class="p-4 flex items-center gap-3 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors"
+            >
                 <div class="w-9 h-9 rounded-full bg-zinc-200 dark:bg-zinc-700 flex items-center justify-center text-sm font-semibold shrink-0 rk-text-strong">
                     {{ initials }}
                 </div>
@@ -44,7 +47,7 @@ const navItems = [
                     <p class="text-sm font-medium truncate rk-text-strong">{{ user?.name ?? 'Usuario' }}</p>
                     <p class="text-xs truncate rk-text-muted">Administrador</p>
                 </div>
-            </div>
+            </Link>
 
             <!-- Nav -->
             <nav class="flex-1 px-2 py-1 space-y-0.5">

@@ -16,9 +16,7 @@ class ProductController extends Controller
     public function index(): Response
     {
         return Inertia::render('Products/Index', [
-            'products' => ProductResource::collection(
-                Product::with('category')->ordered()->get()
-            ),
+            'products'   => ProductResource::collection(Product::with('category')->ordered()->get())->resolve(),
             'categories' => Category::active()->ordered()->get(['id', 'name']),
         ]);
     }
