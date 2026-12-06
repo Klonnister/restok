@@ -18,7 +18,7 @@ function submit() {
 </script>
 
 <template>
-    <div class="p-8 max-w-xl">
+    <div class="w-full p-8">
         <div class="mb-6">
             <h1 class="text-2xl font-bold rk-text-strong">Mi cuenta</h1>
             <p class="text-sm rk-text-muted mt-1">Administra tu información personal</p>
@@ -46,7 +46,7 @@ function submit() {
             </Link>
         </div>
 
-        <form class="space-y-4" @submit.prevent="submit">
+        <form class="space-y-4 max-w-lg" @submit.prevent="submit">
             <UFormField label="Contraseña actual" :error="form.errors.current_password">
                 <UInput
                     v-model="form.current_password"

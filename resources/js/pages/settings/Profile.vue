@@ -20,7 +20,7 @@ function submit() {
 </script>
 
 <template>
-    <div class="p-8 max-w-xl">
+    <div class="w-full p-8">
         <div class="mb-6">
             <h1 class="text-2xl font-bold rk-text-strong">Mi cuenta</h1>
             <p class="text-sm rk-text-muted mt-1">Administra tu información personal</p>
@@ -53,7 +53,7 @@ function submit() {
             {{ page.props.status }}
         </div>
 
-        <form class="space-y-4" @submit.prevent="submit">
+        <form class="space-y-4 max-w-lg" @submit.prevent="submit">
             <UFormField label="Nombre" :error="form.errors.name">
                 <UInput v-model="form.name" type="text" autocomplete="name" class="w-full" />
             </UFormField>
