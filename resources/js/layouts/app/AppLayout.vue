@@ -22,7 +22,9 @@ function toggleDark() {
 }
 
 const navItems = [
-    { label: 'Productos',  href: '/productos', icon: 'i-lucide-package' },
+    { label: 'Productos',  href: '/productos',  icon: 'i-lucide-package' },
+    { label: 'Categorías', href: '/categorias', icon: 'i-lucide-folder' },
+    { label: 'Marcas',     href: '/marcas',    icon: 'i-lucide-tag' },
     { label: 'Clientes',   href: '/clientes',  icon: 'i-lucide-users' },
     { label: 'Pedidos',    href: '/pedidos',   icon: 'i-lucide-shopping-cart' },
     { label: 'Web',        href: '/web',       icon: 'i-lucide-globe' },

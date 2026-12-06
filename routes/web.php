@@ -2,6 +2,8 @@
 
 use App\Http\Controllers\Auth\AuthController;
 use App\Http\Controllers\Auth\RegisterController;
+use App\Http\Controllers\BrandController;
+use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\ProductController;
 use Illuminate\Support\Facades\Route;
 
@@ -17,6 +19,16 @@ Route::middleware('guest')->group(function () {
 
 Route::middleware('auth')->group(function () {
     Route::post('/logout', [AuthController::class, 'destroy'])->name('logout');
+
+    Route::get('/marcas', [BrandController::class, 'index'])->name('brands.index');
+    Route::post('/marcas', [BrandController::class, 'store'])->name('brands.store');
+    Route::put('/marcas/{brand}', [BrandController::class, 'update'])->name('brands.update');
+    Route::delete('/marcas/{brand}', [BrandController::class, 'destroy'])->name('brands.destroy');
+
+    Route::get('/categorias', [CategoryController::class, 'index'])->name('categories.index');
+    Route::post('/categorias', [CategoryController::class, 'store'])->name('categories.store');
+    Route::put('/categorias/{category}', [CategoryController::class, 'update'])->name('categories.update');
+    Route::delete('/categorias/{category}', [CategoryController::class, 'destroy'])->name('categories.destroy');
 
     Route::get('/productos', [ProductController::class, 'index'])->name('products.index');
     Route::post('/productos', [ProductController::class, 'store'])->name('products.store');
