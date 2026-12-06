@@ -25,13 +25,16 @@ class OrderResource extends JsonResource
             'total'            => (float) $this->total,
             'created_at'       => $this->created_at->toIso8601String(),
             'items'            => $this->items->map(fn ($item) => [
-                'id'         => $item->id,
-                'type'       => $item->type->value,
-                'name'       => $item->name,
-                'unit_price' => (float) $item->unit_price,
-                'quantity'   => $item->quantity,
-                'subtotal'   => (float) $item->subtotal,
-                'notes'      => $item->notes,
+                'id'            => $item->id,
+                'type'          => $item->type->value,
+                'name'          => $item->name,
+                'unit_price'    => (float) $item->unit_price,
+                'quantity'      => $item->quantity,
+                'subtotal'      => (float) $item->subtotal,
+                'notes'         => $item->notes,
+                'thumbnail_url' => $item->type->value === 'product'
+                    ? ($item->product?->getFirstMediaUrl('cover', 'thumbnail') ?: null)
+                    : ($item->bundle?->getFirstMediaUrl('cover', 'thumbnail') ?: null),
                 'lines'      => $item->lines->map(fn ($line) => [
                     'id'           => $line->id,
                     'product_name' => $line->product_name,

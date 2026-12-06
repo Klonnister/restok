@@ -54,6 +54,16 @@ const statusOptions = [
     { label: 'Cancelado',      value: 'cancelled' },
 ]
 
+// ─── Modal de detalle ─────────────────────────────────────────────────────────
+
+const detailOpen  = ref(false)
+const detailOrder = ref<Order | null>(null)
+
+function openDetail(order: Order) {
+    detailOrder.value = order
+    detailOpen.value  = true
+}
+
 const statusColor: Record<string, string> = {
     pending:   'warning',
     preparing: 'info',
@@ -262,7 +272,7 @@ function destroy(order: Order) {
                         <td class="px-4 py-3">
                             <USelect
                                 :model-value="order.status"
-                                :options="statusOptions"
+                                :items="statusOptions"
                                 size="sm"
                                 class="w-40"
                                 @update:model-value="status => updateStatus(order, status)"
@@ -270,7 +280,10 @@ function destroy(order: Order) {
                         </td>
                         <td class="px-4 py-3 rk-text-muted text-xs">{{ formatDate(order.created_at) }}</td>
                         <td class="px-4 py-3 text-right">
-                            <UButton icon="i-lucide-trash-2" size="xs" color="error" variant="ghost" @click="destroy(order)" />
+                            <div class="flex items-center justify-end gap-1">
+                                <UButton icon="i-lucide-eye" size="xs" color="neutral" variant="ghost" @click="openDetail(order)" />
+                                <UButton icon="i-lucide-trash-2" size="xs" color="error" variant="ghost" @click="destroy(order)" />
+                            </div>
                         </td>
                     </tr>
                     <tr v-if="filtered.length === 0">
@@ -279,6 +292,102 @@ function destroy(order: Order) {
                 </tbody>
             </table>
         </div>
+
+        <!-- ── Slideover: Detalle ───────────────────────────────────────── -->
+        <USlideover v-model:open="detailOpen">
+            <template #content>
+                <div v-if="detailOrder" class="flex flex-col h-full">
+                    <div class="flex items-center justify-between px-6 py-4 border-b rk-border-muted">
+                        <div>
+                            <h2 class="text-base font-semibold rk-text-strong">Pedido #{{ detailOrder.id }}</h2>
+                            <p class="text-xs rk-text-muted mt-0.5">{{ formatDate(detailOrder.created_at) }}</p>
+                        </div>
+                        <UButton icon="i-lucide-x" variant="ghost" size="sm" @click="detailOpen = false" />
+                    </div>
+
+                    <div class="flex-1 overflow-y-auto px-6 py-5 space-y-5">
+
+                        <!-- Info general -->
+                        <div class="grid grid-cols-2 gap-x-6 gap-y-3 text-sm">
+                            <div>
+                                <p class="rk-text-muted text-xs mb-0.5">Cliente</p>
+                                <p class="rk-text-strong">{{ detailOrder.customer?.name ?? '—' }}</p>
+                            </div>
+                            <div>
+                                <p class="rk-text-muted text-xs mb-0.5">Tipo de entrega</p>
+                                <p class="rk-text-strong">{{ detailOrder.fulfillment_label }}</p>
+                            </div>
+                            <div>
+                                <p class="rk-text-muted text-xs mb-0.5">Estado</p>
+                                <UBadge :label="detailOrder.status_label" size="sm" variant="soft"
+                                    :color="(statusColor[detailOrder.status] as any) ?? 'neutral'" />
+                            </div>
+                        </div>
+
+                        <!-- Items -->
+                        <div>
+                            <p class="text-xs rk-text-muted tracking-wider font-semibold mb-2">Items</p>
+                            <div class="rounded border rk-border-card overflow-hidden">
+                                <div
+                                    v-for="item in detailOrder.items"
+                                    :key="item.id"
+                                    class="px-3 py-2.5 border-b rk-border-muted last:border-0"
+                                >
+                                    <div class="flex items-start gap-3">
+                                        <!-- Imagen -->
+                                        <div class="w-10 h-10 rounded overflow-hidden rk-border-card flex items-center justify-center shrink-0 mt-0.5">
+                                            <img v-if="item.thumbnail_url" :src="item.thumbnail_url" class="w-full h-full object-cover" />
+                                            <UIcon v-else :name="item.type === 'bundle' ? 'i-lucide-boxes' : 'i-lucide-package'" class="w-4 h-4 rk-text-muted" />
+                                        </div>
+
+                                        <!-- Nombre + badge -->
+                                        <div class="flex-1 min-w-0">
+                                            <p class="text-sm rk-text-strong truncate">
+                                                <span v-if="item.quantity > 1" class="font-bold">{{ item.quantity }} x </span>{{ item.name }}
+                                            </p>
+                                            <UBadge
+                                                :label="item.type === 'bundle' ? 'Combo' : 'Producto'"
+                                                size="xs"
+                                                variant="soft"
+                                                :color="item.type === 'bundle' ? 'info' : 'neutral'"
+                                                class="mt-0.5"
+                                            />
+                                            <!-- Líneas de combo -->
+                                            <div v-if="item.lines && item.lines.length > 0" class="mt-1 space-y-0.5">
+                                                <p v-for="line in item.lines" :key="line.id" class="text-xs rk-text-muted">
+                                                    {{ line.product_name }} × {{ line.quantity }}
+                                                </p>
+                                            </div>
+                                        </div>
+
+                                        <!-- Precio -->
+                                        <div class="text-right shrink-0">
+                                            <p class="text-sm font-medium rk-text-strong">{{ formatPrice(item.subtotal) }}</p>
+                                            <p class="text-xs rk-text-muted">{{ formatPrice(item.unit_price) }} c/u</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Total -->
+                        <div class="flex justify-between items-center pt-1 border-t rk-border-muted">
+                            <span class="text-sm rk-text-muted">Total</span>
+                            <span class="text-base font-semibold rk-text-strong">{{ formatPrice(detailOrder.total) }}</span>
+                        </div>
+
+                        <!-- Notas -->
+                        <div v-if="detailOrder.notes" class="flex gap-3 rounded-lg bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-700 px-4 py-3">
+                            <UIcon name="i-lucide-message-square-warning" class="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+                            <div>
+                                <p class="text-xs font-semibold text-amber-700 dark:text-amber-400 uppercase tracking-wider mb-0.5">Notas del pedido</p>
+                                <p class="text-sm text-amber-900 dark:text-amber-200">{{ detailOrder.notes }}</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </template>
+        </USlideover>
 
         <!-- ── Slideover: Crear ──────────────────────────────────────────── -->
         <USlideover v-model:open="createOpen">
@@ -295,7 +404,7 @@ function destroy(order: Order) {
                         <UFormField label="Cliente" :error="createForm.errors.customer_id">
                             <USelect
                                 v-model="createForm.customer_id"
-                                :options="customerOptions"
+                                :items="customerOptions"
                                 placeholder="Seleccionar cliente..."
                                 class="w-full"
                             />
@@ -305,7 +414,7 @@ function destroy(order: Order) {
                         <UFormField label="Tipo de entrega" :error="createForm.errors.fulfillment_type">
                             <USelect
                                 v-model="createForm.fulfillment_type"
-                                :options="fulfillmentOptions"
+                                :items="fulfillmentOptions"
                                 class="w-full"
                             />
                         </UFormField>

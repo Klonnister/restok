@@ -19,7 +19,7 @@ class OrderController extends Controller
     {
         return Inertia::render('orders/Index', [
             'orders'    => OrderResource::collection(
-                Order::with(['customer', 'items.lines'])->latest()->get()
+                Order::with(['customer', 'items.lines', 'items.product.media', 'items.bundle.media'])->latest()->get()
             )->resolve(),
             'customers' => Customer::orderBy('name')->get(['id', 'name'])->toArray(),
             'bundles'   => Bundle::where('is_active', true)->with('media')->orderBy('name')->get()->map(fn ($b) => [

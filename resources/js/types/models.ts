@@ -80,6 +80,7 @@ export type OrderItem = {
     quantity: number
     subtotal: number
     notes: string | null
+    thumbnail_url: string | null
     lines: OrderItemLine[]
 }
 
