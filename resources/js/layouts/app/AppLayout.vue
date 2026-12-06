@@ -21,16 +21,32 @@ function toggleDark() {
     document.cookie = `appearance=${colorMode.value}; path=/; max-age=31536000; SameSite=Lax`
 }
 
-const navItems = [
-    { label: 'Productos',  href: '/productos',       icon: 'i-lucide-package' },
-    { label: 'Categorías', href: '/categorias',      icon: 'i-lucide-folder' },
-    { label: 'Tipos',      href: '/tipos-producto',  icon: 'i-lucide-layers' },
-    { label: 'Marcas',     href: '/marcas',          icon: 'i-lucide-tag' },
-    { label: 'Pedidos',    href: '/pedidos',   icon: 'i-lucide-shopping-cart' },
-    { label: 'Clientes',   href: '/clientes',  icon: 'i-lucide-users' },
-    { label: 'Web',        href: '/web',       icon: 'i-lucide-globe' },
-    { label: 'Usuarios',   href: '/usuarios',  icon: 'i-lucide-user-cog' },
-    { label: 'Horario',    href: '/horario',   icon: 'i-lucide-clock' },
+const navGroups = [
+    {
+        label: 'Catálogo',
+        items: [
+            { label: 'Productos',  href: '/productos',      icon: 'i-lucide-package' },
+            { label: 'Categorías', href: '/categorias',     icon: 'i-lucide-layers' },
+            { label: 'Tipos',      href: '/tipos-producto', icon: 'i-lucide-folder' },
+            { label: 'Marcas',     href: '/marcas',         icon: 'i-lucide-tag' },
+            { label: 'Combos',     href: '/combos',         icon: 'i-lucide-boxes' },
+        ],
+    },
+    {
+        label: 'Operaciones',
+        items: [
+            { label: 'Pedidos',  href: '/pedidos',  icon: 'i-lucide-shopping-cart' },
+            { label: 'Clientes', href: '/clientes', icon: 'i-lucide-users' },
+        ],
+    },
+    {
+        label: 'Configuración',
+        items: [
+            { label: 'Web',      href: '/web',      icon: 'i-lucide-globe' },
+            { label: 'Usuarios', href: '/usuarios', icon: 'i-lucide-user-cog' },
+            { label: 'Horario',  href: '/horario',  icon: 'i-lucide-clock' },
+        ],
+    },
 ]
 </script>
 
@@ -54,19 +70,26 @@ const navItems = [
             </Link>
 
             <!-- Nav -->
-            <nav class="flex-1 px-2 py-1 space-y-0.5">
-                <a
-                    v-for="item in navItems"
-                    :key="item.href"
-                    :href="item.href"
-                    class="flex items-center gap-2.5 px-3 py-2 rounded text-sm transition-colors"
-                    :class="page.url.startsWith(item.href)
-                        ? 'bg-zinc-900 text-white dark:bg-white dark:text-zinc-900'
-                        : 'rk-text-muted hover:rk-text-strong hover:bg-zinc-100 dark:hover:bg-zinc-800'"
-                >
-                    <UIcon :name="item.icon" class="w-4 h-4 shrink-0" />
-                    {{ item.label }}
-                </a>
+            <nav class="flex-1 px-2 py-2 space-y-5">
+                <div v-for="group in navGroups" :key="group.label">
+                    <p class="px-3 pb-1 text-[10px] font-semibold uppercase tracking-wider rk-text-muted border-b rk-border-muted mb-1">
+                        {{ group.label }}
+                    </p>
+                    <div class="space-y-0.5">
+                        <a
+                            v-for="item in group.items"
+                            :key="item.href"
+                            :href="item.href"
+                            class="flex items-center gap-2.5 px-3 py-2 rounded text-sm transition-colors"
+                            :class="page.url.startsWith(item.href)
+                                ? 'bg-zinc-900 text-white dark:bg-white dark:text-zinc-900'
+                                : 'rk-text-muted hover:rk-text-strong hover:bg-zinc-100 dark:hover:bg-zinc-800'"
+                        >
+                            <UIcon :name="item.icon" class="w-4 h-4 shrink-0" />
+                            {{ item.label }}
+                        </a>
+                    </div>
+                </div>
             </nav>
 
             <!-- Dark mode toggle + Logout -->
