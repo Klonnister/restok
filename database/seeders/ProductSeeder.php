@@ -11,8 +11,8 @@ class ProductSeeder extends Seeder
 {
     public function run(): void
     {
-        $dish = ProductType::where('name', 'dish')->first();
-        $miscellaneous = ProductType::where('name', 'miscellaneous')->first();
+        $dish = ProductType::where('code', 'dishes')->first();
+        $miscellaneous = ProductType::where('code', 'miscellaneous')->first();
 
         $comida = Category::where('name', 'Comida')->first();
         $utiles = Category::where('name', 'Shampoos')->first();

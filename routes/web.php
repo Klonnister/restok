@@ -5,6 +5,7 @@ use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\BrandController;
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\ProductController;
+use App\Http\Controllers\ProductTypeController;
 use Illuminate\Support\Facades\Route;
 
 Route::redirect('/', '/login')->name('home');
@@ -29,6 +30,11 @@ Route::middleware('auth')->group(function () {
     Route::post('/categorias', [CategoryController::class, 'store'])->name('categories.store');
     Route::put('/categorias/{category}', [CategoryController::class, 'update'])->name('categories.update');
     Route::delete('/categorias/{category}', [CategoryController::class, 'destroy'])->name('categories.destroy');
+
+    Route::get('/tipos-producto', [ProductTypeController::class, 'index'])->name('product-types.index');
+    Route::post('/tipos-producto', [ProductTypeController::class, 'store'])->name('product-types.store');
+    Route::put('/tipos-producto/{productType}', [ProductTypeController::class, 'update'])->name('product-types.update');
+    Route::delete('/tipos-producto/{productType}', [ProductTypeController::class, 'destroy'])->name('product-types.destroy');
 
     Route::get('/productos', [ProductController::class, 'index'])->name('products.index');
     Route::post('/productos', [ProductController::class, 'store'])->name('products.store');

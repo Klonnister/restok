@@ -10,7 +10,8 @@ return new class extends Migration
     {
         Schema::create('product_types', function (Blueprint $table) {
             $table->id();
-            $table->string('name')->unique();
+            $table->string('code', 60)->unique();
+            $table->string('name', 120)->unique();
             $table->timestamps();
         });
     }

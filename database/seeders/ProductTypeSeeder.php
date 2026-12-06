@@ -9,7 +9,7 @@ class ProductTypeSeeder extends Seeder
 {
     public function run(): void
     {
-        ProductType::create(['name' => 'dish']);
-        ProductType::create(['name' => 'miscellaneous']);
+        ProductType::create(['code' => 'dishes',        'name' => 'Platillos']);
+        ProductType::create(['code' => 'miscellaneous', 'name' => 'Misceláneos']);
     }
 }
