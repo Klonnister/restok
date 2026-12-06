@@ -8,7 +8,9 @@ use App\Models\Brand;
 use App\Models\Category;
 use App\Models\Product;
 use App\Models\ProductType;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -55,6 +57,28 @@ class ProductController extends Controller
     }
 
     // JSON endpoints (read-only, for future use)
+
+    public function search(Request $request): JsonResponse
+    {
+        $q = $request->query('q', '');
+
+        if (strlen($q) < 3) {
+            return response()->json([]);
+        }
+
+        $products = Product::where('name', 'like', "%{$q}%")
+            ->select('id', 'name')
+            ->with('media')
+            ->orderBy('name')
+            ->limit(10)
+            ->get();
+
+        return response()->json($products->map(fn ($p) => [
+            'id'            => $p->id,
+            'name'          => $p->name,
+            'thumbnail_url' => $p->getFirstMediaUrl('cover', 'thumbnail') ?: null,
+        ]));
+    }
 
     public function list(): AnonymousResourceCollection
     {
