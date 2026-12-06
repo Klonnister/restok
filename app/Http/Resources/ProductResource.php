@@ -18,6 +18,7 @@ class ProductResource extends JsonResource
             'description' => $this->description,
             'price' => (float) $this->price,
             'is_available' => $this->is_available,
+            'image_url'   => $this->getFirstMediaUrl('cover') ?: null,
             'category' => [
                 'id' => $this->category->id,
                 'name' => $this->category->name,

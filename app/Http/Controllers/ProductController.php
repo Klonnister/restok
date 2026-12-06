@@ -17,7 +17,7 @@ class ProductController extends Controller
     public function index(): Response
     {
         return Inertia::render('Products/Index', [
-            'products' => ProductResource::collection(Product::with('category', 'productType')->ordered()->get())->resolve(),
+            'products' => ProductResource::collection(Product::with('category', 'productType', 'media')->ordered()->get())->resolve(),
             'categories' => Category::active()->ordered()->get(['id', 'name']),
             'product_types' => ProductType::orderBy('name')->get(['id', 'name']),
         ]);
@@ -25,14 +25,22 @@ class ProductController extends Controller
 
     public function store(ProductRequest $request): RedirectResponse
     {
-        Product::create($request->validated());
+        $product = Product::create($request->safe()->except('image'));
+
+        if ($request->hasFile('image')) {
+            $product->addMediaFromRequest('image')->toMediaCollection('cover');
+        }
 
         return redirect()->route('products.index');
     }
 
     public function update(ProductRequest $request, Product $product): RedirectResponse
     {
-        $product->update($request->validated());
+        $product->update($request->safe()->except('image'));
+
+        if ($request->hasFile('image')) {
+            $product->addMediaFromRequest('image')->toMediaCollection('cover');
+        }
 
         return redirect()->route('products.index');
     }

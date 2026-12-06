@@ -19,6 +19,16 @@
 - Customer-facing: online menu via QR code, orders placed by phone number (no login required).
 - Admin: manage users, dishes, categories, schedules, and orders.
 
+## Spatie Media Library — Path Generators
+
+- Each model that uses `HasMedia` MUST define its own `PathGenerator` to organize files by model name.
+- Create the generator at `app/Support/MediaLibrary/{Model}PathGenerator.php` implementing `PathGenerator`.
+- Register it in the model's `booting()` method via `PathGeneratorFactory::setCustomPathGenerators(static::class, {Model}PathGenerator::class)`.
+- Path structure convention: `{models}/{model_id}/` for files, `{models}/{model_id}/conversions/` for conversions.
+  - Example: products → `products/1/cover.jpg`, `products/1/conversions/thumbnail-cover.jpg`
+  - Example: categories → `categories/3/icon.png`
+- This maps on the `public` disk to `storage/app/public/{model}/{id}/` and is served via `/storage/{model}/{id}/`.
+
 ## Current Development Phase
 - Backend only. Do NOT create Inertia pages, Vue components, or any frontend files until explicitly instructed.
 - Focus on migrations, models, relationships, enums, form requests, policies, and controllers only.

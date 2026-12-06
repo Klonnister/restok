@@ -19,7 +19,7 @@ export type Product = {
     description: string | null
     price: number
     is_available: boolean
-    sort_order: number
+    image_url: string | null
     category: Category
     product_type: ProductType
 }
