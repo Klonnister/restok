@@ -15,7 +15,7 @@ class ProductSeeder extends Seeder
         $miscellaneous = ProductType::where('name', 'miscellaneous')->first();
 
         $comida = Category::where('name', 'Comida')->first();
-        $utiles = Category::where('name', 'Útiles')->first();
+        $utiles = Category::where('name', 'Shampoos')->first();
 
         // --- Comida ---
         Product::create([
@@ -25,7 +25,6 @@ class ProductSeeder extends Seeder
             'description' => 'Pechuga a la plancha con arroz y ensalada',
             'price' => 45.00,
             'is_available' => true,
-            'sort_order' => 1,
         ]);
 
         Product::create([
@@ -35,7 +34,6 @@ class ProductSeeder extends Seeder
             'description' => 'Caldo tradicional con verduras y tortillas',
             'price' => 38.00,
             'is_available' => true,
-            'sort_order' => 2,
         ]);
 
         Product::create([
@@ -45,7 +43,6 @@ class ProductSeeder extends Seeder
             'description' => null,
             'price' => 15.00,
             'is_available' => true,
-            'sort_order' => 3,
         ]);
 
         // --- Shampoos ---
@@ -56,7 +53,6 @@ class ProductSeeder extends Seeder
             'description' => 'Control de caspa',
             'price' => 42.00,
             'is_available' => true,
-            'sort_order' => 1,
         ]);
 
         Product::create([
@@ -66,7 +62,6 @@ class ProductSeeder extends Seeder
             'description' => null,
             'price' => 38.00,
             'is_available' => true,
-            'sort_order' => 2,
         ]);
 
         Product::create([
@@ -76,7 +71,6 @@ class ProductSeeder extends Seeder
             'description' => 'Fórmula con proteínas',
             'price' => 25.00,
             'is_available' => false,
-            'sort_order' => 3,
         ]);
     }
 }

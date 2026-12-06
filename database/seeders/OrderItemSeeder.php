@@ -11,15 +11,13 @@ class OrderItemSeeder extends Seeder
 {
     public function run(): void
     {
-        [$order1, $order2, $order3] = Order::orderBy('id')->take(3)->get();
+        [$order1, $order2] = Order::orderBy('id')->take(2)->get();
 
         $pollo = Product::where('name', 'Pollo asado')->first();
+        $caldo = Product::where('name', 'Caldo de res')->first();
         $limonada = Product::where('name', 'Limonada natural')->first();
-        $comboAlmuerzo = Product::where('name', 'Combo almuerzo')->first();
-        $escoba = Product::where('name', 'Escoba')->first();
-        $trapeador = Product::where('name', 'Trapeador')->first();
 
-        // Orden 1: pollo x2 + limonada x2
+        // Orden 1: pollo x2 → 90.00
         OrderItem::create([
             'order_id' => $order1->id,
             'product_id' => $pollo->id,
@@ -29,40 +27,21 @@ class OrderItemSeeder extends Seeder
             'notes' => null,
         ]);
 
+        // Orden 2: caldo x1 + limonada x1 → 53.00
         OrderItem::create([
-            'order_id' => $order1->id,
+            'order_id' => $order2->id,
+            'product_id' => $caldo->id,
+            'product_name' => $caldo->name,
+            'product_price' => $caldo->price,
+            'quantity' => 1,
+            'notes' => null,
+        ]);
+
+        OrderItem::create([
+            'order_id' => $order2->id,
             'product_id' => $limonada->id,
             'product_name' => $limonada->name,
             'product_price' => $limonada->price,
-            'quantity' => 2,
-            'notes' => null,
-        ]);
-
-        // Orden 2: combo almuerzo x1
-        OrderItem::create([
-            'order_id' => $order2->id,
-            'product_id' => $comboAlmuerzo->id,
-            'product_name' => $comboAlmuerzo->name,
-            'product_price' => $comboAlmuerzo->price,
-            'quantity' => 1,
-            'notes' => null,
-        ]);
-
-        // Orden 3: escoba x1 + trapeador x1
-        OrderItem::create([
-            'order_id' => $order3->id,
-            'product_id' => $escoba->id,
-            'product_name' => $escoba->name,
-            'product_price' => $escoba->price,
-            'quantity' => 1,
-            'notes' => null,
-        ]);
-
-        OrderItem::create([
-            'order_id' => $order3->id,
-            'product_id' => $trapeador->id,
-            'product_name' => $trapeador->name,
-            'product_price' => $trapeador->price,
             'quantity' => 1,
             'notes' => null,
         ]);

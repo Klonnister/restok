@@ -13,7 +13,7 @@ class OrderSeeder extends Seeder
 {
     public function run(): void
     {
-        [$maria, $carlos, $ana] = Customer::orderBy('id')->take(3)->get();
+        [$maria, $carlos] = Customer::orderBy('id')->take(2)->get();
 
         Order::create([
             'customer_id' => $maria->id,
@@ -31,17 +31,7 @@ class OrderSeeder extends Seeder
             'fulfillment_type' => FulfillmentType::Takeout,
             'order_type' => OrderType::Food,
             'notes' => null,
-            'total' => 55.00,
-            'scheduled_at' => null,
-        ]);
-
-        Order::create([
-            'customer_id' => $ana->id,
-            'status' => OrderStatus::Pending,
-            'fulfillment_type' => FulfillmentType::Takeout,
-            'order_type' => OrderType::Retail,
-            'notes' => null,
-            'total' => 63.00,
+            'total' => 53.00,
             'scheduled_at' => null,
         ]);
     }
