@@ -22,15 +22,17 @@ class RegisterController extends Controller
     public function store(RegisterRequest $request): RedirectResponse
     {
         $user = User::create([
-            'name' => $request->name,
-            'email' => $request->email,
+            'name'     => $request->name,
+            'email'    => $request->email,
             'password' => Hash::make($request->password),
+            'status'   => 'pending',
         ]);
 
         event(new Registered($user));
 
-        Auth::login($user);
-
-        return redirect()->intended(route('admin.dashboard'));
+        return redirect()->route('login')->with(
+            'status',
+            'Tu cuenta fue creada. Un administrador debe aprobarla antes de que puedas ingresar.'
+        );
     }
 }

@@ -10,10 +10,26 @@ class UserSeeder extends Seeder
 {
     public function run(): void
     {
-        User::create([
-            'name' => 'Dev',
-            'email' => 'deherfi25@gmail.com',
-            'password' => Hash::make('neeko1234'),
-        ]);
+        $dev = User::firstOrCreate(
+            ['email' => 'deherfi25@gmail.com'],
+            [
+                'name'     => 'Dev',
+                'password' => Hash::make('neeko1234'),
+                'status'   => 'active',
+            ]
+        );
+
+        $dev->syncRoles('dev');
+
+        $staff = User::firstOrCreate(
+            ['email' => 'staff@restok.test'],
+            [
+                'name'     => 'Staff',
+                'password' => Hash::make('password'),
+                'status'   => 'active',
+            ]
+        );
+
+        $staff->syncRoles('staff');
     }
 }

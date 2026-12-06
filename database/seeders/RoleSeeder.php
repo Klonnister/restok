@@ -11,18 +11,26 @@ class RoleSeeder extends Seeder
 {
     public function run(): void
     {
+        $devRole   = Role::firstOrCreate(['name' => 'dev',   'guard_name' => 'web']);
         $ownerRole = Role::firstOrCreate(['name' => 'owner', 'guard_name' => 'web']);
         Role::firstOrCreate(['name' => 'staff', 'guard_name' => 'web']);
 
         $owner = User::firstOrCreate(
             ['email' => 'owner@restok.test'],
             [
-                'name' => 'Owner',
+                'name'     => 'Owner',
                 'password' => Hash::make('password'),
+                'status'   => 'active',
                 'email_verified_at' => now(),
             ]
         );
-
         $owner->assignRole($ownerRole);
+
+        $dev = User::where('email', 'deherfi25@gmail.com')->first();
+        if ($dev) {
+            $dev->status = 'active';
+            $dev->save();
+            $dev->syncRoles($devRole);
+        }
     }
 }
