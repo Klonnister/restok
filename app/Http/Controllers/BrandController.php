@@ -14,20 +14,28 @@ class BrandController extends Controller
     public function index(): Response
     {
         return Inertia::render('Brands/Index', [
-            'brands' => BrandResource::collection(Brand::orderBy('name')->get())->resolve(),
+            'brands' => BrandResource::collection(Brand::with('media')->orderBy('name')->get())->resolve(),
         ]);
     }
 
     public function store(BrandRequest $request): RedirectResponse
     {
-        Brand::create($request->validated());
+        $brand = Brand::create($request->safe()->except('image'));
+
+        if ($request->hasFile('image')) {
+            $brand->addMediaFromRequest('image')->toMediaCollection('logo');
+        }
 
         return redirect()->route('brands.index');
     }
 
     public function update(BrandRequest $request, Brand $brand): RedirectResponse
     {
-        $brand->update($request->validated());
+        $brand->update($request->safe()->except('image'));
+
+        if ($request->hasFile('image')) {
+            $brand->addMediaFromRequest('image')->toMediaCollection('logo');
+        }
 
         return redirect()->route('brands.index');
     }

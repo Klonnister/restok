@@ -4,6 +4,7 @@ import { useForm, router } from '@inertiajs/vue3'
 import { useToast } from '@nuxt/ui/composables/useToast'
 import AppLayout from '@/layouts/app/AppLayout.vue'
 import StatCard from '@/components/StatCard.vue'
+import ImageUpload from '@/components/ImageUpload.vue'
 import type { Brand } from '@/types'
 
 defineOptions({ layout: AppLayout })
@@ -19,7 +20,9 @@ const props = defineProps<{
 // ─── Stats ────────────────────────────────────────────────────────────────────
 
 const stats = computed(() => [
-    { label: 'Marcas', value: props.brands.length },
+    { label: 'Marcas',    value: props.brands.length },
+    { label: 'Activas',   value: props.brands.filter(b => b.is_active).length },
+    { label: 'Inactivas', value: props.brands.filter(b => !b.is_active).length },
 ])
 
 // ─── Búsqueda ─────────────────────────────────────────────────────────────────
@@ -37,7 +40,9 @@ const filtered = computed(() => {
 const createOpen = ref(false)
 
 const createForm = useForm({
-    name: '',
+    name:      '',
+    is_active: true,
+    image:     null as File | null,
 })
 
 function openCreate() {
@@ -62,24 +67,29 @@ const editOpen = ref(false)
 const editingId = ref<number | null>(null)
 
 const editForm = useForm({
-    name: '',
+    name:      '',
+    is_active: true,
+    image:     null as File | null,
 })
 
 function openEdit(brand: Brand) {
-    editingId.value = brand.id
-    editForm.name = brand.name
-    editOpen.value = true
+    editingId.value    = brand.id
+    editForm.name      = brand.name
+    editForm.is_active = brand.is_active
+    editForm.image     = null
+    editOpen.value     = true
 }
 
 function update() {
     if (!editingId.value) return
-    editForm.put(`/marcas/${editingId.value}`, {
-        preserveScroll: true,
-        onSuccess: () => {
-            editOpen.value = false
-            toast.add({ title: 'Marca actualizada exitosamente', color: 'success' })
-        },
-    })
+    editForm.transform(data => ({ ...data, _method: 'put' }))
+        .post(`/marcas/${editingId.value}`, {
+            preserveScroll: true,
+            onSuccess: () => {
+                editOpen.value = false
+                toast.add({ title: 'Marca actualizada exitosamente', color: 'success' })
+            },
+        })
 }
 
 // ─── Eliminar ─────────────────────────────────────────────────────────────────
@@ -131,7 +141,9 @@ function destroy(brand: Brand) {
             <table class="w-full text-sm">
                 <thead>
                     <tr class="border-b rk-border-muted">
+                        <th class="w-14 px-4 py-3"></th>
                         <th class="text-left px-4 py-3 rk-text-muted font-normal">Nombre</th>
+                        <th class="text-center px-4 py-3 rk-text-muted font-normal">Activa</th>
                         <th class="text-right px-4 py-3 rk-text-muted font-normal">Acciones</th>
                     </tr>
                 </thead>
@@ -141,7 +153,27 @@ function destroy(brand: Brand) {
                         :key="brand.id"
                         class="border-b rk-border-muted last:border-0"
                     >
+                        <td class="px-4 py-3">
+                            <div class="w-9 h-9 rounded-lg overflow-hidden rk-border-card flex items-center justify-center shrink-0">
+                                <img
+                                    v-if="brand.logo_url"
+                                    :src="brand.logo_url"
+                                    :alt="brand.name"
+                                    class="w-full h-full object-contain"
+                                />
+                                <UIcon v-else name="i-lucide-image" class="w-4 h-4 rk-text-muted" />
+                            </div>
+                        </td>
                         <td class="px-4 py-3 rk-text-strong">{{ brand.name }}</td>
+                        <td class="px-4 py-3 text-center">
+                            <UBadge
+                                :color="brand.is_active ? 'success' : 'neutral'"
+                                variant="subtle"
+                                size="sm"
+                            >
+                                {{ brand.is_active ? 'Sí' : 'No' }}
+                            </UBadge>
+                        </td>
                         <td class="px-4 py-3 text-right">
                             <div class="flex items-center justify-end gap-1">
                                 <UButton
@@ -162,7 +194,7 @@ function destroy(brand: Brand) {
                         </td>
                     </tr>
                     <tr v-if="filtered.length === 0">
-                        <td colspan="2" class="px-4 py-8 text-center rk-text-muted">
+                        <td colspan="4" class="px-4 py-8 text-center rk-text-muted">
                             No se encontraron marcas.
                         </td>
                     </tr>
@@ -182,6 +214,14 @@ function destroy(brand: Brand) {
                     <div class="flex-1 overflow-y-auto px-6 py-5 space-y-4">
                         <UFormField label="Nombre" :error="createForm.errors.name">
                             <UInput v-model="createForm.name" placeholder="Nombre de la marca" class="w-full" />
+                        </UFormField>
+
+                        <UFormField label="Logo" :error="createForm.errors.image">
+                            <ImageUpload v-model="createForm.image" />
+                        </UFormField>
+
+                        <UFormField label="Activa">
+                            <USwitch v-model="createForm.is_active" />
                         </UFormField>
                     </div>
 
@@ -209,6 +249,17 @@ function destroy(brand: Brand) {
                     <div class="flex-1 overflow-y-auto px-6 py-5 space-y-4">
                         <UFormField label="Nombre" :error="editForm.errors.name">
                             <UInput v-model="editForm.name" placeholder="Nombre de la marca" class="w-full" />
+                        </UFormField>
+
+                        <UFormField label="Logo" :error="editForm.errors.image">
+                            <ImageUpload
+                                v-model="editForm.image"
+                                :current-url="props.brands.find(b => b.id === editingId)?.logo_url"
+                            />
+                        </UFormField>
+
+                        <UFormField label="Activa">
+                            <USwitch v-model="editForm.is_active" />
                         </UFormField>
                     </div>
 
