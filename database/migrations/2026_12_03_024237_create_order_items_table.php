@@ -11,10 +11,12 @@ return new class extends Migration
         Schema::create('order_items', function (Blueprint $table) {
             $table->id();
             $table->foreignId('order_id')->constrained()->cascadeOnDelete();
+            $table->string('type');                                           // product | bundle
             $table->foreignId('product_id')->nullable()->constrained()->nullOnDelete();
-            $table->string('product_name');
-            $table->decimal('product_price', 8, 2);
+            $table->string('name');                                           // snapshot
+            $table->decimal('unit_price', 8, 2);                             // snapshot
             $table->unsignedSmallInteger('quantity');
+            $table->decimal('subtotal', 8, 2);
             $table->text('notes')->nullable();
             $table->timestamps();
         });

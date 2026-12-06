@@ -2,9 +2,11 @@
 
 namespace App\Models;
 
+use App\Enums\OrderItemType;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class OrderItem extends Model
 {
@@ -12,17 +14,22 @@ class OrderItem extends Model
 
     protected $fillable = [
         'order_id',
+        'type',
         'product_id',
-        'product_name',
-        'product_price',
+        'bundle_id',
+        'name',
+        'unit_price',
         'quantity',
+        'subtotal',
         'notes',
     ];
 
     protected function casts(): array
     {
         return [
-            'product_price' => 'decimal:2',
+            'type'       => OrderItemType::class,
+            'unit_price' => 'decimal:2',
+            'subtotal'   => 'decimal:2',
         ];
     }
 
@@ -36,8 +43,13 @@ class OrderItem extends Model
         return $this->belongsTo(Product::class);
     }
 
-    public function getSubtotalAttribute(): float
+    public function bundle(): BelongsTo
     {
-        return $this->product_price * $this->quantity;
+        return $this->belongsTo(Bundle::class);
+    }
+
+    public function lines(): HasMany
+    {
+        return $this->hasMany(OrderItemLine::class);
     }
 }

@@ -16,6 +16,86 @@ export type ProductType = {
     name: string
 }
 
+export type ClosedPeriod = {
+    id: number
+    date: string
+    starts_at: string | null
+    ends_at: string | null
+    reason: string | null
+}
+
+export type Schedule = {
+    id: number
+    day_of_week: number
+    opens_at: string | null
+    closes_at: string | null
+    is_closed: boolean
+}
+
+export type User = {
+    id: number
+    name: string
+    email: string
+    role: string | null
+    status: 'pending' | 'active' | 'blocked'
+    notes: string | null
+}
+
+export type Customer = {
+    id: number
+    name: string
+    phone: string
+    email: string | null
+    status: 'active' | 'blocked'
+    notes: string | null
+}
+
+export type BundleProduct = {
+    id: number
+    name: string
+    quantity: number
+    thumbnail_url: string | null
+}
+
+export type Bundle = {
+    id: number
+    name: string
+    price: number
+    disabled_at: string | null
+    is_active: boolean
+    products: BundleProduct[]
+}
+
+export type OrderItemLine = {
+    id: number
+    product_name: string
+    quantity: number
+}
+
+export type OrderItem = {
+    id: number
+    type: 'product' | 'bundle'
+    name: string
+    unit_price: number
+    quantity: number
+    subtotal: number
+    notes: string | null
+    lines: OrderItemLine[]
+}
+
+export type Order = {
+    id: number
+    customer: { id: number; name: string } | null
+    status: string
+    status_label: string
+    fulfillment_type: string
+    fulfillment_label: string
+    notes: string | null
+    total: number
+    created_at: string
+    items: OrderItem[]
+}
+
 export type Product = {
     id: number
     name: string

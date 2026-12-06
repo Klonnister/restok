@@ -3,9 +3,14 @@
 use App\Http\Controllers\Auth\AuthController;
 use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\BrandController;
+use App\Http\Controllers\BundleController;
 use App\Http\Controllers\CategoryController;
+use App\Http\Controllers\OrderController;
+use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\ProductTypeController;
+use App\Http\Controllers\ScheduleController;
+use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
 
 Route::redirect('/', '/login')->name('home');
@@ -36,13 +41,40 @@ Route::middleware('auth')->group(function () {
     Route::put('/tipos-producto/{productType}', [ProductTypeController::class, 'update'])->name('product-types.update');
     Route::delete('/tipos-producto/{productType}', [ProductTypeController::class, 'destroy'])->name('product-types.destroy');
 
+    Route::get('/clientes', [CustomerController::class, 'index'])->name('customers.index');
+    Route::post('/clientes', [CustomerController::class, 'store'])->name('customers.store');
+    Route::put('/clientes/{customer}', [CustomerController::class, 'update'])->name('customers.update');
+    Route::delete('/clientes/{customer}', [CustomerController::class, 'destroy'])->name('customers.destroy');
+
     Route::get('/productos', [ProductController::class, 'index'])->name('products.index');
     Route::post('/productos', [ProductController::class, 'store'])->name('products.store');
     Route::put('/productos/{product}', [ProductController::class, 'update'])->name('products.update');
     Route::delete('/productos/{product}', [ProductController::class, 'destroy'])->name('products.destroy');
 
+    Route::get('/horario', [ScheduleController::class, 'index'])->name('schedules.index');
+    Route::put('/horario', [ScheduleController::class, 'update'])->name('schedules.update');
+    Route::post('/horario/cierres', [ScheduleController::class, 'storeClosure'])->name('schedules.closures.store');
+    Route::put('/horario/cierres/{closedPeriod}', [ScheduleController::class, 'updateClosure'])->name('schedules.closures.update');
+    Route::delete('/horario/cierres/{closedPeriod}', [ScheduleController::class, 'destroyClosure'])->name('schedules.closures.destroy');
+
+    Route::get('/usuarios', [UserController::class, 'index'])->name('users.index');
+    Route::post('/usuarios', [UserController::class, 'store'])->name('users.store');
+    Route::put('/usuarios/{user}', [UserController::class, 'update'])->name('users.update');
+    Route::delete('/usuarios/{user}', [UserController::class, 'destroy'])->name('users.destroy');
+
+    Route::get('/pedidos', [OrderController::class, 'index'])->name('orders.index');
+    Route::post('/pedidos', [OrderController::class, 'store'])->name('orders.store');
+    Route::patch('/pedidos/{order}/status', [OrderController::class, 'updateStatus'])->name('orders.updateStatus');
+    Route::delete('/pedidos/{order}', [OrderController::class, 'destroy'])->name('orders.destroy');
+
+    Route::get('/combos', [BundleController::class, 'index'])->name('bundles.index');
+    Route::post('/combos', [BundleController::class, 'store'])->name('bundles.store');
+    Route::put('/combos/{bundle}', [BundleController::class, 'update'])->name('bundles.update');
+    Route::delete('/combos/{bundle}', [BundleController::class, 'destroy'])->name('bundles.destroy');
+
     Route::prefix('api')->name('api.')->group(function () {
         Route::get('/productos', [ProductController::class, 'list'])->name('products.list');
+        Route::get('/productos/buscar', [ProductController::class, 'search'])->name('products.search');
         Route::get('/productos/{product}', [ProductController::class, 'show'])->name('products.show');
     });
 });

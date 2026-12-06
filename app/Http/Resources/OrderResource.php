@@ -1,0 +1,43 @@
+<?php
+
+namespace App\Http\Resources;
+
+use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\JsonResource;
+
+class OrderResource extends JsonResource
+{
+    /**
+     * @return array<string, mixed>
+     */
+    public function toArray(Request $request): array
+    {
+        return [
+            'id'               => $this->id,
+            'customer'         => $this->customer
+                ? ['id' => $this->customer->id, 'name' => $this->customer->name]
+                : null,
+            'status'           => $this->status->value,
+            'status_label'     => $this->status->label(),
+            'fulfillment_type'  => $this->fulfillment_type->value,
+            'fulfillment_label' => $this->fulfillment_type->label(),
+            'notes'            => $this->notes,
+            'total'            => (float) $this->total,
+            'created_at'       => $this->created_at->toIso8601String(),
+            'items'            => $this->items->map(fn ($item) => [
+                'id'         => $item->id,
+                'type'       => $item->type->value,
+                'name'       => $item->name,
+                'unit_price' => (float) $item->unit_price,
+                'quantity'   => $item->quantity,
+                'subtotal'   => (float) $item->subtotal,
+                'notes'      => $item->notes,
+                'lines'      => $item->lines->map(fn ($line) => [
+                    'id'           => $line->id,
+                    'product_name' => $line->product_name,
+                    'quantity'     => $line->quantity,
+                ]),
+            ]),
+        ];
+    }
+}

@@ -13,37 +13,40 @@ class OrderItemSeeder extends Seeder
     {
         [$order1, $order2] = Order::orderBy('id')->take(2)->get();
 
-        $pollo = Product::where('name', 'Pollo asado')->first();
-        $caldo = Product::where('name', 'Caldo de res')->first();
+        $pollo    = Product::where('name', 'Pollo asado')->first();
+        $caldo    = Product::where('name', 'Caldo de res')->first();
         $limonada = Product::where('name', 'Limonada natural')->first();
 
-        // Orden 1: pollo x2 → 90.00
+        // Orden 1: pollo x2
         OrderItem::create([
-            'order_id' => $order1->id,
+            'order_id'   => $order1->id,
+            'type'       => 'product',
             'product_id' => $pollo->id,
-            'product_name' => $pollo->name,
-            'product_price' => $pollo->price,
-            'quantity' => 2,
-            'notes' => null,
+            'name'       => $pollo->name,
+            'unit_price' => $pollo->price,
+            'quantity'   => 2,
+            'subtotal'   => $pollo->price * 2,
         ]);
 
-        // Orden 2: caldo x1 + limonada x1 → 53.00
+        // Orden 2: caldo x1 + limonada x1
         OrderItem::create([
-            'order_id' => $order2->id,
+            'order_id'   => $order2->id,
+            'type'       => 'product',
             'product_id' => $caldo->id,
-            'product_name' => $caldo->name,
-            'product_price' => $caldo->price,
-            'quantity' => 1,
-            'notes' => null,
+            'name'       => $caldo->name,
+            'unit_price' => $caldo->price,
+            'quantity'   => 1,
+            'subtotal'   => $caldo->price,
         ]);
 
         OrderItem::create([
-            'order_id' => $order2->id,
+            'order_id'   => $order2->id,
+            'type'       => 'product',
             'product_id' => $limonada->id,
-            'product_name' => $limonada->name,
-            'product_price' => $limonada->price,
-            'quantity' => 1,
-            'notes' => null,
+            'name'       => $limonada->name,
+            'unit_price' => $limonada->price,
+            'quantity'   => 1,
+            'subtotal'   => $limonada->price,
         ]);
     }
 }
