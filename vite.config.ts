@@ -26,7 +26,13 @@ export default defineConfig({
                 },
             },
         }),
-        ui(),
+        ui({
+            ui: {
+                colors: {
+                    neutral: 'zinc',
+                },
+            },
+        }),
         wayfinder({
             formVariants: true,
         }),
