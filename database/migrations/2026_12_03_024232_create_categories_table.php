@@ -13,7 +13,6 @@ return new class extends Migration
             $table->string('name');
             $table->string('description')->nullable();
             $table->string('order_type')->default('food'); // food | retail
-            $table->unsignedSmallInteger('sort_order')->default(0);
             $table->boolean('is_active')->default(true);
             $table->timestamps();
         });

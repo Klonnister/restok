@@ -23,7 +23,6 @@ class ProductFactory extends Factory
             'type' => ProductType::Dish,
             'order_type' => OrderType::Food,
             'is_available' => true,
-            'sort_order' => $this->faker->numberBetween(0, 20),
         ];
     }
 

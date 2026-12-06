@@ -16,7 +16,6 @@ class Category extends Model
         'name',
         'description',
         'order_type',
-        'sort_order',
         'is_active',
     ];
 
@@ -40,7 +39,7 @@ class Category extends Model
 
     public function scopeOrdered(Builder $query): Builder
     {
-        return $query->orderBy('sort_order');
+        return $query->orderBy('name');
     }
 
     public function scopeForFood(Builder $query): Builder

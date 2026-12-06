@@ -20,7 +20,6 @@ class CategoryFactory extends Factory
             ]),
             'description' => $this->faker->optional()->sentence(),
             'order_type' => OrderType::Food,
-            'sort_order' => $this->faker->numberBetween(0, 10),
             'is_active' => true,
         ];
     }
