@@ -17,19 +17,29 @@ use Inertia\Response;
 
 class ProductController extends Controller
 {
-    public function index(): Response
+    public function index(Request $request): Response
     {
+        $typeId = (int) $request->query('tipo', 1);
+
         return Inertia::render('Products/Index', [
-            'products' => ProductResource::collection(Product::with('category', 'productType', 'media')->ordered()->get())->resolve(),
-            'categories'    => Category::active()->ordered()->get(['id', 'name']),
-            'brands'        => Brand::active()->orderBy('name')->get(['id', 'name']),
-            'product_types' => ProductType::orderBy('name')->get(['id', 'name']),
+            'products'      => ProductResource::collection(
+                Product::with('category', 'productType', 'media')
+                    ->where('product_type_id', $typeId)
+                    ->ordered()
+                    ->get()
+            )->resolve(),
+            'categories' => Category::active()->where('product_type_id', $typeId)->ordered()->get(['id', 'name']),
+            'brands'     => Brand::active()->where('product_type_id', $typeId)->orderBy('name')->get(['id', 'name']),
         ]);
     }
 
     public function store(ProductRequest $request): RedirectResponse
     {
-        $product = Product::create($request->safe()->except('image'));
+        $typeId  = (int) $request->query('tipo', 1);
+        $product = Product::create(array_merge(
+            $request->safe()->except('image'),
+            ['product_type_id' => $typeId]
+        ));
 
         if ($request->hasFile('image')) {
             $product->addMediaFromRequest('image')->toMediaCollection('cover');
@@ -40,7 +50,11 @@ class ProductController extends Controller
 
     public function update(ProductRequest $request, Product $product): RedirectResponse
     {
-        $product->update($request->safe()->except('image'));
+        $typeId = (int) $request->query('tipo', 1);
+        $product->update(array_merge(
+            $request->safe()->except('image'),
+            ['product_type_id' => $typeId]
+        ));
 
         if ($request->hasFile('image')) {
             $product->addMediaFromRequest('image')->toMediaCollection('cover');

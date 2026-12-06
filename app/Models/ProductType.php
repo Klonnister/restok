@@ -10,7 +10,12 @@ class ProductType extends Model
 {
     use HasFactory;
 
-    protected $fillable = ['code', 'name'];
+    protected $fillable = ['code', 'icon', 'accepts_orders', 'name'];
+
+    protected function casts(): array
+    {
+        return ['accepts_orders' => 'boolean'];
+    }
 
     public function products(): HasMany
     {

@@ -17,6 +17,7 @@ class Order extends Model
     use HasFactory, SoftDeletes;
 
     protected $fillable = [
+        'product_type_id',
         'customer_id',
         'status',
         'fulfillment_type',

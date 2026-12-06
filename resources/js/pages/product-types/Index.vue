@@ -39,7 +39,7 @@ const filtered = computed(() => {
 
 const createOpen = ref(false)
 
-const createForm = useForm({ code: '', name: '' })
+const createForm = useForm({ code: '', icon: '', accepts_orders: true, name: '' })
 
 function openCreate() {
     createForm.reset()
@@ -62,13 +62,15 @@ function create() {
 const editOpen = ref(false)
 const editingId = ref<number | null>(null)
 
-const editForm = useForm({ code: '', name: '' })
+const editForm = useForm({ code: '', icon: '', accepts_orders: true, name: '' })
 
 function openEdit(productType: ProductType) {
-    editingId.value = productType.id
-    editForm.code = productType.code
-    editForm.name = productType.name
-    editOpen.value = true
+    editingId.value          = productType.id
+    editForm.code            = productType.code
+    editForm.icon            = productType.icon ?? ''
+    editForm.accepts_orders  = productType.accepts_orders
+    editForm.name            = productType.name
+    editOpen.value           = true
 }
 
 function update() {
@@ -131,8 +133,10 @@ function destroy(productType: ProductType) {
             <table class="w-full text-sm">
                 <thead>
                     <tr class="border-b rk-border-muted">
+                        <th class="text-left px-4 py-3 rk-text-muted font-normal w-10">Icono</th>
                         <th class="text-left px-4 py-3 rk-text-muted font-normal">Código</th>
                         <th class="text-left px-4 py-3 rk-text-muted font-normal">Nombre</th>
+                        <th class="text-center px-4 py-3 rk-text-muted font-normal">Pedidos</th>
                         <th class="text-right px-4 py-3 rk-text-muted font-normal">Acciones</th>
                     </tr>
                 </thead>
@@ -142,8 +146,17 @@ function destroy(productType: ProductType) {
                         :key="pt.id"
                         class="border-b rk-border-muted last:border-0"
                     >
+                        <td class="px-4 py-3">
+                            <UIcon v-if="pt.icon" :name="`i-${pt.icon}`" class="w-4 h-4 rk-text-muted" />
+                            <span v-else class="rk-text-muted">—</span>
+                        </td>
                         <td class="px-4 py-3 rk-text-muted font-mono text-xs">{{ pt.code }}</td>
                         <td class="px-4 py-3 rk-text-strong">{{ pt.name }}</td>
+                        <td class="px-4 py-3 text-center">
+                            <UBadge :color="pt.accepts_orders ? 'success' : 'neutral'" variant="subtle" size="sm">
+                                {{ pt.accepts_orders ? 'Sí' : 'No' }}
+                            </UBadge>
+                        </td>
                         <td class="px-4 py-3 text-right">
                             <div class="flex items-center justify-end gap-1">
                                 <UButton
@@ -164,7 +177,7 @@ function destroy(productType: ProductType) {
                         </td>
                     </tr>
                     <tr v-if="filtered.length === 0">
-                        <td colspan="3" class="px-4 py-8 text-center rk-text-muted">
+                        <td colspan="5" class="px-4 py-8 text-center rk-text-muted">
                             No se encontraron tipos de producto.
                         </td>
                     </tr>
@@ -188,6 +201,20 @@ function destroy(productType: ProductType) {
 
                         <UFormField label="Nombre" :error="createForm.errors.name">
                             <UInput v-model="createForm.name" placeholder="Ej. Platillos, Misceláneos..." class="w-full" />
+                        </UFormField>
+
+                        <UFormField label="Icono" :error="createForm.errors.icon" hint="Nombre del icono Lucide, ej: lucide-utensils">
+                            <div class="flex items-center gap-2">
+                                <UInput v-model="createForm.icon" placeholder="lucide-utensils" class="flex-1 font-mono" />
+                                <div class="w-8 h-8 rounded border rk-border-card flex items-center justify-center shrink-0">
+                                    <UIcon v-if="createForm.icon" :name="`i-${createForm.icon}`" class="w-4 h-4 rk-text-strong" />
+                                    <UIcon v-else name="i-lucide-image" class="w-4 h-4 rk-text-muted" />
+                                </div>
+                            </div>
+                        </UFormField>
+
+                        <UFormField label="Acepta pedidos">
+                            <USwitch v-model="createForm.accepts_orders" />
                         </UFormField>
                     </div>
 
@@ -219,6 +246,20 @@ function destroy(productType: ProductType) {
 
                         <UFormField label="Nombre" :error="editForm.errors.name">
                             <UInput v-model="editForm.name" placeholder="Ej. Platillos, Misceláneos..." class="w-full" />
+                        </UFormField>
+
+                        <UFormField label="Icono" :error="editForm.errors.icon" hint="Nombre del icono Lucide, ej: lucide-utensils">
+                            <div class="flex items-center gap-2">
+                                <UInput v-model="editForm.icon" placeholder="lucide-utensils" class="flex-1 font-mono" />
+                                <div class="w-8 h-8 rounded border rk-border-card flex items-center justify-center shrink-0">
+                                    <UIcon v-if="editForm.icon" :name="`i-${editForm.icon}`" class="w-4 h-4 rk-text-strong" />
+                                    <UIcon v-else name="i-lucide-image" class="w-4 h-4 rk-text-muted" />
+                                </div>
+                            </div>
+                        </UFormField>
+
+                        <UFormField label="Acepta pedidos">
+                            <USwitch v-model="editForm.accepts_orders" />
                         </UFormField>
                     </div>
 

@@ -1,12 +1,17 @@
 <script setup lang="ts">
-import { usePage, useForm, Link } from '@inertiajs/vue3'
-import { getInitials } from '@/composables/useInitials'
+import { usePage, useForm, router, Link } from '@inertiajs/vue3'
 import { useColorMode } from '@vueuse/core'
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 
-const page = usePage<{ auth: { user: { name: string; email: string } } }>()
+type ProductType = { id: number; code: string; icon: string | null; accepts_orders: boolean; name: string }
+
+const page = usePage<{
+    auth:          { user: { name: string; email: string } }
+    productTypes:  ProductType[]
+    currentTypeId: number
+}>()
+
 const user = computed(() => page.props.auth?.user)
-const initials = computed(() => getInitials(user.value?.name))
 
 const logoutForm = useForm({})
 function logout() {
@@ -14,40 +19,60 @@ function logout() {
 }
 
 const colorMode = useColorMode()
-const isDark = computed(() => colorMode.value === 'dark')
+const isDark    = computed(() => colorMode.value === 'dark')
 
 function toggleDark() {
     colorMode.value = isDark.value ? 'light' : 'dark'
     document.cookie = `appearance=${colorMode.value}; path=/; max-age=31536000; SameSite=Lax`
 }
 
-const navGroups = [
-    {
-        label: 'Catálogo',
-        items: [
-            { label: 'Productos',  href: '/productos',      icon: 'i-lucide-package' },
-            { label: 'Categorías', href: '/categorias',     icon: 'i-lucide-layers' },
-            { label: 'Tipos',      href: '/tipos-producto', icon: 'i-lucide-folder' },
-            { label: 'Marcas',     href: '/marcas',         icon: 'i-lucide-tag' },
-            { label: 'Combos',     href: '/combos',         icon: 'i-lucide-boxes' },
-        ],
-    },
+// ─── Type switcher ────────────────────────────────────────────────────────────
+
+const productTypes  = computed(() => page.props.productTypes ?? [])
+const currentTypeId = computed(() => page.props.currentTypeId ?? 1)
+const currentType   = computed(() => productTypes.value.find(t => t.id === currentTypeId.value))
+
+const switcherOpen = ref(false)
+
+function switchType(typeId: number) {
+    switcherOpen.value = false
+    const path = window.location.pathname
+    router.visit(`${path}?tipo=${typeId}`, { preserveState: false })
+}
+
+// ─── Nav ──────────────────────────────────────────────────────────────────────
+
+const catalogItems = computed(() => [
+    { label: 'Productos',  path: '/productos',      href: `/productos?tipo=${currentTypeId.value}`,      icon: 'i-lucide-package' },
+    { label: 'Categorías', path: '/categorias',     href: `/categorias?tipo=${currentTypeId.value}`,     icon: 'i-lucide-layers' },
+    { label: 'Tipos',      path: '/tipos-producto', href: '/tipos-producto',                              icon: 'i-lucide-folder' },
+    { label: 'Marcas',     path: '/marcas',         href: `/marcas?tipo=${currentTypeId.value}`,         icon: 'i-lucide-tag' },
+    { label: 'Combos',     path: '/combos',         href: `/combos?tipo=${currentTypeId.value}`,         icon: 'i-lucide-boxes' },
+])
+
+const staticGroups = computed(() => [
     {
         label: 'Operaciones',
         items: [
-            { label: 'Pedidos',  href: '/pedidos',  icon: 'i-lucide-shopping-cart' },
-            { label: 'Clientes', href: '/clientes', icon: 'i-lucide-users' },
+            ...(currentType.value?.accepts_orders !== false
+                ? [{ label: 'Pedidos', path: '/pedidos', href: '/pedidos', icon: 'i-lucide-shopping-cart' }]
+                : []),
+            { label: 'Clientes', path: '/clientes', href: '/clientes', icon: 'i-lucide-users' },
         ],
     },
     {
         label: 'Configuración',
         items: [
-            { label: 'Web',      href: '/web',      icon: 'i-lucide-globe' },
-            { label: 'Usuarios', href: '/usuarios', icon: 'i-lucide-user-cog' },
-            { label: 'Horario',  href: '/horario',  icon: 'i-lucide-clock' },
+            { label: 'Web',      path: '/web',      href: '/web',      icon: 'i-lucide-globe' },
+            { label: 'Usuarios', path: '/usuarios', href: '/usuarios', icon: 'i-lucide-user-cog' },
+            { label: 'Horario',  path: '/horario',  href: '/horario',  icon: 'i-lucide-clock' },
         ],
     },
-]
+])
+
+function isActive(path: string) {
+    return page.url.split('?')[0].startsWith(path)
+}
 </script>
 
 <template>
@@ -60,9 +85,7 @@ const navGroups = [
                 href="/configuraciones/perfil"
                 class="p-4 flex items-center gap-3 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors"
             >
-                <div class="w-9 h-9 rounded-full bg-zinc-200 dark:bg-zinc-700 flex items-center justify-center text-sm font-semibold shrink-0 rk-text-strong">
-                    {{ initials }}
-                </div>
+                <img src="/images/logos/logo-color.png" alt="Logo" class="h-10 w-auto shrink-0 object-contain scale-115" />
                 <div class="min-w-0">
                     <p class="text-sm font-medium truncate rk-text-strong">{{ user?.name ?? 'Usuario' }}</p>
                     <p class="text-xs truncate rk-text-muted">Administrador</p>
@@ -70,18 +93,81 @@ const navGroups = [
             </Link>
 
             <!-- Nav -->
-            <nav class="flex-1 px-2 py-2 space-y-5">
-                <div v-for="group in navGroups" :key="group.label">
+            <nav class="flex-1 px-2 py-2 space-y-5 overflow-y-auto">
+
+                <!-- Catálogo -->
+                <div>
+                    <!-- Switcher de tipo -->
+                    <div v-if="productTypes.length > 1" class="relative px-1 mb-4">
+                        <button
+                            type="button"
+                            class="w-full flex items-center justify-between px-2 py-1.5 rounded rk-border-card border text-xs rk-text-muted hover:rk-text-strong hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors"
+                            @click="switcherOpen = !switcherOpen"
+                        >
+                            <span class="flex items-center gap-1.5 font-medium truncate">
+                                <UIcon v-if="currentType?.icon" :name="`i-${currentType.icon}`" class="w-3.5 h-3.5 shrink-0" />
+                                {{ currentType?.name ?? '—' }}
+                            </span>
+                            <UIcon
+                                :name="switcherOpen ? 'i-lucide-chevron-up' : 'i-lucide-chevron-down'"
+                                class="w-3 h-3 shrink-0 ml-1"
+                            />
+                        </button>
+
+                        <!-- Dropdown tipos -->
+                        <div
+                            v-if="switcherOpen"
+                            class="absolute left-0 right-0 top-full mt-1 z-20 rounded border rk-border-card rk-bg-elevated shadow-md overflow-hidden"
+                        >
+                            <button
+                                v-for="type in productTypes"
+                                :key="type.id"
+                                type="button"
+                                class="w-full text-left px-3 py-2 text-xs transition-colors flex items-center gap-2"
+                                :class="type.id === currentTypeId
+                                    ? 'rk-text-strong font-semibold bg-zinc-100 dark:bg-zinc-800'
+                                    : 'rk-text-muted hover:rk-text-strong hover:bg-zinc-100 dark:hover:bg-zinc-800'"
+                                @click="switchType(type.id)"
+                            >
+                                <UIcon v-if="type.icon" :name="`i-${type.icon}`" class="w-3.5 h-3.5 shrink-0" />
+                                <span v-else class="w-3.5 h-3.5 shrink-0" />
+                                {{ type.name }}
+                            </button>
+                        </div>
+                    </div>
+
+                    <p class="px-3 pb-1 text-[10px] font-semibold uppercase tracking-wider rk-text-muted border-b rk-border-muted mb-1">
+                        Catálogo
+                    </p>
+
+                    <div class="space-y-0.5">
+                        <a
+                            v-for="item in catalogItems"
+                            :key="item.path"
+                            :href="item.href"
+                            class="flex items-center gap-2.5 px-3 py-2 rounded text-sm transition-colors"
+                            :class="isActive(item.path)
+                                ? 'bg-zinc-900 text-white dark:bg-white dark:text-zinc-900'
+                                : 'rk-text-muted hover:rk-text-strong hover:bg-zinc-100 dark:hover:bg-zinc-800'"
+                        >
+                            <UIcon :name="item.icon" class="w-4 h-4 shrink-0" />
+                            {{ item.label }}
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Otros grupos -->
+                <div v-for="group in staticGroups" :key="group.label">
                     <p class="px-3 pb-1 text-[10px] font-semibold uppercase tracking-wider rk-text-muted border-b rk-border-muted mb-1">
                         {{ group.label }}
                     </p>
                     <div class="space-y-0.5">
                         <a
                             v-for="item in group.items"
-                            :key="item.href"
+                            :key="item.path"
                             :href="item.href"
                             class="flex items-center gap-2.5 px-3 py-2 rounded text-sm transition-colors"
-                            :class="page.url.startsWith(item.href)
+                            :class="isActive(item.path)
                                 ? 'bg-zinc-900 text-white dark:bg-white dark:text-zinc-900'
                                 : 'rk-text-muted hover:rk-text-strong hover:bg-zinc-100 dark:hover:bg-zinc-800'"
                         >

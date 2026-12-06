@@ -1,23 +1,36 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue'
-import { useForm, router } from '@inertiajs/vue3'
+import { useForm, usePage, router } from '@inertiajs/vue3'
 import { useToast } from '@nuxt/ui/composables/useToast'
 import AppLayout from '@/layouts/app/AppLayout.vue'
 import StatCard from '@/components/StatCard.vue'
 import ImageUpload from '@/components/ImageUpload.vue'
-import type { Category, Product, ProductType } from '@/types'
+import type { Category, Product } from '@/types'
 
 defineOptions({ layout: AppLayout })
 
 const toast = useToast()
+const page  = usePage<{ currentTypeId: number }>()
 
 // ─── Props ────────────────────────────────────────────────────────────────────
 
 const props = defineProps<{
-    products: Product[]
+    products:   Product[]
     categories: Category[]
-    product_types: ProductType[]
 }>()
+
+// ─── Vista ────────────────────────────────────────────────────────────────────
+
+const STORAGE_KEY = 'restok:products:view'
+
+const view = ref<'list' | 'cards'>(
+    (localStorage.getItem(STORAGE_KEY) as 'list' | 'cards') ?? 'list'
+)
+
+function setView(v: 'list' | 'cards') {
+    view.value = v
+    localStorage.setItem(STORAGE_KEY, v)
+}
 
 // ─── Options para selects ─────────────────────────────────────────────────────
 
@@ -25,16 +38,12 @@ const categoryItems = computed(() =>
     props.categories.map(c => ({ label: c.name, value: c.id }))
 )
 
-const productTypeItems = computed(() =>
-    props.product_types.map(t => ({ label: t.name, value: t.id }))
-)
-
 // ─── Stats ────────────────────────────────────────────────────────────────────
 
 const stats = computed(() => [
-    { label: 'Productos',       value: props.products.length },
-    { label: 'Disponibles',     value: props.products.filter(p => p.is_available).length },
-    { label: 'No disponibles',  value: props.products.filter(p => !p.is_available).length },
+    { label: 'Productos',      value: props.products.length },
+    { label: 'Disponibles',    value: props.products.filter(p => p.is_available).length },
+    { label: 'No disponibles', value: props.products.filter(p => !p.is_available).length },
 ])
 
 // ─── Búsqueda ─────────────────────────────────────────────────────────────────
@@ -55,13 +64,12 @@ const filtered = computed(() => {
 const createOpen = ref(false)
 
 const createForm = useForm({
-    name: '',
-    description: '',
-    price: 0,
-    category_id: null as number | null,
-    product_type_id: null as number | null,
+    name:         '',
+    description:  '',
+    price:        0,
+    category_id:  null as number | null,
     is_available: true,
-    image: null as File | null,
+    image:        null as File | null,
 })
 
 function openCreate() {
@@ -70,7 +78,7 @@ function openCreate() {
 }
 
 function create() {
-    createForm.post('/productos', {
+    createForm.post(`/productos?tipo=${page.props.currentTypeId}`, {
         preserveScroll: true,
         onSuccess: () => {
             createOpen.value = false
@@ -86,31 +94,29 @@ const editOpen = ref(false)
 const editingId = ref<number | null>(null)
 
 const editForm = useForm({
-    name: '',
-    description: '',
-    price: 0,
-    category_id: null as number | null,
-    product_type_id: null as number | null,
+    name:         '',
+    description:  '',
+    price:        0,
+    category_id:  null as number | null,
     is_available: true,
-    image: null as File | null,
+    image:        null as File | null,
 })
 
 function openEdit(product: Product) {
-    editingId.value = product.id
-    editForm.name = product.name
-    editForm.description = product.description ?? ''
-    editForm.price = product.price
-    editForm.category_id = product.category.id
-    editForm.product_type_id = product.product_type.id
+    editingId.value       = product.id
+    editForm.name         = product.name
+    editForm.description  = product.description ?? ''
+    editForm.price        = product.price
+    editForm.category_id  = product.category.id
     editForm.is_available = product.is_available
-    editForm.image = null
-    editOpen.value = true
+    editForm.image        = null
+    editOpen.value        = true
 }
 
 function update() {
     if (!editingId.value) return
     editForm.transform(data => ({ ...data, _method: 'put' }))
-        .post(`/productos/${editingId.value}`, {
+        .post(`/productos/${editingId.value}?tipo=${page.props.currentTypeId}`, {
             preserveScroll: true,
             onSuccess: () => {
                 editOpen.value = false
@@ -144,9 +150,27 @@ function availabilityColor(available: boolean) {
                 <h1 class="text-2xl font-bold rk-text-strong">Productos</h1>
                 <p class="text-sm rk-text-muted mt-1">Catálogo, precios y existencias</p>
             </div>
-            <UButton color="neutral" variant="solid" icon="i-lucide-plus" @click="openCreate">
-                Nuevo producto
-            </UButton>
+            <div class="flex items-center gap-2">
+                <div class="flex rk-border-card rounded overflow-hidden">
+                    <button
+                        class="px-2.5 py-2 transition-colors"
+                        :class="view === 'list' ? 'rk-bg-elevated rk-text-strong' : 'rk-text-muted hover:rk-text-strong'"
+                        @click="setView('list')"
+                    >
+                        <UIcon name="i-lucide-list" class="w-4 h-4" />
+                    </button>
+                    <button
+                        class="px-2.5 py-2 border-l rk-border-muted transition-colors"
+                        :class="view === 'cards' ? 'rk-bg-elevated rk-text-strong' : 'rk-text-muted hover:rk-text-strong'"
+                        @click="setView('cards')"
+                    >
+                        <UIcon name="i-lucide-layout-grid" class="w-4 h-4" />
+                    </button>
+                </div>
+                <UButton color="neutral" variant="solid" icon="i-lucide-plus" @click="openCreate">
+                    Nuevo producto
+                </UButton>
+            </div>
         </div>
 
         <!-- Stats -->
@@ -169,14 +193,13 @@ function availabilityColor(available: boolean) {
             />
         </div>
 
-        <!-- Tabla -->
-        <div class="rk-border-card rounded overflow-hidden">
+        <!-- ── Vista: Lista ───────────────────────────────────────────────── -->
+        <div v-if="view === 'list'" class="rk-border-card rounded overflow-hidden">
             <table class="w-full text-sm">
                 <thead>
                     <tr class="border-b rk-border-muted">
                         <th class="text-left px-4 py-3 rk-text-muted font-normal">Producto</th>
                         <th class="text-left px-4 py-3 rk-text-muted font-normal">Categoría</th>
-                        <th class="text-left px-4 py-3 rk-text-muted font-normal">Tipo</th>
                         <th class="text-right px-4 py-3 rk-text-muted font-normal">Precio</th>
                         <th class="text-center px-4 py-3 rk-text-muted font-normal">Disponible</th>
                         <th class="text-right px-4 py-3 rk-text-muted font-normal">Acciones</th>
@@ -188,47 +211,90 @@ function availabilityColor(available: boolean) {
                         :key="product.id"
                         class="border-b rk-border-muted last:border-0"
                     >
-                        <td class="px-4 py-3 rk-text-strong">{{ product.name }}</td>
+                        <td class="px-4 py-3">
+                            <div class="flex items-center gap-3">
+                                <div class="w-8 h-8 rounded rk-border-card overflow-hidden shrink-0 flex items-center justify-center">
+                                    <img
+                                        v-if="product.image_url"
+                                        :src="product.image_url"
+                                        :alt="product.name"
+                                        class="w-full h-full object-cover"
+                                    />
+                                    <UIcon v-else name="i-lucide-package" class="w-4 h-4 rk-text-muted" />
+                                </div>
+                                <span class="rk-text-strong">{{ product.name }}</span>
+                            </div>
+                        </td>
                         <td class="px-4 py-3 rk-text-muted">{{ product.category.name }}</td>
-                        <td class="px-4 py-3 rk-text-muted">{{ product.product_type.name }}</td>
                         <td class="px-4 py-3 text-right rk-text-strong">
                             Q{{ product.price.toFixed(2) }}
                         </td>
                         <td class="px-4 py-3 text-center">
-                            <UBadge
-                                :color="availabilityColor(product.is_available)"
-                                variant="subtle"
-                                size="sm"
-                            >
+                            <UBadge :color="availabilityColor(product.is_available)" variant="subtle" size="sm">
                                 {{ product.is_available ? 'Sí' : 'No' }}
                             </UBadge>
                         </td>
                         <td class="px-4 py-3 text-right">
                             <div class="flex items-center justify-end gap-1">
-                                <UButton
-                                    icon="i-lucide-pencil"
-                                    size="xs"
-                                    color="neutral"
-                                    variant="ghost"
-                                    @click="openEdit(product)"
-                                />
-                                <UButton
-                                    icon="i-lucide-trash-2"
-                                    size="xs"
-                                    color="error"
-                                    variant="ghost"
-                                    @click="destroy(product)"
-                                />
+                                <UButton icon="i-lucide-pencil" size="xs" color="neutral" variant="ghost" @click="openEdit(product)" />
+                                <UButton icon="i-lucide-trash-2" size="xs" color="error" variant="ghost" @click="destroy(product)" />
                             </div>
                         </td>
                     </tr>
                     <tr v-if="filtered.length === 0">
-                        <td colspan="6" class="px-4 py-8 text-center rk-text-muted">
+                        <td colspan="5" class="px-4 py-8 text-center rk-text-muted">
                             No se encontraron productos.
                         </td>
                     </tr>
                 </tbody>
             </table>
+        </div>
+
+        <!-- ── Vista: Cards ───────────────────────────────────────────────── -->
+        <div v-else>
+            <div
+                v-if="filtered.length > 0"
+                class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4"
+            >
+                <div
+                    v-for="product in filtered"
+                    :key="product.id"
+                    class="rk-border-card rounded-lg overflow-hidden flex flex-col"
+                >
+                    <!-- Imagen + acciones superpuestas -->
+                    <div class="aspect-square rk-bg-elevated flex items-center justify-center overflow-hidden relative group">
+                        <img
+                            v-if="product.image_url"
+                            :src="product.image_url"
+                            :alt="product.name"
+                            class="w-full h-full object-cover"
+                        />
+                        <UIcon v-else name="i-lucide-package" class="w-10 h-10 rk-text-muted" />
+
+                        <div class="absolute top-2 right-2 flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                            <UButton icon="i-lucide-pencil" size="xs" color="neutral" variant="solid" @click="openEdit(product)" />
+                            <UButton icon="i-lucide-trash-2" size="xs" color="error" variant="solid" @click="destroy(product)" />
+                        </div>
+                    </div>
+
+                    <!-- Info -->
+                    <div class="p-3 flex flex-col gap-1 flex-1">
+                        <p class="text-sm font-medium rk-text-strong leading-snug">{{ product.name }}</p>
+                        <p class="text-xs rk-text-muted">{{ product.category.name }}</p>
+
+                        <div class="flex items-center justify-between mt-auto pt-2">
+                            <span class="text-sm font-semibold rk-text-strong">Q{{ product.price.toFixed(2) }}</span>
+                            <UBadge :color="availabilityColor(product.is_available)" variant="subtle" size="xs">
+                                {{ product.is_available ? 'Disponible' : 'No disponible' }}
+                            </UBadge>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <p v-else class="py-8 text-center rk-text-muted text-sm">
+                No se encontraron productos.
+            </p>
         </div>
 
         <!-- ── Slideover: Crear ──────────────────────────────────────────── -->
@@ -257,10 +323,6 @@ function availabilityColor(available: boolean) {
                             <USelect v-model="createForm.category_id" :items="categoryItems" placeholder="Selecciona una categoría" class="w-full" />
                         </UFormField>
 
-                        <UFormField label="Tipo" :error="createForm.errors.product_type_id">
-                            <USelect v-model="createForm.product_type_id" :items="productTypeItems" placeholder="Selecciona un tipo" class="w-full" />
-                        </UFormField>
-
                         <UFormField label="Disponible">
                             <USwitch v-model="createForm.is_available" />
                         </UFormField>
@@ -271,12 +333,8 @@ function availabilityColor(available: boolean) {
                     </div>
 
                     <div class="flex justify-end gap-2 px-6 py-4 border-t rk-border-muted">
-                        <UButton variant="ghost" color="neutral" @click="createOpen = false">
-                            Cancelar
-                        </UButton>
-                        <UButton color="neutral" variant="solid" :loading="createForm.processing" @click="create">
-                            Guardar
-                        </UButton>
+                        <UButton variant="ghost" color="neutral" @click="createOpen = false">Cancelar</UButton>
+                        <UButton color="neutral" variant="solid" :loading="createForm.processing" @click="create">Guardar</UButton>
                     </div>
                 </div>
             </template>
@@ -308,10 +366,6 @@ function availabilityColor(available: boolean) {
                             <USelect v-model="editForm.category_id" :items="categoryItems" class="w-full" />
                         </UFormField>
 
-                        <UFormField label="Tipo" :error="editForm.errors.product_type_id">
-                            <USelect v-model="editForm.product_type_id" :items="productTypeItems" class="w-full" />
-                        </UFormField>
-
                         <UFormField label="Disponible">
                             <USwitch v-model="editForm.is_available" />
                         </UFormField>
@@ -325,12 +379,8 @@ function availabilityColor(available: boolean) {
                     </div>
 
                     <div class="flex justify-end gap-2 px-6 py-4 border-t rk-border-muted">
-                        <UButton variant="ghost" color="neutral" @click="editOpen = false">
-                            Cancelar
-                        </UButton>
-                        <UButton color="neutral" variant="solid" :loading="editForm.processing" @click="update">
-                            Guardar
-                        </UButton>
+                        <UButton variant="ghost" color="neutral" @click="editOpen = false">Cancelar</UButton>
+                        <UButton color="neutral" variant="solid" :loading="editForm.processing" @click="update">Guardar</UButton>
                     </div>
                 </div>
             </template>

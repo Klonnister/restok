@@ -13,9 +13,11 @@ class ProductTypeResource extends JsonResource
     public function toArray(Request $request): array
     {
         return [
-            'id' => $this->id,
-            'code' => $this->code,
-            'name' => $this->name,
+            'id'             => $this->id,
+            'code'           => $this->code,
+            'icon'           => $this->icon,
+            'accepts_orders' => $this->accepts_orders,
+            'name'           => $this->name,
         ];
     }
 }

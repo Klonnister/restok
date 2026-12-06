@@ -22,6 +22,19 @@ const props = defineProps<{
     bundles:   SimpleBundle[]
 }>()
 
+// ─── Vista ────────────────────────────────────────────────────────────────────
+
+const STORAGE_KEY = 'restok:orders:view'
+
+const view = ref<'list' | 'cards'>(
+    (localStorage.getItem(STORAGE_KEY) as 'list' | 'cards') ?? 'list'
+)
+
+function setView(v: 'list' | 'cards') {
+    view.value = v
+    localStorage.setItem(STORAGE_KEY, v)
+}
+
 // ─── Stats ────────────────────────────────────────────────────────────────────
 
 const stats = computed(() => [
@@ -232,9 +245,27 @@ function destroy(order: Order) {
                 <h1 class="text-2xl font-bold rk-text-strong">Pedidos</h1>
                 <p class="text-sm rk-text-muted mt-1">Gestiona los pedidos de tus clientes</p>
             </div>
-            <UButton color="neutral" variant="solid" icon="i-lucide-plus" @click="openCreate">
-                Nuevo pedido
-            </UButton>
+            <div class="flex items-center gap-2">
+                <div class="flex rk-border-card rounded overflow-hidden">
+                    <button
+                        class="px-2.5 py-2 transition-colors"
+                        :class="view === 'list' ? 'rk-bg-elevated rk-text-strong' : 'rk-text-muted hover:rk-text-strong'"
+                        @click="setView('list')"
+                    >
+                        <UIcon name="i-lucide-list" class="w-4 h-4" />
+                    </button>
+                    <button
+                        class="px-2.5 py-2 border-l rk-border-muted transition-colors"
+                        :class="view === 'cards' ? 'rk-bg-elevated rk-text-strong' : 'rk-text-muted hover:rk-text-strong'"
+                        @click="setView('cards')"
+                    >
+                        <UIcon name="i-lucide-layout-grid" class="w-4 h-4" />
+                    </button>
+                </div>
+                <UButton color="neutral" variant="solid" icon="i-lucide-plus" @click="openCreate">
+                    Nuevo pedido
+                </UButton>
+            </div>
         </div>
 
         <!-- Stats -->
@@ -247,8 +278,8 @@ function destroy(order: Order) {
             <UInput v-model="search" placeholder="Buscar por cliente o #" icon="i-lucide-search" class="max-w-sm" />
         </div>
 
-        <!-- Tabla -->
-        <div class="rk-border-card rounded overflow-hidden">
+        <!-- ── Vista: Lista ───────────────────────────────────────────────── -->
+        <div v-if="view === 'list'" class="rk-border-card rounded overflow-hidden">
             <table class="w-full text-sm">
                 <thead>
                     <tr class="border-b rk-border-muted">
@@ -291,6 +322,40 @@ function destroy(order: Order) {
                     </tr>
                 </tbody>
             </table>
+        </div>
+
+        <!-- ── Vista: Cards ───────────────────────────────────────────────── -->
+        <div v-else>
+            <div v-if="filtered.length > 0" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
+                <div v-for="order in filtered" :key="order.id" class="rk-border-card rounded-lg overflow-hidden flex flex-col relative group">
+                    <!-- Cabecera -->
+                    <div class="p-4 rk-bg-elevated relative">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="font-mono text-xs rk-text-muted">#{{ order.id }}</span>
+                            <UBadge :color="(statusColor[order.status] as any)" variant="subtle" size="xs">
+                                {{ order.status_label }}
+                            </UBadge>
+                        </div>
+                        <p class="text-sm font-medium rk-text-strong leading-snug truncate">{{ order.customer?.name ?? '—' }}</p>
+                        <div class="absolute top-2 right-2 flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                            <UButton icon="i-lucide-eye" size="xs" color="neutral" variant="solid" @click="openDetail(order)" />
+                            <UButton icon="i-lucide-trash-2" size="xs" color="error" variant="solid" @click="destroy(order)" />
+                        </div>
+                    </div>
+                    <!-- Info -->
+                    <div class="p-3 flex flex-col gap-1 flex-1 text-xs">
+                        <div class="flex items-center justify-between rk-text-muted">
+                            <span>{{ order.fulfillment_label }}</span>
+                            <span>{{ order.items.length }} item{{ order.items.length !== 1 ? 's' : '' }}</span>
+                        </div>
+                        <div class="flex items-center justify-between mt-auto pt-2 border-t rk-border-muted">
+                            <span class="text-sm font-semibold rk-text-strong">{{ formatPrice(order.total) }}</span>
+                            <span class="rk-text-muted">{{ formatDate(order.created_at) }}</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <p v-else class="py-8 text-center rk-text-muted text-sm">No se encontraron pedidos.</p>
         </div>
 
         <!-- ── Slideover: Detalle ───────────────────────────────────────── -->

@@ -9,17 +9,29 @@ use App\Models\Bundle;
 use App\Models\Customer;
 use App\Models\Order;
 use App\Models\Product;
+use App\Models\ProductType;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class OrderController extends Controller
 {
-    public function index(): Response
+    public function index(Request $request): Response
     {
+        $typeId      = (int) $request->query('tipo', 1);
+        $productType = ProductType::find($typeId);
+
+        if ($productType && ! $productType->accepts_orders) {
+            abort(403, 'Este tipo de producto no acepta pedidos.');
+        }
+
         return Inertia::render('orders/Index', [
             'orders'    => OrderResource::collection(
-                Order::with(['customer', 'items.lines', 'items.product.media', 'items.bundle.media'])->latest()->get()
+                Order::with(['customer', 'items.lines', 'items.product.media', 'items.bundle.media'])
+                    ->where('product_type_id', $typeId)
+                    ->latest()
+                    ->get()
             )->resolve(),
             'customers' => Customer::orderBy('name')->get(['id', 'name'])->toArray(),
             'bundles'   => Bundle::where('is_active', true)->with('media')->orderBy('name')->get()->map(fn ($b) => [
@@ -33,7 +45,10 @@ class OrderController extends Controller
 
     public function store(OrderRequest $request): RedirectResponse
     {
+        $typeId = (int) $request->query('tipo', 1);
+
         $order = Order::create([
+            'product_type_id'  => $typeId,
             'customer_id'      => $request->customer_id,
             'fulfillment_type' => $request->fulfillment_type,
             'notes'            => $request->notes,

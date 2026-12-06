@@ -1,5 +1,6 @@
 export type Brand = {
     id: number
+    product_type_id: number
     name: string
     is_active: boolean
     logo_url: string | null
@@ -7,12 +8,15 @@ export type Brand = {
 
 export type Category = {
     id: number
+    product_type_id: number
     name: string
 }
 
 export type ProductType = {
     id: number
     code: string
+    icon: string | null
+    accepts_orders: boolean
     name: string
 }
 
