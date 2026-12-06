@@ -1,11 +1,15 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue'
 import { useForm, router } from '@inertiajs/vue3'
+import { useToast } from '@nuxt/ui/composables/useToast'
 import AppLayout from '@/layouts/app/AppLayout.vue'
 import StatCard from '@/components/StatCard.vue'
+import ImageUpload from '@/components/ImageUpload.vue'
 import type { Category, Product, ProductType } from '@/types'
 
 defineOptions({ layout: AppLayout })
+
+const toast = useToast()
 
 // ─── Props ────────────────────────────────────────────────────────────────────
 
@@ -57,6 +61,7 @@ const createForm = useForm({
     category_id: null as number | null,
     product_type_id: null as number | null,
     is_available: true,
+    image: null as File | null,
 })
 
 function openCreate() {
@@ -70,6 +75,7 @@ function create() {
         onSuccess: () => {
             createOpen.value = false
             createForm.reset()
+            toast.add({ title: 'Producto creado exitosamente', color: 'success' })
         },
     })
 }
@@ -86,6 +92,7 @@ const editForm = useForm({
     category_id: null as number | null,
     product_type_id: null as number | null,
     is_available: true,
+    image: null as File | null,
 })
 
 function openEdit(product: Product) {
@@ -96,21 +103,29 @@ function openEdit(product: Product) {
     editForm.category_id = product.category.id
     editForm.product_type_id = product.product_type.id
     editForm.is_available = product.is_available
+    editForm.image = null
     editOpen.value = true
 }
 
 function update() {
     if (!editingId.value) return
-    editForm.put(`/productos/${editingId.value}`, {
-        preserveScroll: true,
-        onSuccess: () => { editOpen.value = false },
-    })
+    editForm.transform(data => ({ ...data, _method: 'put' }))
+        .post(`/productos/${editingId.value}`, {
+            preserveScroll: true,
+            onSuccess: () => {
+                editOpen.value = false
+                toast.add({ title: 'Producto actualizado exitosamente', color: 'success' })
+            },
+        })
 }
 
 // ─── Eliminar ─────────────────────────────────────────────────────────────────
 
 function destroy(product: Product) {
-    router.delete(`/productos/${product.id}`, { preserveScroll: true })
+    router.delete(`/productos/${product.id}`, {
+        preserveScroll: true,
+        onSuccess: () => { toast.add({ title: 'Producto eliminado', color: 'neutral' }) },
+    })
 }
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -249,6 +264,10 @@ function availabilityColor(available: boolean) {
                         <UFormField label="Disponible">
                             <USwitch v-model="createForm.is_available" />
                         </UFormField>
+
+                        <UFormField label="Imagen" :error="createForm.errors.image">
+                            <ImageUpload v-model="createForm.image" />
+                        </UFormField>
                     </div>
 
                     <div class="flex justify-end gap-2 px-6 py-4 border-t rk-border-muted">
@@ -295,6 +314,13 @@ function availabilityColor(available: boolean) {
 
                         <UFormField label="Disponible">
                             <USwitch v-model="editForm.is_available" />
+                        </UFormField>
+
+                        <UFormField label="Imagen" :error="editForm.errors.image">
+                            <ImageUpload
+                                v-model="editForm.image"
+                                :current-url="props.products.find(p => p.id === editingId)?.image_url"
+                            />
                         </UFormField>
                     </div>
 

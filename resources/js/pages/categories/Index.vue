@@ -1,10 +1,13 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue'
 import { useForm, router } from '@inertiajs/vue3'
+import { useToast } from '@nuxt/ui/composables/useToast'
 import AppLayout from '@/layouts/app/AppLayout.vue'
 import StatCard from '@/components/StatCard.vue'
 
 defineOptions({ layout: AppLayout })
+
+const toast = useToast()
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -74,6 +77,7 @@ function create() {
         onSuccess: () => {
             createOpen.value = false
             createForm.reset()
+            toast.add({ title: 'Categoría creada exitosamente', color: 'success' })
         },
     })
 }
@@ -103,14 +107,20 @@ function update() {
     if (!editingId.value) return
     editForm.put(`/categorias/${editingId.value}`, {
         preserveScroll: true,
-        onSuccess: () => { editOpen.value = false },
+        onSuccess: () => {
+            editOpen.value = false
+            toast.add({ title: 'Categoría actualizada exitosamente', color: 'success' })
+        },
     })
 }
 
 // ─── Eliminar ─────────────────────────────────────────────────────────────────
 
 function destroy(category: Category) {
-    router.delete(`/categorias/${category.id}`, { preserveScroll: true })
+    router.delete(`/categorias/${category.id}`, {
+        preserveScroll: true,
+        onSuccess: () => { toast.add({ title: 'Categoría eliminada', color: 'neutral' }) },
+    })
 }
 </script>
 

@@ -1,11 +1,14 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue'
 import { useForm, router } from '@inertiajs/vue3'
+import { useToast } from '@nuxt/ui/composables/useToast'
 import AppLayout from '@/layouts/app/AppLayout.vue'
 import StatCard from '@/components/StatCard.vue'
 import type { Brand } from '@/types'
 
 defineOptions({ layout: AppLayout })
+
+const toast = useToast()
 
 // ─── Props ────────────────────────────────────────────────────────────────────
 
@@ -48,6 +51,7 @@ function create() {
         onSuccess: () => {
             createOpen.value = false
             createForm.reset()
+            toast.add({ title: 'Marca creada exitosamente', color: 'success' })
         },
     })
 }
@@ -71,14 +75,20 @@ function update() {
     if (!editingId.value) return
     editForm.put(`/marcas/${editingId.value}`, {
         preserveScroll: true,
-        onSuccess: () => { editOpen.value = false },
+        onSuccess: () => {
+            editOpen.value = false
+            toast.add({ title: 'Marca actualizada exitosamente', color: 'success' })
+        },
     })
 }
 
 // ─── Eliminar ─────────────────────────────────────────────────────────────────
 
 function destroy(brand: Brand) {
-    router.delete(`/marcas/${brand.id}`, { preserveScroll: true })
+    router.delete(`/marcas/${brand.id}`, {
+        preserveScroll: true,
+        onSuccess: () => { toast.add({ title: 'Marca eliminada', color: 'neutral' }) },
+    })
 }
 </script>
 

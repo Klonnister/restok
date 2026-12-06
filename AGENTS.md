@@ -29,6 +29,14 @@
 - Each new type file must be re-exported from `resources/js/types/index.ts`.
 - Do NOT declare inline interfaces inside `.vue` files; always import from `@/types`.
 
+## Frontend — Toast Notifications
+- Every user-facing action (create, update, delete) must trigger a toast on `onSuccess`.
+- Use `useToast` from the composable path: `import { useToast } from '@nuxt/ui/composables/useToast'`.
+- Use `color: 'success'` for create/update and `color: 'neutral'` for delete.
+- Toast messages must be in Spanish (UI-facing text rule applies).
+- Example: `toast.add({ title: 'Producto creado exitosamente', color: 'success' })`.
+- `UApp` with `toaster: { position: 'top-center' }` is already set in `AppLayout.vue` — do not add another.
+
 ## Frontend — Dark Mode
 - Every Vue component and layout MUST support dark mode.
 - Use `dark:` Tailwind variants on all hardcoded color classes (bg, text, border, ring, shadow).

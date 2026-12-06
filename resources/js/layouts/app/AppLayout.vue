@@ -25,8 +25,8 @@ const navItems = [
     { label: 'Productos',  href: '/productos',  icon: 'i-lucide-package' },
     { label: 'Categorías', href: '/categorias', icon: 'i-lucide-folder' },
     { label: 'Marcas',     href: '/marcas',    icon: 'i-lucide-tag' },
-    { label: 'Clientes',   href: '/clientes',  icon: 'i-lucide-users' },
     { label: 'Pedidos',    href: '/pedidos',   icon: 'i-lucide-shopping-cart' },
+    { label: 'Clientes',   href: '/clientes',  icon: 'i-lucide-users' },
     { label: 'Web',        href: '/web',       icon: 'i-lucide-globe' },
     { label: 'Usuarios',   href: '/usuarios',  icon: 'i-lucide-user-cog' },
     { label: 'Horario',    href: '/horario',   icon: 'i-lucide-clock' },
@@ -34,6 +34,7 @@ const navItems = [
 </script>
 
 <template>
+    <UApp :toaster="{ position: 'top-center' }">
     <div class="min-h-screen flex">
         <!-- Sidebar -->
         <aside class="w-56 rk-bg-elevated flex flex-col fixed inset-y-0 left-0 z-10">
@@ -95,4 +96,5 @@ const navItems = [
             <slot />
         </main>
     </div>
+    </UApp>
 </template>

@@ -37,6 +37,9 @@ export default defineConfig({
             formVariants: true,
         }),
     ]),
+    optimizeDeps: {
+        include: ['picomatch', 'ignore'],
+    },
     server: {
         watch: {
             ignored: [
