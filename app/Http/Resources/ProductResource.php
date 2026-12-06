@@ -18,7 +18,6 @@ class ProductResource extends JsonResource
             'description' => $this->description,
             'price' => (float) $this->price,
             'is_available' => $this->is_available,
-            'sort_order' => $this->sort_order,
             'category' => [
                 'id' => $this->category->id,
                 'name' => $this->category->name,

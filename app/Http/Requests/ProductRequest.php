@@ -24,7 +24,6 @@ class ProductRequest extends FormRequest
             'category_id' => ['required', 'integer', 'exists:categories,id'],
             'product_type_id' => ['required', 'integer', 'exists:product_types,id'],
             'is_available' => ['boolean'],
-            'sort_order' => ['integer', 'min:0'],
         ];
     }
 }

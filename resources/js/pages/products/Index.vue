@@ -57,7 +57,6 @@ const createForm = useForm({
     category_id: null as number | null,
     product_type_id: null as number | null,
     is_available: true,
-    sort_order: 0,
 })
 
 function openCreate() {
@@ -87,7 +86,6 @@ const editForm = useForm({
     category_id: null as number | null,
     product_type_id: null as number | null,
     is_available: true,
-    sort_order: 0,
 })
 
 function openEdit(product: Product) {
@@ -98,7 +96,6 @@ function openEdit(product: Product) {
     editForm.category_id = product.category.id
     editForm.product_type_id = product.product_type.id
     editForm.is_available = product.is_available
-    editForm.sort_order = product.sort_order
     editOpen.value = true
 }
 
@@ -252,10 +249,6 @@ function availabilityColor(available: boolean) {
                         <UFormField label="Disponible">
                             <USwitch v-model="createForm.is_available" />
                         </UFormField>
-
-                        <UFormField label="Orden" :error="createForm.errors.sort_order">
-                            <UInput v-model.number="createForm.sort_order" type="number" min="0" class="w-full" />
-                        </UFormField>
                     </div>
 
                     <div class="flex justify-end gap-2 px-6 py-4 border-t rk-border-muted">
@@ -302,10 +295,6 @@ function availabilityColor(available: boolean) {
 
                         <UFormField label="Disponible">
                             <USwitch v-model="editForm.is_available" />
-                        </UFormField>
-
-                        <UFormField label="Orden" :error="editForm.errors.sort_order">
-                            <UInput v-model.number="editForm.sort_order" type="number" min="0" class="w-full" />
                         </UFormField>
                     </div>
 

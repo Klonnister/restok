@@ -20,11 +20,11 @@ class Product extends Model implements HasMedia
     protected $fillable = [
         'category_id',
         'product_type_id',
+        'brand_id',
         'name',
         'description',
         'price',
         'is_available',
-        'sort_order',
     ];
 
     protected function casts(): array
@@ -43,6 +43,11 @@ class Product extends Model implements HasMedia
     public function productType(): BelongsTo
     {
         return $this->belongsTo(ProductType::class);
+    }
+
+    public function brand(): BelongsTo
+    {
+        return $this->belongsTo(Brand::class);
     }
 
     public function orderItems(): HasMany
@@ -67,7 +72,7 @@ class Product extends Model implements HasMedia
 
     public function scopeOrdered(Builder $query): Builder
     {
-        return $query->orderBy('sort_order');
+        return $query->orderBy('name');
     }
 
     public function registerMediaCollections(): void
