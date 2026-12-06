@@ -18,10 +18,9 @@ class CategoryRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'name' => ['required', 'string', 'max:255'],
-            'description' => ['nullable', 'string'],
-            'order_type' => ['required', 'string', 'in:food,retail'],
-            'is_active' => ['boolean'],
+            'name' => ['required', 'string', 'min:3', 'max:120'],
+            'description' => ['nullable', 'string', 'min:3', 'max:2000'],
+            'is_active' => ['required', 'boolean'],
         ];
     }
 }

@@ -37,8 +37,8 @@ export default defineConfig({
             formVariants: true,
         }),
     ]),
-    optimizeDeps: {
-        include: ['picomatch', 'ignore'],
+    ssr: {
+        noExternal: ['@nuxt/ui'],
     },
     server: {
         watch: {

@@ -15,8 +15,6 @@ interface Category {
     id: number
     name: string
     description: string | null
-    order_type: string
-    order_type_label: string
     is_active: boolean
     products_count: number
 }
@@ -27,19 +25,12 @@ const props = defineProps<{
     categories: Category[]
 }>()
 
-// ─── Opciones para selects ────────────────────────────────────────────────────
-
-const orderTypeItems = [
-    { label: 'Comida', value: 'food' },
-    { label: 'Productos', value: 'retail' },
-]
-
 // ─── Stats ────────────────────────────────────────────────────────────────────
 
 const stats = computed(() => [
-    { label: 'Categorías',   value: props.categories.length },
-    { label: 'Activas',      value: props.categories.filter(c => c.is_active).length },
-    { label: 'Inactivas',    value: props.categories.filter(c => !c.is_active).length },
+    { label: 'Categorías', value: props.categories.length },
+    { label: 'Activas',    value: props.categories.filter(c => c.is_active).length },
+    { label: 'Inactivas',  value: props.categories.filter(c => !c.is_active).length },
 ])
 
 // ─── Búsqueda ─────────────────────────────────────────────────────────────────
@@ -49,10 +40,7 @@ const search = ref('')
 const filtered = computed(() => {
     const q = search.value.toLowerCase()
     if (!q) return props.categories
-    return props.categories.filter(c =>
-        c.name.toLowerCase().includes(q) ||
-        c.order_type_label.toLowerCase().includes(q)
-    )
+    return props.categories.filter(c => c.name.toLowerCase().includes(q))
 })
 
 // ─── Crear ────────────────────────────────────────────────────────────────────
@@ -62,7 +50,6 @@ const createOpen = ref(false)
 const createForm = useForm({
     name:        '',
     description: '',
-    order_type:  'food',
     is_active:   true,
 })
 
@@ -90,15 +77,13 @@ const editingId = ref<number | null>(null)
 const editForm = useForm({
     name:        '',
     description: '',
-    order_type:  'food',
     is_active:   true,
 })
 
 function openEdit(category: Category) {
-    editingId.value = category.id
+    editingId.value      = category.id
     editForm.name        = category.name
     editForm.description = category.description ?? ''
-    editForm.order_type  = category.order_type
     editForm.is_active   = category.is_active
     editOpen.value = true
 }
@@ -164,7 +149,6 @@ function destroy(category: Category) {
                 <thead>
                     <tr class="border-b rk-border-muted">
                         <th class="text-left px-4 py-3 rk-text-muted font-normal">Nombre</th>
-                        <th class="text-left px-4 py-3 rk-text-muted font-normal">Tipo de orden</th>
                         <th class="text-left px-4 py-3 rk-text-muted font-normal">Descripción</th>
                         <th class="text-center px-4 py-3 rk-text-muted font-normal">Productos</th>
                         <th class="text-center px-4 py-3 rk-text-muted font-normal">Activa</th>
@@ -178,7 +162,6 @@ function destroy(category: Category) {
                         class="border-b rk-border-muted last:border-0"
                     >
                         <td class="px-4 py-3 rk-text-strong">{{ category.name }}</td>
-                        <td class="px-4 py-3 rk-text-muted">{{ category.order_type_label }}</td>
                         <td class="px-4 py-3 rk-text-muted">{{ category.description ?? '—' }}</td>
                         <td class="px-4 py-3 text-center rk-text-muted">{{ category.products_count }}</td>
                         <td class="px-4 py-3 text-center">
@@ -210,7 +193,7 @@ function destroy(category: Category) {
                         </td>
                     </tr>
                     <tr v-if="filtered.length === 0">
-                        <td colspan="6" class="px-4 py-8 text-center rk-text-muted">
+                        <td colspan="5" class="px-4 py-8 text-center rk-text-muted">
                             No se encontraron categorías.
                         </td>
                     </tr>
@@ -234,10 +217,6 @@ function destroy(category: Category) {
 
                         <UFormField label="Descripción" :error="createForm.errors.description">
                             <UTextarea v-model="createForm.description" placeholder="Descripción opcional" :rows="2" class="w-full" />
-                        </UFormField>
-
-                        <UFormField label="Tipo de orden" :error="createForm.errors.order_type">
-                            <USelect v-model="createForm.order_type" :items="orderTypeItems" class="w-full" />
                         </UFormField>
 
                         <UFormField label="Activa">
@@ -273,10 +252,6 @@ function destroy(category: Category) {
 
                         <UFormField label="Descripción" :error="editForm.errors.description">
                             <UTextarea v-model="editForm.description" placeholder="Descripción opcional" :rows="2" class="w-full" />
-                        </UFormField>
-
-                        <UFormField label="Tipo de orden" :error="editForm.errors.order_type">
-                            <USelect v-model="editForm.order_type" :items="orderTypeItems" class="w-full" />
                         </UFormField>
 
                         <UFormField label="Activa">

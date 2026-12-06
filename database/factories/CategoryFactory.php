@@ -2,7 +2,6 @@
 
 namespace Database\Factories;
 
-use App\Enums\OrderType;
 use App\Models\Category;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
@@ -19,14 +18,8 @@ class CategoryFactory extends Factory
                 'Sopas', 'Ensaladas', 'Especiales del día',
             ]),
             'description' => $this->faker->optional()->sentence(),
-            'order_type' => OrderType::Food,
             'is_active' => true,
         ];
-    }
-
-    public function retail(): static
-    {
-        return $this->state(fn (array $attributes) => ['order_type' => OrderType::Retail]);
     }
 
     public function inactive(): static

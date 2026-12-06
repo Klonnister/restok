@@ -2,7 +2,6 @@
 
 namespace App\Models;
 
-use App\Enums\OrderType;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -15,14 +14,12 @@ class Category extends Model
     protected $fillable = [
         'name',
         'description',
-        'order_type',
         'is_active',
     ];
 
     protected function casts(): array
     {
         return [
-            'order_type' => OrderType::class,
             'is_active' => 'boolean',
         ];
     }
@@ -40,15 +37,5 @@ class Category extends Model
     public function scopeOrdered(Builder $query): Builder
     {
         return $query->orderBy('name');
-    }
-
-    public function scopeForFood(Builder $query): Builder
-    {
-        return $query->where('order_type', OrderType::Food);
-    }
-
-    public function scopeForRetail(Builder $query): Builder
-    {
-        return $query->where('order_type', OrderType::Retail);
     }
 }

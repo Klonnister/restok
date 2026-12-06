@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\ProductRequest;
 use App\Http\Resources\ProductResource;
+use App\Models\Brand;
 use App\Models\Category;
 use App\Models\Product;
 use App\Models\ProductType;
@@ -18,7 +19,8 @@ class ProductController extends Controller
     {
         return Inertia::render('Products/Index', [
             'products' => ProductResource::collection(Product::with('category', 'productType', 'media')->ordered()->get())->resolve(),
-            'categories' => Category::active()->ordered()->get(['id', 'name']),
+            'categories'    => Category::active()->ordered()->get(['id', 'name']),
+            'brands'        => Brand::active()->orderBy('name')->get(['id', 'name']),
             'product_types' => ProductType::orderBy('name')->get(['id', 'name']),
         ]);
     }
