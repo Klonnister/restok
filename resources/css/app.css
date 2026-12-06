@@ -41,7 +41,7 @@
     --rk-text-soft:    var(--color-zinc-800);
     --rk-bg-surface:   var(--color-white);
     --rk-bg-elevated:  var(--color-zinc-50);
-    --rk-border-muted: var(--color-zinc-100);
+    --rk-border-muted: var(--color-zinc-200);
 }
 
 .dark {
