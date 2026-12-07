@@ -1,22 +1,34 @@
 <script setup lang="ts">
-import { ref, computed } from 'vue'
+import { ref, computed, watch } from 'vue'
 import { useForm, usePage, router } from '@inertiajs/vue3'
 import { useToast } from '@nuxt/ui/composables/useToast'
 import AppLayout from '@/layouts/app/AppLayout.vue'
 import StatCard from '@/components/StatCard.vue'
 import ImageUpload from '@/components/ImageUpload.vue'
-import type { Category, Product } from '@/types'
+import type { Category, Brand, Product } from '@/types'
 
 defineOptions({ layout: AppLayout })
 
 const toast = useToast()
 const page  = usePage<{ currentTypeId: number }>()
 
+// ─── Types ────────────────────────────────────────────────────────────────────
+
+interface PaginationMeta {
+    current_page: number
+    last_page:    number
+    per_page:     number
+    total:        number
+}
+
 // ─── Props ────────────────────────────────────────────────────────────────────
 
 const props = defineProps<{
-    products:   Product[]
+    products:   { data: Product[], meta: PaginationMeta }
     categories: Category[]
+    brands:     Brand[]
+    filters:    { search?: string; category_id?: string; is_available?: string }
+    stats:      { total: number; available: number; unavailable: number }
 }>()
 
 // ─── Vista ────────────────────────────────────────────────────────────────────
@@ -38,26 +50,64 @@ const categoryItems = computed(() =>
     props.categories.map(c => ({ label: c.name, value: c.id }))
 )
 
+const brandItems = computed(() =>
+    props.brands.map(b => ({ label: b.name, value: b.id }))
+)
+
 // ─── Stats ────────────────────────────────────────────────────────────────────
 
 const stats = computed(() => [
-    { label: 'Productos',      value: props.products.length },
-    { label: 'Disponibles',    value: props.products.filter(p => p.is_available).length },
-    { label: 'No disponibles', value: props.products.filter(p => !p.is_available).length },
+    { label: 'Productos',      value: props.stats.total },
+    { label: 'Disponibles',    value: props.stats.available },
+    { label: 'No disponibles', value: props.stats.unavailable },
 ])
 
-// ─── Búsqueda ─────────────────────────────────────────────────────────────────
+// ─── Filtros server-side ─────────────────────────────────────────────────────
 
-const search = ref('')
+const search      = ref(props.filters.search ?? '')
+const categoryId  = ref(props.filters.category_id ?? 'all')
+const isAvailable = ref(props.filters.is_available ?? 'all')
 
-const filtered = computed(() => {
-    const q = search.value.toLowerCase()
-    if (!q) return props.products
-    return props.products.filter(p =>
-        p.name.toLowerCase().includes(q) ||
-        p.category.name.toLowerCase().includes(q)
-    )
+const categoryFilterItems = computed(() => [
+    { label: 'Todas las categorías', value: 'all' },
+    ...props.categories.map(c => ({ label: c.name, value: String(c.id) })),
+])
+
+const availabilityFilterItems = [
+    { label: 'Todos',           value: 'all' },
+    { label: 'Disponibles',     value: '1' },
+    { label: 'No disponibles',  value: '0' },
+]
+
+let searchTimer: ReturnType<typeof setTimeout>
+
+watch(search, () => {
+    clearTimeout(searchTimer)
+    searchTimer = setTimeout(applyFilters, 350)
 })
+
+watch(categoryId,  () => applyFilters())
+watch(isAvailable, () => applyFilters())
+
+function applyFilters() {
+    router.get('/productos', {
+        tipo:         page.props.currentTypeId,
+        search:       search.value || undefined,
+        category_id:  categoryId.value !== 'all' ? categoryId.value : undefined,
+        is_available: isAvailable.value !== 'all' ? isAvailable.value : undefined,
+        page:         1,
+    }, { preserveState: true, preserveScroll: true, replace: true })
+}
+
+function goToPage(n: number) {
+    router.get('/productos', {
+        tipo:         page.props.currentTypeId,
+        search:       search.value || undefined,
+        category_id:  categoryId.value !== 'all' ? categoryId.value : undefined,
+        is_available: isAvailable.value !== 'all' ? isAvailable.value : undefined,
+        page:         n,
+    }, { preserveState: true, preserveScroll: false })
+}
 
 // ─── Crear ────────────────────────────────────────────────────────────────────
 
@@ -68,6 +118,7 @@ const createForm = useForm({
     description:  '',
     price:        0,
     category_id:  null as number | null,
+    brand_id:     null as number | null,
     is_available: true,
     image:        null as File | null,
 })
@@ -90,14 +141,15 @@ function create() {
 
 // ─── Editar ───────────────────────────────────────────────────────────────────
 
-const editOpen = ref(false)
-const editingId = ref<number | null>(null)
+const editOpen   = ref(false)
+const editingId  = ref<number | null>(null)
 
 const editForm = useForm({
     name:         '',
     description:  '',
     price:        0,
     category_id:  null as number | null,
+    brand_id:     null as number | null,
     is_available: true,
     image:        null as File | null,
 })
@@ -108,6 +160,7 @@ function openEdit(product: Product) {
     editForm.description  = product.description ?? ''
     editForm.price        = product.price
     editForm.category_id  = product.category.id
+    editForm.brand_id     = (product as any).brand_id ?? null
     editForm.is_available = product.is_available
     editForm.image        = null
     editOpen.value        = true
@@ -183,13 +236,23 @@ function availabilityColor(available: boolean) {
             />
         </div>
 
-        <!-- Buscador -->
-        <div class="mb-4">
+        <!-- Filtros -->
+        <div class="flex gap-3 mb-4">
             <UInput
                 v-model="search"
-                placeholder="Buscar producto o categoría"
+                placeholder="Buscar producto"
                 icon="i-lucide-search"
                 class="max-w-sm"
+            />
+            <USelect
+                v-model="categoryId"
+                :items="categoryFilterItems"
+                class="w-52"
+            />
+            <USelect
+                v-model="isAvailable"
+                :items="availabilityFilterItems"
+                class="w-44"
             />
         </div>
 
@@ -207,7 +270,7 @@ function availabilityColor(available: boolean) {
                 </thead>
                 <tbody>
                     <tr
-                        v-for="product in filtered"
+                        v-for="product in props.products.data"
                         :key="product.id"
                         class="border-b rk-border-muted last:border-0"
                     >
@@ -241,7 +304,7 @@ function availabilityColor(available: boolean) {
                             </div>
                         </td>
                     </tr>
-                    <tr v-if="filtered.length === 0">
+                    <tr v-if="props.products.data.length === 0">
                         <td colspan="5" class="px-4 py-8 text-center rk-text-muted">
                             No se encontraron productos.
                         </td>
@@ -250,14 +313,25 @@ function availabilityColor(available: boolean) {
             </table>
         </div>
 
+        <!-- Paginación (lista) -->
+        <div v-if="view === 'list' && props.products.meta.last_page > 1" class="mt-4 flex justify-center">
+            <UPagination
+                :page="props.products.meta.current_page"
+                :total="props.products.meta.total"
+                :items-per-page="props.products.meta.per_page"
+                active-color="neutral"
+                @update:page="goToPage"
+            />
+        </div>
+
         <!-- ── Vista: Cards ───────────────────────────────────────────────── -->
-        <div v-else>
+        <div v-if="view === 'cards'">
             <div
-                v-if="filtered.length > 0"
+                v-if="props.products.data.length > 0"
                 class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4"
             >
                 <div
-                    v-for="product in filtered"
+                    v-for="product in props.products.data"
                     :key="product.id"
                     class="rk-border-card rounded-lg overflow-hidden flex flex-col"
                 >
@@ -295,6 +369,17 @@ function availabilityColor(available: boolean) {
             <p v-else class="py-8 text-center rk-text-muted text-sm">
                 No se encontraron productos.
             </p>
+
+            <!-- Paginación (cards) -->
+            <div v-if="props.products.meta.last_page > 1" class="mt-4 flex justify-center">
+                <UPagination
+                    :page="props.products.meta.current_page"
+                    :total="props.products.meta.total"
+                    :items-per-page="props.products.meta.per_page"
+                    active-color="neutral"
+                    @update:page="goToPage"
+                />
+            </div>
         </div>
 
         <!-- ── Slideover: Crear ──────────────────────────────────────────── -->
@@ -321,6 +406,10 @@ function availabilityColor(available: boolean) {
 
                         <UFormField label="Categoría" :error="createForm.errors.category_id">
                             <USelect v-model="createForm.category_id" :items="categoryItems" placeholder="Selecciona una categoría" class="w-full" />
+                        </UFormField>
+
+                        <UFormField label="Marca" :error="(createForm.errors as any).brand_id">
+                            <USelect v-model="createForm.brand_id" :items="brandItems" placeholder="Selecciona una marca (opcional)" class="w-full" />
                         </UFormField>
 
                         <UFormField label="Disponible">
@@ -366,6 +455,10 @@ function availabilityColor(available: boolean) {
                             <USelect v-model="editForm.category_id" :items="categoryItems" class="w-full" />
                         </UFormField>
 
+                        <UFormField label="Marca" :error="(editForm.errors as any).brand_id">
+                            <USelect v-model="editForm.brand_id" :items="brandItems" placeholder="Selecciona una marca (opcional)" class="w-full" />
+                        </UFormField>
+
                         <UFormField label="Disponible">
                             <USwitch v-model="editForm.is_available" />
                         </UFormField>
@@ -373,7 +466,7 @@ function availabilityColor(available: boolean) {
                         <UFormField label="Imagen" :error="editForm.errors.image">
                             <ImageUpload
                                 v-model="editForm.image"
-                                :current-url="props.products.find(p => p.id === editingId)?.image_url"
+                                :current-url="props.products.data.find(p => p.id === editingId)?.image_url"
                             />
                         </UFormField>
                     </div>

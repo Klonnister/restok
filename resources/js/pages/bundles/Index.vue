@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed } from 'vue'
+import { ref, computed, watch } from 'vue'
 import { useForm, router } from '@inertiajs/vue3'
 import { useToast } from '@nuxt/ui/composables/useToast'
 import AppLayout from '@/layouts/app/AppLayout.vue'
@@ -10,29 +10,66 @@ defineOptions({ layout: AppLayout })
 
 const toast = useToast()
 
+// ─── Types ────────────────────────────────────────────────────────────────────
+
+interface PaginationMeta {
+    current_page: number
+    last_page:    number
+    per_page:     number
+    total:        number
+}
+
 // ─── Props ────────────────────────────────────────────────────────────────────
 
 const props = defineProps<{
-    bundles: Bundle[]
+    bundles: { data: Bundle[], meta: PaginationMeta }
+    filters: { search?: string; is_active?: string }
+    stats:   { total: number; active: number; inactive: number }
 }>()
 
 // ─── Stats ────────────────────────────────────────────────────────────────────
 
-const stats = computed(() => [
-    { label: 'Combos',    value: props.bundles.length },
-    { label: 'Activos',   value: props.bundles.filter(b => b.is_active).length },
-    { label: 'Inactivos', value: props.bundles.filter(b => !b.is_active).length },
+const statCards = computed(() => [
+    { label: 'Combos',    value: props.stats.total },
+    { label: 'Activos',   value: props.stats.active },
+    { label: 'Inactivos', value: props.stats.inactive },
 ])
 
-// ─── Búsqueda en tabla ────────────────────────────────────────────────────────
+// ─── Filtros server-side ─────────────────────────────────────────────────────
 
-const search = ref('')
+const search         = ref(props.filters.search ?? '')
+const isActiveFilter = ref(props.filters.is_active ?? 'all')
 
-const filtered = computed(() => {
-    const q = search.value.toLowerCase()
-    if (!q) return props.bundles
-    return props.bundles.filter(b => b.name.toLowerCase().includes(q))
+const isActiveFilterItems = [
+    { label: 'Todos',     value: 'all' },
+    { label: 'Activos',   value: '1' },
+    { label: 'Inactivos', value: '0' },
+]
+
+let searchTimer: ReturnType<typeof setTimeout>
+
+watch(search, () => {
+    clearTimeout(searchTimer)
+    searchTimer = setTimeout(applyFilters, 350)
 })
+
+watch(isActiveFilter, applyFilters)
+
+function applyFilters() {
+    router.get('/combos', {
+        search:    search.value || undefined,
+        is_active: isActiveFilter.value !== 'all' ? isActiveFilter.value : undefined,
+        page:      1,
+    }, { preserveState: true, preserveScroll: true, replace: true })
+}
+
+function goToPage(n: number) {
+    router.get('/combos', {
+        search:    search.value || undefined,
+        is_active: isActiveFilter.value !== 'all' ? isActiveFilter.value : undefined,
+        page:      n,
+    }, { preserveState: true, preserveScroll: false })
+}
 
 // ─── Búsqueda asíncrona de productos ─────────────────────────────────────────
 
@@ -197,20 +234,25 @@ function destroy(bundle: Bundle) {
         <!-- Stats -->
         <div class="grid grid-cols-3 gap-4 mb-6">
             <StatCard
-                v-for="stat in stats"
+                v-for="stat in statCards"
                 :key="stat.label"
                 :label="stat.label"
                 :value="stat.value"
             />
         </div>
 
-        <!-- Buscador -->
-        <div class="mb-4">
+        <!-- Filtros -->
+        <div class="flex gap-3 mb-4">
             <UInput
                 v-model="search"
                 placeholder="Buscar combo"
                 icon="i-lucide-search"
                 class="max-w-sm"
+            />
+            <USelect
+                v-model="isActiveFilter"
+                :items="isActiveFilterItems"
+                class="w-36"
             />
         </div>
 
@@ -228,7 +270,7 @@ function destroy(bundle: Bundle) {
                 </thead>
                 <tbody>
                     <tr
-                        v-for="bundle in filtered"
+                        v-for="bundle in props.bundles.data"
                         :key="bundle.id"
                         class="border-b rk-border-muted last:border-0"
                     >
@@ -253,11 +295,22 @@ function destroy(bundle: Bundle) {
                             </div>
                         </td>
                     </tr>
-                    <tr v-if="filtered.length === 0">
+                    <tr v-if="props.bundles.data.length === 0">
                         <td colspan="5" class="px-4 py-8 text-center rk-text-muted">No se encontraron combos.</td>
                     </tr>
                 </tbody>
             </table>
+        </div>
+
+        <!-- Paginación -->
+        <div v-if="props.bundles.meta.last_page > 1" class="mt-4 flex justify-center">
+            <UPagination
+                :page="props.bundles.meta.current_page"
+                :total="props.bundles.meta.total"
+                :items-per-page="props.bundles.meta.per_page"
+                active-color="neutral"
+                @update:page="goToPage"
+            />
         </div>
 
         <!-- ── Slideover: Crear ──────────────────────────────────────────── -->

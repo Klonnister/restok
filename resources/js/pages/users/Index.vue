@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed } from 'vue'
+import { ref, computed, watch } from 'vue'
 import { useForm, router } from '@inertiajs/vue3'
 import { useToast } from '@nuxt/ui/composables/useToast'
 import AppLayout from '@/layouts/app/AppLayout.vue'
@@ -10,35 +10,78 @@ defineOptions({ layout: AppLayout })
 
 const toast = useToast()
 
+// ─── Types ────────────────────────────────────────────────────────────────────
+
+interface PaginationMeta {
+    current_page: number
+    last_page:    number
+    per_page:     number
+    total:        number
+}
+
 // ─── Props ────────────────────────────────────────────────────────────────────
 
 const props = defineProps<{
-    users: User[]
-    roles: string[]
+    users:   { data: User[], meta: PaginationMeta }
+    roles:   string[]
+    filters: { search?: string; status?: string; role?: string }
+    stats:   { total: number; pending: number; active: number; blocked: number }
 }>()
 
 // ─── Stats ────────────────────────────────────────────────────────────────────
 
 const stats = computed(() => [
-    { label: 'Usuarios',   value: props.users.length },
-    { label: 'Pendientes', value: props.users.filter(u => u.status === 'pending').length },
-    { label: 'Activos',    value: props.users.filter(u => u.status === 'active').length },
-    { label: 'Bloqueados', value: props.users.filter(u => u.status === 'blocked').length },
+    { label: 'Usuarios',   value: props.stats.total },
+    { label: 'Pendientes', value: props.stats.pending },
+    { label: 'Activos',    value: props.stats.active },
+    { label: 'Bloqueados', value: props.stats.blocked },
 ])
 
-// ─── Búsqueda ─────────────────────────────────────────────────────────────────
+// ─── Filtros server-side ─────────────────────────────────────────────────────
 
-const search = ref('')
+const search     = ref(props.filters.search ?? '')
+const filterStatus = ref(props.filters.status ?? 'all')
+const filterRole   = ref(props.filters.role ?? 'all')
 
-const filtered = computed(() => {
-    const q = search.value.toLowerCase()
-    if (!q) return props.users
-    return props.users.filter(u =>
-        u.name.toLowerCase().includes(q) ||
-        u.email.toLowerCase().includes(q) ||
-        (u.role ?? '').toLowerCase().includes(q)
-    )
+const statusFilterItems = [
+    { label: 'Todos',       value: 'all' },
+    { label: 'Pendientes',  value: 'pending' },
+    { label: 'Activos',     value: 'active' },
+    { label: 'Bloqueados',  value: 'blocked' },
+]
+
+const roleFilterItems = computed(() => [
+    { label: 'Todos los roles', value: 'all' },
+    ...props.roles.map(r => ({ label: r, value: r })),
+])
+
+let searchTimer: ReturnType<typeof setTimeout>
+
+watch(search, () => {
+    clearTimeout(searchTimer)
+    searchTimer = setTimeout(applyFilters, 350)
 })
+
+watch(filterStatus, () => applyFilters())
+watch(filterRole,   () => applyFilters())
+
+function applyFilters() {
+    router.get('/usuarios', {
+        search: search.value || undefined,
+        status: filterStatus.value !== 'all' ? filterStatus.value : undefined,
+        role:   filterRole.value !== 'all' ? filterRole.value : undefined,
+        page:   1,
+    }, { preserveState: true, preserveScroll: true, replace: true })
+}
+
+function goToPage(n: number) {
+    router.get('/usuarios', {
+        search: search.value || undefined,
+        status: filterStatus.value !== 'all' ? filterStatus.value : undefined,
+        role:   filterRole.value !== 'all' ? filterRole.value : undefined,
+        page:   n,
+    }, { preserveState: true, preserveScroll: false })
+}
 
 // ─── Opciones ─────────────────────────────────────────────────────────────────
 
@@ -90,8 +133,8 @@ function create() {
 
 // ─── Editar ───────────────────────────────────────────────────────────────────
 
-const editOpen = ref(false)
-const editingId = ref<number | null>(null)
+const editOpen   = ref(false)
+const editingId  = ref<number | null>(null)
 
 const editForm = useForm({
     name:     '',
@@ -103,14 +146,14 @@ const editForm = useForm({
 })
 
 function openEdit(user: User) {
-    editingId.value  = user.id
-    editForm.name    = user.name
-    editForm.email   = user.email
+    editingId.value   = user.id
+    editForm.name     = user.name
+    editForm.email    = user.email
     editForm.password = ''
-    editForm.role    = user.role ?? ''
-    editForm.status  = user.status
-    editForm.notes   = user.notes ?? ''
-    editOpen.value   = true
+    editForm.role     = user.role ?? ''
+    editForm.status   = user.status
+    editForm.notes    = user.notes ?? ''
+    editOpen.value    = true
 }
 
 function update() {
@@ -158,13 +201,23 @@ function destroy(user: User) {
             />
         </div>
 
-        <!-- Buscador -->
-        <div class="mb-4">
+        <!-- Filtros -->
+        <div class="flex gap-3 mb-4">
             <UInput
                 v-model="search"
-                placeholder="Buscar por nombre, email o rol"
+                placeholder="Buscar por nombre o email"
                 icon="i-lucide-search"
                 class="max-w-sm"
+            />
+            <USelect
+                v-model="filterStatus"
+                :items="statusFilterItems"
+                class="w-44"
+            />
+            <USelect
+                v-model="filterRole"
+                :items="roleFilterItems"
+                class="w-48"
             />
         </div>
 
@@ -182,7 +235,7 @@ function destroy(user: User) {
                 </thead>
                 <tbody>
                     <tr
-                        v-for="user in filtered"
+                        v-for="user in props.users.data"
                         :key="user.id"
                         class="border-b rk-border-muted last:border-0"
                     >
@@ -220,13 +273,24 @@ function destroy(user: User) {
                             </div>
                         </td>
                     </tr>
-                    <tr v-if="filtered.length === 0">
+                    <tr v-if="props.users.data.length === 0">
                         <td colspan="5" class="px-4 py-8 text-center rk-text-muted">
                             No se encontraron usuarios.
                         </td>
                     </tr>
                 </tbody>
             </table>
+        </div>
+
+        <!-- Paginación -->
+        <div v-if="props.users.meta.last_page > 1" class="mt-4 flex justify-center">
+            <UPagination
+                :page="props.users.meta.current_page"
+                :total="props.users.meta.total"
+                :items-per-page="props.users.meta.per_page"
+                active-color="neutral"
+                @update:page="goToPage"
+            />
         </div>
 
         <!-- ── Slideover: Crear ──────────────────────────────────────────── -->

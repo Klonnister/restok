@@ -14,12 +14,28 @@ class BrandController extends Controller
 {
     public function index(Request $request): Response
     {
-        $typeId = (int) $request->query('tipo', 1);
+        $typeId  = (int) $request->query('tipo', 1);
+        $filters = $request->only(['search', 'is_active']);
+
+        $query = Brand::with('media')
+            ->where('product_type_id', $typeId)
+            ->when($filters['search'] ?? '', fn ($q, $s) => $q->where('name', 'like', "%{$s}%"))
+            ->when(
+                isset($filters['is_active']) && $filters['is_active'] !== '',
+                fn ($q) => $q->where('is_active', $filters['is_active'] === '1')
+            )
+            ->orderBy('name');
+
+        $stats = [
+            'total'    => Brand::where('product_type_id', $typeId)->count(),
+            'active'   => Brand::where('product_type_id', $typeId)->where('is_active', true)->count(),
+            'inactive' => Brand::where('product_type_id', $typeId)->where('is_active', false)->count(),
+        ];
 
         return Inertia::render('Brands/Index', [
-            'brands' => BrandResource::collection(
-                Brand::with('media')->where('product_type_id', $typeId)->orderBy('name')->get()
-            )->resolve(),
+            'brands'  => BrandResource::collection($query->paginate(15)),
+            'filters' => $filters,
+            'stats'   => $stats,
         ]);
     }
 

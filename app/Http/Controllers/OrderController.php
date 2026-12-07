@@ -26,13 +26,31 @@ class OrderController extends Controller
             abort(403, 'Este tipo de producto no acepta pedidos.');
         }
 
+        $filters = $request->only(['search', 'status', 'fulfillment_type']);
+
+        $query = Order::with(['customer', 'items.lines', 'items.product.media', 'items.bundle.media'])
+            ->where('product_type_id', $typeId)
+            ->when($filters['search'] ?? '', fn ($q, $s) =>
+                $q->where(fn ($inner) =>
+                    $inner->whereHas('customer', fn ($c) => $c->where('name', 'like', "%{$s}%"))
+                          ->orWhere('id', 'like', "%{$s}%")
+                )
+            )
+            ->when($filters['status'] ?? '', fn ($q, $s) => $q->where('status', $s))
+            ->when($filters['fulfillment_type'] ?? '', fn ($q, $s) => $q->where('fulfillment_type', $s))
+            ->latest();
+
+        $stats = [
+            'total'     => Order::where('product_type_id', $typeId)->count(),
+            'pending'   => Order::where('product_type_id', $typeId)->where('status', 'pending')->count(),
+            'preparing' => Order::where('product_type_id', $typeId)->where('status', 'preparing')->count(),
+            'ready'     => Order::where('product_type_id', $typeId)->where('status', 'ready')->count(),
+        ];
+
         return Inertia::render('orders/Index', [
-            'orders'    => OrderResource::collection(
-                Order::with(['customer', 'items.lines', 'items.product.media', 'items.bundle.media'])
-                    ->where('product_type_id', $typeId)
-                    ->latest()
-                    ->get()
-            )->resolve(),
+            'orders'    => OrderResource::collection($query->paginate(15)),
+            'filters'   => $filters,
+            'stats'     => $stats,
             'customers' => Customer::orderBy('name')->get(['id', 'name'])->toArray(),
             'bundles'   => Bundle::where('is_active', true)->with('media')->orderBy('name')->get()->map(fn ($b) => [
                 'id'            => $b->id,

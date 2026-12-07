@@ -6,6 +6,7 @@ use App\Http\Requests\UserRequest;
 use App\Http\Resources\UserResource;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -13,11 +14,33 @@ use Spatie\Permission\Models\Role;
 
 class UserController extends Controller
 {
-    public function index(): Response
+    public function index(Request $request): Response
     {
+        $filters = $request->only(['search', 'status', 'role']);
+
+        $query = User::with('roles')
+            ->when($filters['search'] ?? '', fn ($q, $s) =>
+                $q->where(fn ($inner) =>
+                    $inner->where('name', 'like', "%{$s}%")
+                          ->orWhere('email', 'like', "%{$s}%")
+                )
+            )
+            ->when($filters['status'] ?? '', fn ($q, $s) => $q->where('status', $s))
+            ->when($filters['role'] ?? '', fn ($q, $s) => $q->role($s))
+            ->orderBy('name');
+
+        $stats = [
+            'total'   => User::count(),
+            'pending' => User::where('status', 'pending')->count(),
+            'active'  => User::where('status', 'active')->count(),
+            'blocked' => User::where('status', 'blocked')->count(),
+        ];
+
         return Inertia::render('users/Index', [
-            'users' => UserResource::collection(User::with('roles')->orderBy('name')->get())->resolve(),
-            'roles' => Role::orderBy('name')->pluck('name'),
+            'users'   => UserResource::collection($query->paginate(15)),
+            'filters' => $filters,
+            'stats'   => $stats,
+            'roles'   => Role::orderBy('name')->pluck('name'),
         ]);
     }
 

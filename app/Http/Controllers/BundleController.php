@@ -6,15 +6,34 @@ use App\Http\Requests\BundleRequest;
 use App\Http\Resources\BundleResource;
 use App\Models\Bundle;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class BundleController extends Controller
 {
-    public function index(): Response
+    public function index(Request $request): Response
     {
+        $filters = $request->only(['search', 'is_active']);
+
+        $query = Bundle::with('products.media')
+            ->when($filters['search'] ?? '', fn ($q, $s) => $q->where('name', 'like', "%{$s}%"))
+            ->when(
+                isset($filters['is_active']) && $filters['is_active'] !== '',
+                fn ($q) => $q->where('is_active', $filters['is_active'] === '1')
+            )
+            ->orderBy('name');
+
+        $stats = [
+            'total'    => Bundle::count(),
+            'active'   => Bundle::where('is_active', true)->count(),
+            'inactive' => Bundle::where('is_active', false)->count(),
+        ];
+
         return Inertia::render('bundles/Index', [
-            'bundles' => BundleResource::collection(Bundle::with('products.media')->orderBy('name')->get())->resolve(),
+            'bundles' => BundleResource::collection($query->paginate(15)),
+            'filters' => $filters,
+            'stats'   => $stats,
         ]);
     }
 

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed } from 'vue'
+import { ref, watch } from 'vue'
 import { useForm, usePage, router } from '@inertiajs/vue3'
 import { useToast } from '@nuxt/ui/composables/useToast'
 import AppLayout from '@/layouts/app/AppLayout.vue'
@@ -12,10 +12,21 @@ defineOptions({ layout: AppLayout })
 const toast = useToast()
 const page  = usePage<{ currentTypeId: number }>()
 
+// ─── Types ───────────────────────────────────────────────────────────────────
+
+interface PaginationMeta {
+    current_page: number
+    last_page:    number
+    per_page:     number
+    total:        number
+}
+
 // ─── Props ────────────────────────────────────────────────────────────────────
 
 const props = defineProps<{
-    brands: Brand[]
+    brands:  { data: Brand[], meta: PaginationMeta }
+    stats:   { total: number, active: number, inactive: number }
+    filters: { search?: string, is_active?: string }
 }>()
 
 // ─── Vista ────────────────────────────────────────────────────────────────────
@@ -31,23 +42,37 @@ function setView(v: 'list' | 'cards') {
     localStorage.setItem(STORAGE_KEY, v)
 }
 
-// ─── Stats ────────────────────────────────────────────────────────────────────
+// ─── Filtros ──────────────────────────────────────────────────────────────────
 
-const stats = computed(() => [
-    { label: 'Marcas',    value: props.brands.length },
-    { label: 'Activas',   value: props.brands.filter(b => b.is_active).length },
-    { label: 'Inactivas', value: props.brands.filter(b => !b.is_active).length },
-])
+const search         = ref(props.filters.search    ?? '')
+const isActiveFilter = ref(props.filters.is_active ?? 'all')
 
-// ─── Búsqueda ─────────────────────────────────────────────────────────────────
+let searchTimer: ReturnType<typeof setTimeout>
 
-const search = ref('')
-
-const filtered = computed(() => {
-    const q = search.value.toLowerCase()
-    if (!q) return props.brands
-    return props.brands.filter(b => b.name.toLowerCase().includes(q))
+watch(search, () => {
+    clearTimeout(searchTimer)
+    searchTimer = setTimeout(applyFilters, 350)
 })
+
+watch(isActiveFilter, applyFilters)
+
+function applyFilters() {
+    router.get('/marcas', {
+        tipo:      page.props.currentTypeId,
+        search:    search.value || undefined,
+        is_active: isActiveFilter.value !== 'all' ? isActiveFilter.value : undefined,
+        page:      1,
+    }, { preserveState: true, preserveScroll: true, replace: true })
+}
+
+function goToPage(n: number) {
+    router.get('/marcas', {
+        tipo:      page.props.currentTypeId,
+        search:    search.value || undefined,
+        is_active: isActiveFilter.value !== 'all' ? isActiveFilter.value : undefined,
+        page:      n,
+    }, { preserveState: true, preserveScroll: false })
+}
 
 // ─── Crear ────────────────────────────────────────────────────────────────────
 
@@ -150,12 +175,23 @@ function destroy(brand: Brand) {
 
         <!-- Stats -->
         <div class="grid grid-cols-3 gap-4 mb-6">
-            <StatCard v-for="stat in stats" :key="stat.label" :label="stat.label" :value="stat.value" />
+            <StatCard label="Marcas"    :value="props.stats.total" />
+            <StatCard label="Activas"   :value="props.stats.active" />
+            <StatCard label="Inactivas" :value="props.stats.inactive" />
         </div>
 
-        <!-- Buscador -->
-        <div class="mb-4">
-            <UInput v-model="search" placeholder="Buscar marca" icon="i-lucide-search" class="max-w-sm" />
+        <!-- Filtros -->
+        <div class="flex items-center gap-3 mb-4">
+            <UInput v-model="search" placeholder="Buscar..." icon="i-lucide-search" class="max-w-xs" />
+            <USelect
+                v-model="isActiveFilter"
+                :items="[
+                    { label: 'Todos',     value: 'all' },
+                    { label: 'Activas',   value: '1' },
+                    { label: 'Inactivas', value: '0' },
+                ]"
+                class="w-36"
+            />
         </div>
 
         <!-- ── Vista: Lista ───────────────────────────────────────────────── -->
@@ -170,7 +206,7 @@ function destroy(brand: Brand) {
                     </tr>
                 </thead>
                 <tbody>
-                    <tr v-for="brand in filtered" :key="brand.id" class="border-b rk-border-muted last:border-0">
+                    <tr v-for="brand in props.brands.data" :key="brand.id" class="border-b rk-border-muted last:border-0">
                         <td class="px-4 py-3">
                             <div class="w-9 h-9 rounded-lg overflow-hidden rk-border-card flex items-center justify-center shrink-0">
                                 <img v-if="brand.logo_url" :src="brand.logo_url" :alt="brand.name" class="w-full h-full object-contain" />
@@ -190,7 +226,7 @@ function destroy(brand: Brand) {
                             </div>
                         </td>
                     </tr>
-                    <tr v-if="filtered.length === 0">
+                    <tr v-if="props.brands.data.length === 0">
                         <td colspan="4" class="px-4 py-8 text-center rk-text-muted">No se encontraron marcas.</td>
                     </tr>
                 </tbody>
@@ -199,8 +235,8 @@ function destroy(brand: Brand) {
 
         <!-- ── Vista: Cards ───────────────────────────────────────────────── -->
         <div v-else>
-            <div v-if="filtered.length > 0" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
-                <div v-for="brand in filtered" :key="brand.id" class="rk-border-card rounded-lg overflow-hidden flex flex-col">
+            <div v-if="props.brands.data.length > 0" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
+                <div v-for="brand in props.brands.data" :key="brand.id" class="rk-border-card rounded-lg overflow-hidden flex flex-col">
                     <!-- Logo + acciones -->
                     <div class="aspect-square rk-bg-elevated flex items-center justify-center overflow-hidden relative group p-4">
                         <img v-if="brand.logo_url" :src="brand.logo_url" :alt="brand.name" class="w-full h-full object-contain" />
@@ -220,6 +256,17 @@ function destroy(brand: Brand) {
                 </div>
             </div>
             <p v-else class="py-8 text-center rk-text-muted text-sm">No se encontraron marcas.</p>
+        </div>
+
+        <!-- Paginación -->
+        <div v-if="props.brands.meta.last_page > 1" class="mt-4 flex justify-center">
+            <UPagination
+                :page="props.brands.meta.current_page"
+                :total="props.brands.meta.total"
+                :items-per-page="props.brands.meta.per_page"
+                active-color="neutral"
+                @update:page="goToPage"
+            />
         </div>
 
         <!-- ── Slideover: Crear ──────────────────────────────────────────── -->
@@ -262,7 +309,7 @@ function destroy(brand: Brand) {
                             <UInput v-model="editForm.name" placeholder="Nombre de la marca" class="w-full" />
                         </UFormField>
                         <UFormField label="Logo" :error="editForm.errors.image">
-                            <ImageUpload v-model="editForm.image" :current-url="props.brands.find(b => b.id === editingId)?.logo_url" />
+                            <ImageUpload v-model="editForm.image" :current-url="props.brands.data.find(b => b.id === editingId)?.logo_url" />
                         </UFormField>
                         <UFormField label="Activa">
                             <USwitch v-model="editForm.is_active" />

@@ -19,15 +19,32 @@ class ProductController extends Controller
 {
     public function index(Request $request): Response
     {
-        $typeId = (int) $request->query('tipo', 1);
+        $typeId  = (int) $request->query('tipo', 1);
+        $filters = $request->only(['search', 'category_id', 'is_available']);
+
+        $query = Product::with('category', 'productType', 'media')
+            ->where('product_type_id', $typeId)
+            ->when($filters['search'] ?? '', fn ($q, $s) => $q->where('name', 'like', "%{$s}%"))
+            ->when(
+                isset($filters['category_id']) && $filters['category_id'] !== '',
+                fn ($q) => $q->where('category_id', $filters['category_id'])
+            )
+            ->when(
+                isset($filters['is_available']) && $filters['is_available'] !== '',
+                fn ($q) => $q->where('is_available', $filters['is_available'] === '1')
+            )
+            ->ordered();
+
+        $stats = [
+            'total'       => Product::where('product_type_id', $typeId)->count(),
+            'available'   => Product::where('product_type_id', $typeId)->where('is_available', true)->count(),
+            'unavailable' => Product::where('product_type_id', $typeId)->where('is_available', false)->count(),
+        ];
 
         return Inertia::render('Products/Index', [
-            'products'      => ProductResource::collection(
-                Product::with('category', 'productType', 'media')
-                    ->where('product_type_id', $typeId)
-                    ->ordered()
-                    ->get()
-            )->resolve(),
+            'products'   => ProductResource::collection($query->paginate(15)),
+            'filters'    => $filters,
+            'stats'      => $stats,
             'categories' => Category::active()->where('product_type_id', $typeId)->ordered()->get(['id', 'name']),
             'brands'     => Brand::active()->where('product_type_id', $typeId)->orderBy('name')->get(['id', 'name']),
         ]);

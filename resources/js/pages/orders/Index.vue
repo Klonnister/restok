@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { ref, computed } from 'vue'
-import { useForm, router } from '@inertiajs/vue3'
+import { ref, computed, watch } from 'vue'
+import { useForm, usePage, router } from '@inertiajs/vue3'
 import { useToast } from '@nuxt/ui/composables/useToast'
 import AppLayout from '@/layouts/app/AppLayout.vue'
 import StatCard from '@/components/StatCard.vue'
@@ -9,17 +9,29 @@ import type { Order } from '@/types'
 defineOptions({ layout: AppLayout })
 
 const toast = useToast()
+const page  = usePage<{ currentTypeId: number }>()
 
-// ─── Props ────────────────────────────────────────────────────────────────────
+// ─── Types ────────────────────────────────────────────────────────────────────
+
+interface PaginationMeta {
+    current_page: number
+    last_page:    number
+    per_page:     number
+    total:        number
+}
 
 type SimpleCustomer = { id: number; name: string }
 type SimpleBundle   = { id: number; name: string; price: number; thumbnail_url: string | null }
 type ProductOption  = { id: number; name: string; thumbnail_url: string | null }
 
+// ─── Props ────────────────────────────────────────────────────────────────────
+
 const props = defineProps<{
-    orders:    Order[]
+    orders:    { data: Order[], meta: PaginationMeta }
     customers: SimpleCustomer[]
     bundles:   SimpleBundle[]
+    filters:   { search?: string; status?: string; fulfillment_type?: string }
+    stats:     { total: number; pending: number; preparing: number; ready: number }
 }>()
 
 // ─── Vista ────────────────────────────────────────────────────────────────────
@@ -38,24 +50,62 @@ function setView(v: 'list' | 'cards') {
 // ─── Stats ────────────────────────────────────────────────────────────────────
 
 const stats = computed(() => [
-    { label: 'Total',         value: props.orders.length },
-    { label: 'Pendientes',    value: props.orders.filter(o => o.status === 'pending').length },
-    { label: 'En preparación',value: props.orders.filter(o => o.status === 'preparing').length },
-    { label: 'Listos',        value: props.orders.filter(o => o.status === 'ready').length },
+    { label: 'Total',          value: props.stats.total },
+    { label: 'Pendientes',     value: props.stats.pending },
+    { label: 'En preparación', value: props.stats.preparing },
+    { label: 'Listos',         value: props.stats.ready },
 ])
 
-// ─── Búsqueda en tabla ────────────────────────────────────────────────────────
+// ─── Filtros server-side ─────────────────────────────────────────────────────
 
-const search = ref('')
+const search            = ref(props.filters.search ?? '')
+const filterStatus      = ref(props.filters.status ?? 'all')
+const filterFulfillment = ref(props.filters.fulfillment_type ?? 'all')
 
-const filtered = computed(() => {
-    const q = search.value.toLowerCase()
-    if (!q) return props.orders
-    return props.orders.filter(o =>
-        o.customer?.name.toLowerCase().includes(q) ||
-        String(o.id).includes(q)
-    )
+const statusFilterItems = [
+    { label: 'Todos',           value: 'all' },
+    { label: 'Pendiente',       value: 'pending' },
+    { label: 'En preparación',  value: 'preparing' },
+    { label: 'Listo',           value: 'ready' },
+    { label: 'Entregado',       value: 'delivered' },
+    { label: 'Cancelado',       value: 'cancelled' },
+]
+
+const fulfillmentFilterItems = [
+    { label: 'Todo tipo',       value: 'all' },
+    { label: 'Para comer aquí', value: 'dine_in' },
+    { label: 'Para llevar',     value: 'takeout' },
+]
+
+let searchTimer: ReturnType<typeof setTimeout>
+
+watch(search, () => {
+    clearTimeout(searchTimer)
+    searchTimer = setTimeout(applyFilters, 350)
 })
+
+watch(filterStatus,      () => applyFilters())
+watch(filterFulfillment, () => applyFilters())
+
+function applyFilters() {
+    router.get('/pedidos', {
+        tipo:             page.props.currentTypeId,
+        search:           search.value || undefined,
+        status:           filterStatus.value !== 'all' ? filterStatus.value : undefined,
+        fulfillment_type: filterFulfillment.value !== 'all' ? filterFulfillment.value : undefined,
+        page:             1,
+    }, { preserveState: true, preserveScroll: true, replace: true })
+}
+
+function goToPage(n: number) {
+    router.get('/pedidos', {
+        tipo:             page.props.currentTypeId,
+        search:           search.value || undefined,
+        status:           filterStatus.value !== 'all' ? filterStatus.value : undefined,
+        fulfillment_type: filterFulfillment.value !== 'all' ? filterFulfillment.value : undefined,
+        page:             n,
+    }, { preserveState: true, preserveScroll: false })
+}
 
 // ─── Status ───────────────────────────────────────────────────────────────────
 
@@ -273,9 +323,24 @@ function destroy(order: Order) {
             <StatCard v-for="stat in stats" :key="stat.label" :label="stat.label" :value="stat.value" />
         </div>
 
-        <!-- Buscador -->
-        <div class="mb-4">
-            <UInput v-model="search" placeholder="Buscar por cliente o #" icon="i-lucide-search" class="max-w-sm" />
+        <!-- Filtros -->
+        <div class="flex gap-3 mb-4">
+            <UInput
+                v-model="search"
+                placeholder="Buscar por cliente o #"
+                icon="i-lucide-search"
+                class="max-w-sm"
+            />
+            <USelect
+                v-model="filterStatus"
+                :items="statusFilterItems"
+                class="w-48"
+            />
+            <USelect
+                v-model="filterFulfillment"
+                :items="fulfillmentFilterItems"
+                class="w-44"
+            />
         </div>
 
         <!-- ── Vista: Lista ───────────────────────────────────────────────── -->
@@ -294,7 +359,7 @@ function destroy(order: Order) {
                     </tr>
                 </thead>
                 <tbody>
-                    <tr v-for="order in filtered" :key="order.id" class="border-b rk-border-muted last:border-0">
+                    <tr v-for="order in props.orders.data" :key="order.id" class="border-b rk-border-muted last:border-0">
                         <td class="px-4 py-3 rk-text-muted font-mono text-xs">#{{ order.id }}</td>
                         <td class="px-4 py-3 rk-text-strong">{{ order.customer?.name ?? '—' }}</td>
                         <td class="px-4 py-3 rk-text-muted">{{ order.items.length }} item{{ order.items.length !== 1 ? 's' : '' }}</td>
@@ -317,17 +382,28 @@ function destroy(order: Order) {
                             </div>
                         </td>
                     </tr>
-                    <tr v-if="filtered.length === 0">
+                    <tr v-if="props.orders.data.length === 0">
                         <td colspan="8" class="px-4 py-8 text-center rk-text-muted">No se encontraron pedidos.</td>
                     </tr>
                 </tbody>
             </table>
         </div>
 
+        <!-- Paginación (lista) -->
+        <div v-if="view === 'list' && props.orders.meta.last_page > 1" class="mt-4 flex justify-center">
+            <UPagination
+                :page="props.orders.meta.current_page"
+                :total="props.orders.meta.total"
+                :items-per-page="props.orders.meta.per_page"
+                active-color="neutral"
+                @update:page="goToPage"
+            />
+        </div>
+
         <!-- ── Vista: Cards ───────────────────────────────────────────────── -->
-        <div v-else>
-            <div v-if="filtered.length > 0" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
-                <div v-for="order in filtered" :key="order.id" class="rk-border-card rounded-lg overflow-hidden flex flex-col relative group">
+        <div v-if="view === 'cards'">
+            <div v-if="props.orders.data.length > 0" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
+                <div v-for="order in props.orders.data" :key="order.id" class="rk-border-card rounded-lg overflow-hidden flex flex-col relative group">
                     <!-- Cabecera -->
                     <div class="p-4 rk-bg-elevated relative">
                         <div class="flex items-center justify-between mb-2">
@@ -356,6 +432,17 @@ function destroy(order: Order) {
                 </div>
             </div>
             <p v-else class="py-8 text-center rk-text-muted text-sm">No se encontraron pedidos.</p>
+
+            <!-- Paginación (cards) -->
+            <div v-if="props.orders.meta.last_page > 1" class="mt-4 flex justify-center">
+                <UPagination
+                    :page="props.orders.meta.current_page"
+                    :total="props.orders.meta.total"
+                    :items-per-page="props.orders.meta.per_page"
+                    active-color="neutral"
+                    @update:page="goToPage"
+                />
+            </div>
         </div>
 
         <!-- ── Slideover: Detalle ───────────────────────────────────────── -->
