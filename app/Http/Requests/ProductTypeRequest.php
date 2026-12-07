@@ -33,4 +33,22 @@ class ProductTypeRequest extends FormRequest
             ],
         ];
     }
+
+    public function attributes(): array
+    {
+        return [
+            'code'           => 'código',
+            'icon'           => 'ícono',
+            'accepts_orders' => 'acepta pedidos',
+            'name'           => 'nombre',
+        ];
+    }
+
+    public function messages(): array
+    {
+        return [
+            'code.unique' => 'Ya existe un tipo de producto con ese código.',
+            'name.unique' => 'Ya existe un tipo de producto con ese nombre.',
+        ];
+    }
 }

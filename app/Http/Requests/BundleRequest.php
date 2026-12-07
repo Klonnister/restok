@@ -27,4 +27,26 @@ class BundleRequest extends FormRequest
             'products.*.quantity'   => ['required', 'integer', 'min:1', 'max:99'],
         ];
     }
+
+    public function attributes(): array
+    {
+        return [
+            'name'                  => 'nombre',
+            'price'                 => 'precio',
+            'is_active'             => 'estado',
+            'disabled_at'           => 'fecha de desactivación',
+            'products'              => 'productos',
+            'products.*.product_id' => 'producto',
+            'products.*.quantity'   => 'cantidad',
+        ];
+    }
+
+    public function messages(): array
+    {
+        return [
+            'price.min'                    => 'El precio debe ser mayor a Q0.00.',
+            'products.min'                 => 'El combo debe tener al menos un producto.',
+            'products.*.product_id.exists' => 'El producto seleccionado no existe.',
+        ];
+    }
 }

@@ -25,4 +25,21 @@ class BrandRequest extends FormRequest
                 : ['required', 'image', 'max:1536'],
         ];
     }
+
+    public function attributes(): array
+    {
+        return [
+            'name'      => 'nombre',
+            'is_active' => 'estado',
+            'image'     => 'imagen',
+        ];
+    }
+
+    public function messages(): array
+    {
+        return [
+            'image.required' => 'La imagen es obligatoria al crear una marca.',
+            'image.max'      => 'La imagen no debe pesar más de 1.5 MB.',
+        ];
+    }
 }

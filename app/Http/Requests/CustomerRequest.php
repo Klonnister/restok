@@ -4,6 +4,7 @@ namespace App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+use Propaganistas\LaravelPhone\Rules\Phone;
 
 class CustomerRequest extends FormRequest
 {
@@ -18,12 +19,30 @@ class CustomerRequest extends FormRequest
 
         return [
             'name'   => ['required', 'string', 'min:2', 'max:150'],
-            'phone'  => ['required', 'string', 'max:30', Rule::unique('customers', 'phone')->ignore($customer)],
+            'phone'  => ['required', (new Phone)->international(), Rule::unique('customers', 'phone')->ignore($customer)],
             'email'  => ['nullable', 'email', 'max:150'],
             'status' => ['required', 'in:active,blocked'],
             'notes'  => ['nullable', 'string', 'max:1000'],
         ];
     }
 
+    public function attributes(): array
+    {
+        return [
+            'name'   => 'nombre',
+            'phone'  => 'teléfono',
+            'email'  => 'correo electrónico',
+            'status' => 'estado',
+            'notes'  => 'notas',
+        ];
+    }
 
+    public function messages(): array
+    {
+        return [
+            'phone.phone'  => 'El número de teléfono no es válido. Incluye el código de país (ej: +502 1234 5678).',
+            'phone.unique' => 'Ya existe un cliente con ese número de teléfono.',
+            'status.in'    => 'El estado debe ser activo o bloqueado.',
+        ];
+    }
 }

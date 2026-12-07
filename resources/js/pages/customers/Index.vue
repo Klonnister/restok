@@ -1,42 +1,86 @@
 <script setup lang="ts">
-import { ref, computed } from 'vue'
+import { ref, computed, watch } from 'vue'
 import { useForm, router } from '@inertiajs/vue3'
 import { useToast } from '@nuxt/ui/composables/useToast'
 import AppLayout from '@/layouts/app/AppLayout.vue'
 import StatCard from '@/components/StatCard.vue'
+import PhoneInput from '@/components/PhoneInput.vue'
+import { parsePhoneNumber } from 'libphonenumber-js'
 import type { Customer } from '@/types'
 
 defineOptions({ layout: AppLayout })
 
 const toast = useToast()
 
+function formatPhone(phone: string | null): string {
+    if (!phone) return '—'
+    try {
+        return parsePhoneNumber(phone).formatInternational()
+    } catch {
+        return phone
+    }
+}
+
+// ─── Types ────────────────────────────────────────────────────────────────────
+
+interface PaginationMeta {
+    current_page: number
+    last_page:    number
+    per_page:     number
+    total:        number
+}
+
 // ─── Props ────────────────────────────────────────────────────────────────────
 
 const props = defineProps<{
-    customers: Customer[]
+    customers: { data: Customer[], meta: PaginationMeta }
+    filters:   { search?: string; status?: string }
+    stats:     { total: number; active: number; blocked: number }
 }>()
 
 // ─── Stats ────────────────────────────────────────────────────────────────────
 
 const stats = computed(() => [
-    { label: 'Clientes',   value: props.customers.length },
-    { label: 'Activos',    value: props.customers.filter(c => c.status === 'active').length },
-    { label: 'Bloqueados', value: props.customers.filter(c => c.status === 'blocked').length },
+    { label: 'Clientes',   value: props.stats.total },
+    { label: 'Activos',    value: props.stats.active },
+    { label: 'Bloqueados', value: props.stats.blocked },
 ])
 
-// ─── Búsqueda ─────────────────────────────────────────────────────────────────
+// ─── Filtros server-side ─────────────────────────────────────────────────────
 
-const search = ref('')
+const search = ref(props.filters.search ?? '')
+const status = ref(props.filters.status ?? 'all')
 
-const filtered = computed(() => {
-    const q = search.value.toLowerCase()
-    if (!q) return props.customers
-    return props.customers.filter(c =>
-        c.name.toLowerCase().includes(q) ||
-        c.phone.toLowerCase().includes(q) ||
-        (c.email ?? '').toLowerCase().includes(q)
-    )
+const statusFilterItems = [
+    { label: 'Todos',       value: 'all' },
+    { label: 'Activos',     value: 'active' },
+    { label: 'Bloqueados',  value: 'blocked' },
+]
+
+let searchTimer: ReturnType<typeof setTimeout>
+
+watch(search, () => {
+    clearTimeout(searchTimer)
+    searchTimer = setTimeout(applyFilters, 350)
 })
+
+watch(status, () => applyFilters())
+
+function applyFilters() {
+    router.get('/clientes', {
+        search: search.value || undefined,
+        status: status.value !== 'all' ? status.value : undefined,
+        page:   1,
+    }, { preserveState: true, preserveScroll: true, replace: true })
+}
+
+function goToPage(n: number) {
+    router.get('/clientes', {
+        search: search.value || undefined,
+        status: status.value !== 'all' ? status.value : undefined,
+        page:   n,
+    }, { preserveState: true, preserveScroll: false })
+}
 
 // ─── Status ───────────────────────────────────────────────────────────────────
 
@@ -75,8 +119,8 @@ function create() {
 
 // ─── Editar ───────────────────────────────────────────────────────────────────
 
-const editOpen = ref(false)
-const editingId = ref<number | null>(null)
+const editOpen   = ref(false)
+const editingId  = ref<number | null>(null)
 
 const editForm = useForm({
     name:   '',
@@ -141,13 +185,18 @@ function destroy(customer: Customer) {
             />
         </div>
 
-        <!-- Buscador -->
-        <div class="mb-4">
+        <!-- Filtros -->
+        <div class="flex gap-3 mb-4">
             <UInput
                 v-model="search"
                 placeholder="Buscar por nombre, teléfono o email"
                 icon="i-lucide-search"
                 class="max-w-sm"
+            />
+            <USelect
+                v-model="status"
+                :items="statusFilterItems"
+                class="w-44"
             />
         </div>
 
@@ -165,12 +214,12 @@ function destroy(customer: Customer) {
                 </thead>
                 <tbody>
                     <tr
-                        v-for="customer in filtered"
+                        v-for="customer in props.customers.data"
                         :key="customer.id"
                         class="border-b rk-border-muted last:border-0"
                     >
                         <td class="px-4 py-3 rk-text-strong">{{ customer.name }}</td>
-                        <td class="px-4 py-3 rk-text-muted">{{ customer.phone }}</td>
+                        <td class="px-4 py-3 rk-text-muted">{{ formatPhone(customer.phone) }}</td>
                         <td class="px-4 py-3 rk-text-muted">{{ customer.email ?? '—' }}</td>
                         <td class="px-4 py-3 text-center">
                             <UBadge
@@ -200,13 +249,24 @@ function destroy(customer: Customer) {
                             </div>
                         </td>
                     </tr>
-                    <tr v-if="filtered.length === 0">
+                    <tr v-if="props.customers.data.length === 0">
                         <td colspan="5" class="px-4 py-8 text-center rk-text-muted">
                             No se encontraron clientes.
                         </td>
                     </tr>
                 </tbody>
             </table>
+        </div>
+
+        <!-- Paginación -->
+        <div v-if="props.customers.meta.last_page > 1" class="mt-4 flex justify-center">
+            <UPagination
+                :page="props.customers.meta.current_page"
+                :total="props.customers.meta.total"
+                :items-per-page="props.customers.meta.per_page"
+                active-color="neutral"
+                @update:page="goToPage"
+            />
         </div>
 
         <!-- ── Slideover: Crear ──────────────────────────────────────────── -->
@@ -224,7 +284,7 @@ function destroy(customer: Customer) {
                         </UFormField>
 
                         <UFormField label="Teléfono" :error="createForm.errors.phone">
-                            <UInput v-model="createForm.phone" placeholder="Número de teléfono" class="w-full" />
+                            <PhoneInput v-model="createForm.phone" />
                         </UFormField>
 
                         <UFormField label="Email" :error="createForm.errors.email">
@@ -267,7 +327,7 @@ function destroy(customer: Customer) {
                         </UFormField>
 
                         <UFormField label="Teléfono" :error="editForm.errors.phone">
-                            <UInput v-model="editForm.phone" placeholder="Número de teléfono" class="w-full" />
+                            <PhoneInput v-model="editForm.phone" />
                         </UFormField>
 
                         <UFormField label="Email" :error="editForm.errors.email">

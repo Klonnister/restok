@@ -23,4 +23,13 @@ class CategoryRequest extends FormRequest
             'is_active'   => ['required', 'boolean'],
         ];
     }
+
+    public function attributes(): array
+    {
+        return [
+            'name'        => 'nombre',
+            'description' => 'descripción',
+            'is_active'   => 'estado',
+        ];
+    }
 }

@@ -23,4 +23,11 @@ class OrderStatusRequest extends FormRequest
             'status' => ['required', new Enum(OrderStatus::class)],
         ];
     }
+
+    public function attributes(): array
+    {
+        return [
+            'status' => 'estado',
+        ];
+    }
 }
