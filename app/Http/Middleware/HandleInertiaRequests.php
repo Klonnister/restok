@@ -38,13 +38,18 @@ class HandleInertiaRequests extends Middleware
     {
         return [
             ...parent::share($request),
-            'name'          => config('app.name'),
-            'auth'          => ['user' => $request->user()],
-            'sidebarOpen'   => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
-            'productTypes'  => ProductType::orderBy('id')->get(['id', 'code', 'icon', 'name']),
+            'name' => config('app.name'),
+            'auth' => [
+                'user' => $request->user(),
+                'permissions' => $request->user()
+                    ? $request->user()->getAllPermissions()->pluck('name')
+                    : [],
+            ],
+            'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
+            'productTypes' => ProductType::orderBy('id')->get(['id', 'code', 'icon', 'name']),
             'currentTypeId' => (int) ($request->query('tipo', 1)),
-            'flash'         => [
-                'error'   => fn () => session('error'),
+            'flash' => [
+                'error' => fn () => session('error'),
                 'success' => fn () => session('success'),
             ],
         ];

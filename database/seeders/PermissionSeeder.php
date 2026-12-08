@@ -18,6 +18,7 @@ class PermissionSeeder extends Seeder
             'pedidos',
             'clientes',
             'usuarios',
+            'roles',
             'web',
             'horario',
         ];

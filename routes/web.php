@@ -5,8 +5,8 @@ use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\BrandController;
 use App\Http\Controllers\BundleController;
 use App\Http\Controllers\CategoryController;
-use App\Http\Controllers\OrderController;
 use App\Http\Controllers\CustomerController;
+use App\Http\Controllers\OrderController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\ProductTypeController;
 use App\Http\Controllers\RoleController;
@@ -29,10 +29,12 @@ Route::middleware('guest')->group(function () {
 Route::middleware('auth')->group(function () {
     Route::post('/logout', [AuthController::class, 'destroy'])->name('logout');
 
-    Route::get('/marcas', [BrandController::class, 'index'])->name('brands.index');
-    Route::post('/marcas', [BrandController::class, 'store'])->name('brands.store');
-    Route::put('/marcas/{brand}', [BrandController::class, 'update'])->name('brands.update');
-    Route::delete('/marcas/{brand}', [BrandController::class, 'destroy'])->name('brands.destroy');
+    Route::middleware('can:marcas.read')->group(function () {
+        Route::get('/marcas', [BrandController::class, 'index'])->name('brands.index');
+        Route::post('/marcas', [BrandController::class, 'store'])->name('brands.store');
+        Route::put('/marcas/{brand}', [BrandController::class, 'update'])->name('brands.update');
+        Route::delete('/marcas/{brand}', [BrandController::class, 'destroy'])->name('brands.destroy');
+    });
 
     Route::get('/categorias', [CategoryController::class, 'index'])->name('categories.index');
     Route::post('/categorias', [CategoryController::class, 'store'])->name('categories.store');
@@ -63,7 +65,9 @@ Route::middleware('auth')->group(function () {
     Route::delete('/horario/cierres/{closedPeriod}', [ScheduleController::class, 'destroyClosure'])->name('schedules.closures.destroy');
 
     Route::get('/usuarios/roles', [RoleController::class, 'index'])->name('roles.index');
+    Route::post('/usuarios/roles', [RoleController::class, 'store'])->name('roles.store');
     Route::put('/usuarios/roles/{role}', [RoleController::class, 'update'])->name('roles.update');
+    Route::delete('/usuarios/roles/{role}', [RoleController::class, 'destroy'])->name('roles.destroy');
 
     Route::get('/usuarios', [UserController::class, 'index'])->name('users.index');
     Route::post('/usuarios', [UserController::class, 'store'])->name('users.store');

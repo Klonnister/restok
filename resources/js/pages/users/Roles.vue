@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import { useForm } from '@inertiajs/vue3'
+import { useForm, usePage, router } from '@inertiajs/vue3'
 import AppLayout from '@/layouts/app/AppLayout.vue'
+import PermissionMatrix from '@/components/PermissionMatrix.vue'
 
 defineOptions({ layout: AppLayout })
 
@@ -18,42 +19,87 @@ const props = defineProps<{
     actions: string[]
 }>()
 
-// ─── Drawer ───────────────────────────────────────────────────────────────────
+const page = usePage<{ auth: { permissions: string[] } }>()
 
-const drawerOpen  = ref(false)
+function can(permission: string): boolean {
+    return (page.props.auth?.permissions ?? []).includes(permission)
+}
+
+// ─── Drawer crear ─────────────────────────────────────────────────────────────
+
+const createOpen = ref(false)
+
+const createForm = useForm({
+    name:        '',
+    alias:       '',
+    permissions: [] as string[],
+})
+
+function openCreate() {
+    createForm.reset()
+    createOpen.value = true
+}
+
+function isCreateChecked(module: string, action: string) {
+    return createForm.permissions.includes(`${module}.${action}`)
+}
+
+function toggleCreate(module: string, action: string) {
+    const key = `${module}.${action}`
+    createForm.permissions = createForm.permissions.includes(key)
+        ? createForm.permissions.filter(p => p !== key)
+        : [...createForm.permissions, key]
+}
+
+function create() {
+    createForm.post('/usuarios/roles', {
+        preserveScroll: true,
+        onSuccess: () => { createOpen.value = false },
+    })
+}
+
+// ─── Drawer editar ────────────────────────────────────────────────────────────
+
+const editOpen    = ref(false)
 const editingRole = ref<RoleData | null>(null)
 
-const form = useForm({
+const editForm = useForm({
     name:        '',
     alias:       '',
     permissions: [] as string[],
 })
 
 function openEdit(role: RoleData) {
-    editingRole.value = role
-    form.name         = role.name
-    form.alias        = role.alias ?? ''
-    form.permissions  = [...role.permissions]
-    drawerOpen.value  = true
+    editingRole.value  = role
+    editForm.name      = role.name
+    editForm.alias     = role.alias ?? ''
+    editForm.permissions = [...role.permissions]
+    editOpen.value     = true
 }
 
-function isChecked(module: string, action: string) {
-    return form.permissions.includes(`${module}.${action}`)
+function isEditChecked(module: string, action: string) {
+    return editForm.permissions.includes(`${module}.${action}`)
 }
 
-function togglePermission(module: string, action: string) {
+function toggleEdit(module: string, action: string) {
     const key = `${module}.${action}`
-    form.permissions = form.permissions.includes(key)
-        ? form.permissions.filter(p => p !== key)
-        : [...form.permissions, key]
+    editForm.permissions = editForm.permissions.includes(key)
+        ? editForm.permissions.filter(p => p !== key)
+        : [...editForm.permissions, key]
 }
 
 function save() {
     if (!editingRole.value) return
-    form.put(`/usuarios/roles/${editingRole.value.id}`, {
+    editForm.put(`/usuarios/roles/${editingRole.value.id}`, {
         preserveScroll: true,
-        onSuccess: () => { drawerOpen.value = false },
+        onSuccess: () => { editOpen.value = false },
     })
+}
+
+// ─── Eliminar ─────────────────────────────────────────────────────────────────
+
+function destroy(role: RoleData) {
+    router.delete(`/usuarios/roles/${role.id}`, { preserveScroll: true })
 }
 
 // ─── Labels ───────────────────────────────────────────────────────────────────
@@ -66,6 +112,7 @@ const moduleLabels: Record<string, string> = {
     marcas:     'Marcas',
     pedidos:    'Pedidos',
     productos:  'Productos',
+    roles:      'Roles',
     tipos:      'Tipos',
     usuarios:   'Usuarios',
     web:        'Web',
@@ -83,9 +130,20 @@ const actionLabels: Record<string, string> = {
     <div class="p-8">
 
         <!-- Encabezado -->
-        <div class="mb-6">
-            <h1 class="text-2xl font-bold rk-text-strong">Roles</h1>
-            <p class="text-sm rk-text-muted mt-1">Gestiona los roles y sus permisos de acceso</p>
+        <div class="flex items-start justify-between mb-6">
+            <div>
+                <h1 class="text-2xl font-bold rk-text-strong">Roles</h1>
+                <p class="text-sm rk-text-muted mt-1">Gestiona los roles y sus permisos de acceso</p>
+            </div>
+            <UButton
+                v-if="can('roles.create')"
+                color="neutral"
+                variant="solid"
+                icon="i-lucide-plus"
+                @click="openCreate"
+            >
+                Nuevo rol
+            </UButton>
         </div>
 
         <!-- Tabla -->
@@ -93,8 +151,8 @@ const actionLabels: Record<string, string> = {
             <table class="w-full text-sm">
                 <thead>
                     <tr class="border-b rk-border-muted">
-                        <th class="text-left px-4 py-3 rk-text-muted font-normal">Nombre</th>
                         <th class="text-left px-4 py-3 rk-text-muted font-normal">Alias</th>
+                        <th class="text-left px-4 py-3 rk-text-muted font-normal">Nombre</th>
                         <th class="text-right px-4 py-3 rk-text-muted font-normal">Acciones</th>
                     </tr>
                 </thead>
@@ -104,89 +162,103 @@ const actionLabels: Record<string, string> = {
                         :key="role.id"
                         class="border-b rk-border-muted last:border-0"
                     >
-                        <td class="px-4 py-3 rk-text-strong font-medium">{{ role.name }}</td>
-                        <td class="px-4 py-3 rk-text-muted">{{ role.alias ?? '—' }}</td>
+                        <td class="px-4 py-3 rk-text-strong font-medium">{{ role.alias ?? '—' }}</td>
+                        <td class="px-4 py-3 rk-text-muted">{{ role.name }}</td>
                         <td class="px-4 py-3 text-right">
-                            <UButton
-                                icon="i-lucide-pencil"
-                                size="xs"
-                                color="neutral"
-                                variant="ghost"
-                                @click="openEdit(role)"
-                            />
+                            <div class="flex items-center justify-end gap-1">
+                                <UButton
+                                    v-if="can('roles.update')"
+                                    icon="i-lucide-pencil"
+                                    size="xs"
+                                    color="neutral"
+                                    variant="ghost"
+                                    @click="openEdit(role)"
+                                />
+                                <UButton
+                                    v-if="can('roles.delete')"
+                                    icon="i-lucide-trash-2"
+                                    size="xs"
+                                    color="error"
+                                    variant="ghost"
+                                    @click="destroy(role)"
+                                />
+                            </div>
                         </td>
+                    </tr>
+                    <tr v-if="props.roles.length === 0">
+                        <td colspan="3" class="px-4 py-8 text-center rk-text-muted">No hay roles configurados.</td>
                     </tr>
                 </tbody>
             </table>
         </div>
 
-        <!-- Drawer edición -->
-        <USlideover v-model:open="drawerOpen" side="right">
+        <!-- ── Drawer: Crear ──────────────────────────────────────────────── -->
+        <USlideover v-model:open="createOpen" side="right">
+            <template #content>
+                <div class="flex flex-col h-full">
+                    <div class="flex items-center justify-between px-6 py-4 border-b rk-border-muted">
+                        <h2 class="text-base font-semibold rk-text-strong">Nuevo rol</h2>
+                        <UButton icon="i-lucide-x" variant="ghost" size="sm" @click="createOpen = false" />
+                    </div>
+                    <div class="flex-1 overflow-y-auto px-6 py-5 space-y-5">
+                        <UFormField label="Alias (nombre para mostrar)" :error="createForm.errors.alias">
+                            <UInput v-model="createForm.alias" placeholder="Ej: Cajero" class="w-full" />
+                        </UFormField>
+                        <UFormField label="Nombre del sistema" :error="createForm.errors.name">
+                            <UInput v-model="createForm.name" placeholder="Ej: cashier" class="w-full" />
+                        </UFormField>
+                        <div>
+                            <p class="text-sm font-semibold rk-text-strong mb-3">Permisos</p>
+                            <PermissionMatrix
+                                :modules="props.modules"
+                                :actions="props.actions"
+                                :module-labels="moduleLabels"
+                                :action-labels="actionLabels"
+                                :is-checked="isCreateChecked"
+                                :toggle="toggleCreate"
+                            />
+                        </div>
+                    </div>
+                    <div class="flex justify-end gap-2 px-6 py-4 border-t rk-border-muted">
+                        <UButton variant="ghost" color="neutral" @click="createOpen = false">Cancelar</UButton>
+                        <UButton color="neutral" variant="solid" :loading="createForm.processing" @click="create">
+                            Guardar
+                        </UButton>
+                    </div>
+                </div>
+            </template>
+        </USlideover>
+
+        <!-- ── Drawer: Editar ─────────────────────────────────────────────── -->
+        <USlideover v-model:open="editOpen" side="right">
             <template #content>
                 <div class="flex flex-col h-full">
                     <div class="flex items-center justify-between px-6 py-4 border-b rk-border-muted">
                         <h2 class="text-base font-semibold rk-text-strong">Editar rol</h2>
-                        <UButton icon="i-lucide-x" variant="ghost" size="sm" @click="drawerOpen = false" />
+                        <UButton icon="i-lucide-x" variant="ghost" size="sm" @click="editOpen = false" />
                     </div>
-
                     <div class="flex-1 overflow-y-auto px-6 py-5 space-y-5">
-
-                        <!-- Nombre y alias -->
-                        <UFormField label="Nombre del sistema" :error="form.errors.name">
-                            <UInput v-model="form.name" class="w-full" />
+                        <UFormField label="Alias (nombre para mostrar)" :error="editForm.errors.alias">
+                            <UInput v-model="editForm.alias" placeholder="Ej: Propietario" class="w-full" />
                         </UFormField>
-                        <UFormField label="Alias (nombre para mostrar)" :error="form.errors.alias">
-                            <UInput v-model="form.alias" placeholder="Ej: Propietario" class="w-full" />
+                        <UFormField label="Nombre del sistema" :error="editForm.errors.name">
+                            <UInput v-model="editForm.name" class="w-full" />
                         </UFormField>
-
-                        <!-- Permisos -->
                         <div>
                             <p class="text-sm font-semibold rk-text-strong mb-3">Permisos</p>
-                            <div class="rk-border-card rounded overflow-hidden">
-                                <table class="w-full text-sm">
-                                    <thead>
-                                        <tr class="border-b rk-border-muted rk-bg-elevated">
-                                            <th class="text-left px-3 py-2.5 rk-text-muted font-normal">Módulo</th>
-                                            <th
-                                                v-for="action in props.actions"
-                                                :key="action"
-                                                class="text-center px-3 py-2.5 rk-text-muted font-normal text-xs"
-                                            >
-                                                {{ actionLabels[action] ?? action }}
-                                            </th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        <tr
-                                            v-for="module in props.modules"
-                                            :key="module"
-                                            class="border-b rk-border-muted last:border-0 hover:rk-bg-elevated transition-colors"
-                                        >
-                                            <td class="px-3 py-2.5 rk-text-strong">
-                                                {{ moduleLabels[module] ?? module }}
-                                            </td>
-                                            <td
-                                                v-for="action in props.actions"
-                                                :key="action"
-                                                class="text-center px-3 py-2.5"
-                                            >
-                                                <input
-                                                    type="checkbox"
-                                                    :checked="isChecked(module, action)"
-                                                    class="w-4 h-4 rounded accent-zinc-900 dark:accent-white cursor-pointer"
-                                                    @change="togglePermission(module, action)"
-                                                />
-                                            </td>
-                                        </tr>
-                                    </tbody>
-                                </table>
-                            </div>
+                            <PermissionMatrix
+                                :modules="props.modules"
+                                :actions="props.actions"
+                                :module-labels="moduleLabels"
+                                :action-labels="actionLabels"
+                                :is-checked="isEditChecked"
+                                :toggle="toggleEdit"
+                            />
                         </div>
                     </div>
-
                     <div class="flex justify-end gap-2 px-6 py-4 border-t rk-border-muted">
-                        <UButton variant="ghost" color="neutral" @click="drawerOpen = false">Cancelar</UButton>
-                        <UButton color="neutral" variant="solid" :loading="form.processing" @click="save">
+                        <UButton variant="ghost" color="neutral" @click="editOpen = false">Cancelar</UButton>
+                        <UButton color="neutral" variant="solid" :loading="editForm.processing" @click="save">
                             Guardar cambios
                         </UButton>
                     </div>
