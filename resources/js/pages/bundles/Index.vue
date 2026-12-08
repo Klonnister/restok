@@ -2,6 +2,7 @@
 import { ref, computed, watch } from 'vue'
 import { useForm, router } from '@inertiajs/vue3'
 import { useToast } from '@nuxt/ui/composables/useToast'
+import { useBreakpoints, breakpointsTailwind } from '@vueuse/core'
 import AppLayout from '@/layouts/app/AppLayout.vue'
 import StatCard from '@/components/StatCard.vue'
 import type { Bundle } from '@/types'
@@ -35,16 +36,40 @@ const statCards = computed(() => [
     { label: 'Inactivos', value: props.stats.inactive },
 ])
 
+// ─── Vista ────────────────────────────────────────────────────────────────────
+
+const STORAGE_KEY = 'restok:bundles:view'
+
+const view = ref<'list' | 'cards'>(
+    (localStorage.getItem(STORAGE_KEY) as 'list' | 'cards') ?? 'list'
+)
+
+function setView(v: 'list' | 'cards') {
+    view.value = v
+    localStorage.setItem(STORAGE_KEY, v)
+}
+
+// ─── Responsive ───────────────────────────────────────────────────────────────
+
+const breakpoints   = useBreakpoints(breakpointsTailwind)
+const isMobile      = breakpoints.smaller('lg')
+const slideoverSide = computed(() => isMobile.value ? 'bottom' as const : 'right' as const)
+const slideoverUi   = computed(() => isMobile.value ? { content: 'rounded-t-2xl' } : {})
+
 // ─── Filtros server-side ─────────────────────────────────────────────────────
 
-const search         = ref(props.filters.search ?? '')
-const isActiveFilter = ref(props.filters.is_active ?? 'all')
+const search         = ref(props.filters.search    ?? '')
+const isActiveFilter = ref<string | null>(props.filters.is_active ?? null)
 
-const isActiveFilterItems = [
-    { label: 'Todos',     value: 'all' },
-    { label: 'Activos',   value: '1' },
-    { label: 'Inactivos', value: '0' },
-]
+const hasActiveFilters = computed(() =>
+    !!search.value || isActiveFilter.value !== null
+)
+
+function clearFilters() {
+    search.value = ''
+    isActiveFilter.value = null
+    applyFilters()
+}
 
 let searchTimer: ReturnType<typeof setTimeout>
 
@@ -58,7 +83,7 @@ watch(isActiveFilter, applyFilters)
 function applyFilters() {
     router.get('/combos', {
         search:    search.value || undefined,
-        is_active: isActiveFilter.value !== 'all' ? isActiveFilter.value : undefined,
+        is_active: isActiveFilter.value ?? undefined,
         page:      1,
     }, { preserveState: true, preserveScroll: true, replace: true })
 }
@@ -66,7 +91,7 @@ function applyFilters() {
 function goToPage(n: number) {
     router.get('/combos', {
         search:    search.value || undefined,
-        is_active: isActiveFilter.value !== 'all' ? isActiveFilter.value : undefined,
+        is_active: isActiveFilter.value ?? undefined,
         page:      n,
     }, { preserveState: true, preserveScroll: false })
 }
@@ -75,10 +100,10 @@ function goToPage(n: number) {
 
 type ProductOption = { id: number; name: string; thumbnail_url: string | null }
 
-const searchQuery    = ref('')
-const searchResults  = ref<ProductOption[]>([])
-const isSearching    = ref(false)
-const productsCache  = ref<Record<number, ProductOption>>({})
+const searchQuery   = ref('')
+const searchResults = ref<ProductOption[]>([])
+const isSearching   = ref(false)
+const productsCache = ref<Record<number, ProductOption>>({})
 let   searchDebounce: ReturnType<typeof setTimeout> | undefined
 
 function scheduleSearch(excludeIds: number[]) {
@@ -175,7 +200,7 @@ const editForm = useForm({
 })
 
 function openEdit(bundle: Bundle) {
-    editingId.value    = bundle.id
+    editingId.value      = bundle.id
     editForm.name        = bundle.name
     editForm.price       = bundle.price
     editForm.is_active   = bundle.is_active
@@ -209,30 +234,61 @@ function update() {
 
 // ─── Eliminar ─────────────────────────────────────────────────────────────────
 
-function destroy(bundle: Bundle) {
-    router.delete(`/combos/${bundle.id}`, {
+const deleteOpen   = ref(false)
+const deletingBundle = ref<Bundle | null>(null)
+
+function confirmDelete(bundle: Bundle) {
+    deletingBundle.value = bundle
+    deleteOpen.value = true
+}
+
+function destroy() {
+    if (!deletingBundle.value) return
+    router.delete(`/combos/${deletingBundle.value.id}`, {
         preserveScroll: true,
-        onSuccess: () => { toast.add({ title: 'Combo eliminado', color: 'neutral' }) },
+        onSuccess: () => {
+            deleteOpen.value = false
+            deletingBundle.value = null
+            toast.add({ title: 'Combo eliminado', color: 'neutral' })
+        },
     })
 }
 </script>
 
 <template>
-    <div class="p-8">
+    <div class="p-4 lg:p-8">
 
         <!-- Encabezado -->
-        <div class="flex items-start justify-between mb-6">
-            <div>
+        <div class="mb-6 flex flex-col items-center gap-3 sm:flex-row sm:items-start sm:justify-between">
+            <div class="text-center sm:text-left">
                 <h1 class="text-2xl font-bold rk-text-strong">Combos</h1>
-                <p class="text-sm rk-text-muted mt-1">Ofertas de varios productos a un precio especial</p>
+                <p class="mt-1 text-sm rk-text-muted">Ofertas de varios productos a un precio especial</p>
             </div>
-            <UButton color="neutral" variant="solid" icon="i-lucide-plus" @click="openCreate">
-                Nuevo combo
-            </UButton>
+            <div class="flex items-center gap-2">
+                <div class="flex overflow-hidden rounded rk-border-card">
+                    <button
+                        class="px-2.5 py-2 transition-colors"
+                        :class="view === 'list' ? 'rk-bg-elevated rk-text-strong' : 'rk-text-muted hover:rk-text-strong'"
+                        @click="setView('list')"
+                    >
+                        <UIcon name="i-lucide-list" class="h-4 w-4" />
+                    </button>
+                    <button
+                        class="border-l px-2.5 py-2 transition-colors rk-border-muted"
+                        :class="view === 'cards' ? 'rk-bg-elevated rk-text-strong' : 'rk-text-muted hover:rk-text-strong'"
+                        @click="setView('cards')"
+                    >
+                        <UIcon name="i-lucide-layout-grid" class="h-4 w-4" />
+                    </button>
+                </div>
+                <UButton color="neutral" variant="solid" icon="i-lucide-plus" @click="openCreate">
+                    Nuevo combo
+                </UButton>
+            </div>
         </div>
 
         <!-- Stats -->
-        <div class="grid grid-cols-3 gap-4 mb-6">
+        <div class="mb-6 hidden grid-cols-3 gap-4 sm:grid">
             <StatCard
                 v-for="stat in statCards"
                 :key="stat.label"
@@ -242,39 +298,45 @@ function destroy(bundle: Bundle) {
         </div>
 
         <!-- Filtros -->
-        <div class="flex gap-3 mb-4">
-            <UInput
-                v-model="search"
-                placeholder="Buscar combo"
-                icon="i-lucide-search"
-                class="max-w-sm"
-            />
+        <div class="mb-4 flex flex-col items-start gap-3 sm:flex-row sm:items-center">
+            <UInput v-model="search" placeholder="Buscar combo" icon="i-lucide-search" class="w-full sm:max-w-sm" />
             <USelect
                 v-model="isActiveFilter"
-                :items="isActiveFilterItems"
-                class="w-36"
+                :items="[
+                    { label: 'Activos',   value: '1' },
+                    { label: 'Inactivos', value: '0' },
+                ]"
+                placeholder="Por estado"
+                class="w-full sm:w-36"
+            />
+            <UButton
+                v-if="hasActiveFilters"
+                icon="i-lucide-filter-x"
+                color="error"
+                variant="soft"
+                @click="clearFilters"
             />
         </div>
 
-        <!-- Tabla -->
-        <div class="rk-border-card rounded overflow-hidden">
-            <table class="w-full text-sm">
+        <!-- ── Vista: Lista ───────────────────────────────────────────────── -->
+        <div v-if="view === 'list'" class="overflow-x-auto rounded rk-border-card">
+            <table class="w-full min-w-120 text-sm">
                 <thead>
                     <tr class="border-b rk-border-muted">
-                        <th class="text-left px-4 py-3 rk-text-muted font-normal">Nombre</th>
-                        <th class="text-left px-4 py-3 rk-text-muted font-normal">Precio</th>
-                        <th class="text-left px-4 py-3 rk-text-muted font-normal">Productos</th>
-                        <th class="text-center px-4 py-3 rk-text-muted font-normal">Activo</th>
-                        <th class="text-right px-4 py-3 rk-text-muted font-normal">Acciones</th>
+                        <th class="px-4 py-3 text-left font-normal rk-text-muted">Nombre</th>
+                        <th class="px-4 py-3 text-left font-normal rk-text-muted">Precio</th>
+                        <th class="px-4 py-3 text-left font-normal rk-text-muted">Productos</th>
+                        <th class="px-4 py-3 text-center font-normal rk-text-muted">Activo</th>
+                        <th class="px-4 py-3 text-right font-normal rk-text-muted">Acciones</th>
                     </tr>
                 </thead>
                 <tbody>
                     <tr
                         v-for="bundle in props.bundles.data"
                         :key="bundle.id"
-                        class="border-b rk-border-muted last:border-0"
+                        class="border-b last:border-0 rk-border-muted"
                     >
-                        <td class="px-4 py-3 rk-text-strong font-medium">{{ bundle.name }}</td>
+                        <td class="px-4 py-3 font-medium rk-text-strong">{{ bundle.name }}</td>
                         <td class="px-4 py-3 rk-text-strong">{{ formatPrice(bundle.price) }}</td>
                         <td class="px-4 py-3 rk-text-muted">
                             <span v-if="bundle.products.length === 0">—</span>
@@ -291,7 +353,7 @@ function destroy(bundle: Bundle) {
                         <td class="px-4 py-3 text-right">
                             <div class="flex items-center justify-end gap-1">
                                 <UButton icon="i-lucide-pencil" size="xs" color="neutral" variant="ghost" @click="openEdit(bundle)" />
-                                <UButton icon="i-lucide-trash-2" size="xs" color="error" variant="ghost" @click="destroy(bundle)" />
+                                <UButton icon="i-lucide-trash-2" size="xs" color="error" variant="ghost" @click="confirmDelete(bundle)" />
                             </div>
                         </td>
                     </tr>
@@ -300,6 +362,58 @@ function destroy(bundle: Bundle) {
                     </tr>
                 </tbody>
             </table>
+        </div>
+
+        <!-- ── Vista: Cards ───────────────────────────────────────────────── -->
+        <div v-else>
+            <div
+                v-if="props.bundles.data.length > 0"
+                class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
+            >
+                <div
+                    v-for="bundle in props.bundles.data"
+                    :key="bundle.id"
+                    class="group relative flex flex-col overflow-hidden rounded-lg rk-border-card"
+                >
+                    <!-- Cabecera -->
+                    <div class="relative flex flex-col gap-1 p-4 rk-bg-elevated">
+                        <div class="flex items-start justify-between gap-2">
+                            <p class="font-semibold leading-snug rk-text-strong">{{ bundle.name }}</p>
+                            <UBadge :color="bundle.is_active ? 'success' : 'neutral'" variant="subtle" size="xs" class="shrink-0">
+                                {{ bundle.is_active ? 'Activo' : 'Inactivo' }}
+                            </UBadge>
+                        </div>
+                        <p class="text-lg font-bold rk-text-strong">{{ formatPrice(bundle.price) }}</p>
+                        <div class="absolute right-2 top-2 flex gap-1 opacity-0 transition-opacity group-hover:opacity-100">
+                            <UButton icon="i-lucide-pencil" size="xs" color="neutral" variant="solid" @click="openEdit(bundle)" />
+                            <UButton icon="i-lucide-trash-2" size="xs" color="error" variant="solid" @click="confirmDelete(bundle)" />
+                        </div>
+                    </div>
+                    <!-- Productos -->
+                    <div class="flex flex-col gap-1 p-3">
+                        <p class="mb-1 text-xs font-medium rk-text-muted">Incluye</p>
+                        <template v-if="bundle.products.length > 0">
+                            <div
+                                v-for="p in bundle.products.slice(0, 3)"
+                                :key="p.id"
+                                class="flex items-center gap-2"
+                            >
+                                <div class="flex h-6 w-6 shrink-0 items-center justify-center overflow-hidden rounded rk-border-card">
+                                    <img v-if="p.thumbnail_url" :src="p.thumbnail_url" :alt="p.name" class="h-full w-full object-cover" />
+                                    <UIcon v-else name="i-lucide-image" class="h-3 w-3 rk-text-muted" />
+                                </div>
+                                <span class="truncate text-xs rk-text-strong">{{ p.name }}</span>
+                                <span class="ml-auto shrink-0 text-xs rk-text-muted">×{{ p.quantity }}</span>
+                            </div>
+                            <p v-if="bundle.products.length > 3" class="mt-1 text-xs rk-text-muted">
+                                +{{ bundle.products.length - 3 }} más
+                            </p>
+                        </template>
+                        <p v-else class="text-xs rk-text-muted">Sin productos</p>
+                    </div>
+                </div>
+            </div>
+            <p v-else class="py-8 text-center text-sm rk-text-muted">No se encontraron combos.</p>
         </div>
 
         <!-- Paginación -->
@@ -314,15 +428,15 @@ function destroy(bundle: Bundle) {
         </div>
 
         <!-- ── Slideover: Crear ──────────────────────────────────────────── -->
-        <USlideover v-model:open="createOpen">
+        <USlideover v-model:open="createOpen" :side="slideoverSide" :ui="slideoverUi">
             <template #content>
-                <div class="flex flex-col h-full">
-                    <div class="flex items-center justify-between px-6 py-4 border-b rk-border-muted">
+                <div class="flex h-full flex-col">
+                    <div class="flex items-center justify-between border-b px-6 py-4 rk-border-muted">
                         <h2 class="text-base font-semibold rk-text-strong">Nuevo combo</h2>
                         <UButton icon="i-lucide-x" variant="ghost" size="sm" @click="createOpen = false" />
                     </div>
 
-                    <div class="flex-1 overflow-y-auto px-6 py-5 space-y-4">
+                    <div class="flex-1 space-y-4 overflow-y-auto px-6 py-5">
                         <UFormField label="Nombre" :error="createForm.errors.name">
                             <UInput v-model="createForm.name" placeholder="Nombre del combo" class="w-full" />
                         </UFormField>
@@ -340,12 +454,11 @@ function destroy(bundle: Bundle) {
 
                         <UFormField v-if="!createForm.is_active" label="Desactivar en" :error="createForm.errors.disabled_at">
                             <UInput v-model="createForm.disabled_at" type="datetime-local" class="w-full" />
-                            <p class="text-xs rk-text-muted mt-1">Dejar vacío para usar la fecha y hora actual</p>
+                            <p class="mt-1 text-xs rk-text-muted">Dejar vacío para usar la fecha y hora actual</p>
                         </UFormField>
 
                         <UFormField label="Productos" :error="(createForm.errors as any).products">
                             <div class="space-y-3">
-                                <!-- Buscador asíncrono -->
                                 <div>
                                     <UInput
                                         v-model="searchQuery"
@@ -356,9 +469,9 @@ function destroy(bundle: Bundle) {
                                     />
                                     <div
                                         v-if="searchQuery.length >= 3"
-                                        class="mt-1 rounded border rk-border-card overflow-hidden"
+                                        class="mt-1 overflow-hidden rounded border rk-border-card"
                                     >
-                                        <div v-if="isSearching" class="px-3 py-2 text-sm rk-text-muted text-center">
+                                        <div v-if="isSearching" class="px-3 py-2 text-center text-sm rk-text-muted">
                                             Buscando...
                                         </div>
                                         <template v-else-if="searchResults.length > 0">
@@ -366,35 +479,34 @@ function destroy(bundle: Bundle) {
                                                 v-for="p in searchResults"
                                                 :key="p.id"
                                                 type="button"
-                                                class="w-full px-3 py-2 text-sm text-left rk-text-strong hover:bg-zinc-100 dark:hover:bg-zinc-800 flex items-center gap-2 border-b rk-border-muted last:border-0"
+                                                class="flex w-full items-center gap-2 border-b px-3 py-2 text-left text-sm last:border-0 hover:bg-zinc-100 dark:hover:bg-zinc-800 rk-border-muted rk-text-strong"
                                                 @click="addToCreate(p)"
                                             >
-                                                <div class="w-6 h-6 rounded overflow-hidden rk-border-card flex items-center justify-center shrink-0">
-                                                    <img v-if="p.thumbnail_url" :src="p.thumbnail_url" :alt="p.name" class="w-full h-full object-cover" />
-                                                    <UIcon v-else name="i-lucide-image" class="w-3 h-3 rk-text-muted" />
+                                                <div class="flex h-6 w-6 shrink-0 items-center justify-center overflow-hidden rounded rk-border-card">
+                                                    <img v-if="p.thumbnail_url" :src="p.thumbnail_url" :alt="p.name" class="h-full w-full object-cover" />
+                                                    <UIcon v-else name="i-lucide-image" class="h-3 w-3 rk-text-muted" />
                                                 </div>
                                                 <span class="flex-1 truncate">{{ p.name }}</span>
-                                                <UIcon name="i-lucide-plus" class="w-3 h-3 shrink-0 rk-text-muted" />
+                                                <UIcon name="i-lucide-plus" class="h-3 w-3 shrink-0 rk-text-muted" />
                                             </button>
                                         </template>
-                                        <div v-else class="px-3 py-2 text-sm rk-text-muted text-center">
+                                        <div v-else class="px-3 py-2 text-center text-sm rk-text-muted">
                                             Sin resultados
                                         </div>
                                     </div>
                                 </div>
 
-                                <!-- Productos seleccionados -->
                                 <div class="space-y-1.5">
                                     <div
                                         v-for="(item, i) in createForm.products"
                                         :key="item.product_id"
-                                        class="flex items-center gap-2 px-3 py-2 rounded rk-border-card"
+                                        class="flex items-center gap-2 rounded px-3 py-2 rk-border-card"
                                     >
-                                        <div class="w-7 h-7 rounded overflow-hidden rk-border-card flex items-center justify-center shrink-0">
-                                            <img v-if="productsCache[item.product_id]?.thumbnail_url" :src="productsCache[item.product_id].thumbnail_url!" class="w-full h-full object-cover" />
-                                            <UIcon v-else name="i-lucide-image" class="w-3 h-3 rk-text-muted" />
+                                        <div class="flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded rk-border-card">
+                                            <img v-if="productsCache[item.product_id]?.thumbnail_url" :src="productsCache[item.product_id].thumbnail_url!" class="h-full w-full object-cover" />
+                                            <UIcon v-else name="i-lucide-image" class="h-3 w-3 rk-text-muted" />
                                         </div>
-                                        <span class="flex-1 text-sm rk-text-strong truncate">
+                                        <span class="flex-1 truncate text-sm rk-text-strong">
                                             {{ productsCache[item.product_id]?.name ?? '—' }}
                                         </span>
                                         <UInput v-model.number="item.quantity" type="number" min="1" max="99" class="w-20" />
@@ -408,7 +520,7 @@ function destroy(bundle: Bundle) {
                         </UFormField>
                     </div>
 
-                    <div class="flex justify-end gap-2 px-6 py-4 border-t rk-border-muted">
+                    <div class="flex justify-end gap-2 border-t px-6 py-4 rk-border-muted">
                         <UButton variant="ghost" color="neutral" @click="createOpen = false">Cancelar</UButton>
                         <UButton color="neutral" variant="solid" :loading="createForm.processing" @click="create">Guardar</UButton>
                     </div>
@@ -417,15 +529,15 @@ function destroy(bundle: Bundle) {
         </USlideover>
 
         <!-- ── Slideover: Editar ──────────────────────────────────────────── -->
-        <USlideover v-model:open="editOpen">
+        <USlideover v-model:open="editOpen" :side="slideoverSide" :ui="slideoverUi">
             <template #content>
-                <div class="flex flex-col h-full">
-                    <div class="flex items-center justify-between px-6 py-4 border-b rk-border-muted">
+                <div class="flex h-full flex-col">
+                    <div class="flex items-center justify-between border-b px-6 py-4 rk-border-muted">
                         <h2 class="text-base font-semibold rk-text-strong">Editar combo</h2>
                         <UButton icon="i-lucide-x" variant="ghost" size="sm" @click="editOpen = false" />
                     </div>
 
-                    <div class="flex-1 overflow-y-auto px-6 py-5 space-y-4">
+                    <div class="flex-1 space-y-4 overflow-y-auto px-6 py-5">
                         <UFormField label="Nombre" :error="editForm.errors.name">
                             <UInput v-model="editForm.name" placeholder="Nombre del combo" class="w-full" />
                         </UFormField>
@@ -443,12 +555,11 @@ function destroy(bundle: Bundle) {
 
                         <UFormField v-if="!editForm.is_active" label="Desactivar en" :error="editForm.errors.disabled_at">
                             <UInput v-model="editForm.disabled_at" type="datetime-local" class="w-full" />
-                            <p class="text-xs rk-text-muted mt-1">Dejar vacío para usar la fecha y hora actual</p>
+                            <p class="mt-1 text-xs rk-text-muted">Dejar vacío para usar la fecha y hora actual</p>
                         </UFormField>
 
                         <UFormField label="Productos" :error="(editForm.errors as any).products">
                             <div class="space-y-3">
-                                <!-- Buscador asíncrono -->
                                 <div>
                                     <UInput
                                         v-model="searchQuery"
@@ -459,9 +570,9 @@ function destroy(bundle: Bundle) {
                                     />
                                     <div
                                         v-if="searchQuery.length >= 3"
-                                        class="mt-1 rounded border rk-border-card overflow-hidden"
+                                        class="mt-1 overflow-hidden rounded border rk-border-card"
                                     >
-                                        <div v-if="isSearching" class="px-3 py-2 text-sm rk-text-muted text-center">
+                                        <div v-if="isSearching" class="px-3 py-2 text-center text-sm rk-text-muted">
                                             Buscando...
                                         </div>
                                         <template v-else-if="searchResults.length > 0">
@@ -469,35 +580,34 @@ function destroy(bundle: Bundle) {
                                                 v-for="p in searchResults"
                                                 :key="p.id"
                                                 type="button"
-                                                class="w-full px-3 py-2 text-sm text-left rk-text-strong hover:bg-zinc-100 dark:hover:bg-zinc-800 flex items-center gap-2 border-b rk-border-muted last:border-0"
+                                                class="flex w-full items-center gap-2 border-b px-3 py-2 text-left text-sm last:border-0 hover:bg-zinc-100 dark:hover:bg-zinc-800 rk-border-muted rk-text-strong"
                                                 @click="addToEdit(p)"
                                             >
-                                                <div class="w-6 h-6 rounded overflow-hidden rk-border-card flex items-center justify-center shrink-0">
-                                                    <img v-if="p.thumbnail_url" :src="p.thumbnail_url" :alt="p.name" class="w-full h-full object-cover" />
-                                                    <UIcon v-else name="i-lucide-image" class="w-3 h-3 rk-text-muted" />
+                                                <div class="flex h-6 w-6 shrink-0 items-center justify-center overflow-hidden rounded rk-border-card">
+                                                    <img v-if="p.thumbnail_url" :src="p.thumbnail_url" :alt="p.name" class="h-full w-full object-cover" />
+                                                    <UIcon v-else name="i-lucide-image" class="h-3 w-3 rk-text-muted" />
                                                 </div>
                                                 <span class="flex-1 truncate">{{ p.name }}</span>
-                                                <UIcon name="i-lucide-plus" class="w-3 h-3 shrink-0 rk-text-muted" />
+                                                <UIcon name="i-lucide-plus" class="h-3 w-3 shrink-0 rk-text-muted" />
                                             </button>
                                         </template>
-                                        <div v-else class="px-3 py-2 text-sm rk-text-muted text-center">
+                                        <div v-else class="px-3 py-2 text-center text-sm rk-text-muted">
                                             Sin resultados
                                         </div>
                                     </div>
                                 </div>
 
-                                <!-- Productos seleccionados -->
                                 <div class="space-y-1.5">
                                     <div
                                         v-for="(item, i) in editForm.products"
                                         :key="item.product_id"
-                                        class="flex items-center gap-2 px-3 py-2 rounded rk-border-card"
+                                        class="flex items-center gap-2 rounded px-3 py-2 rk-border-card"
                                     >
-                                        <div class="w-7 h-7 rounded overflow-hidden rk-border-card flex items-center justify-center shrink-0">
-                                            <img v-if="productsCache[item.product_id]?.thumbnail_url" :src="productsCache[item.product_id].thumbnail_url!" class="w-full h-full object-cover" />
-                                            <UIcon v-else name="i-lucide-image" class="w-3 h-3 rk-text-muted" />
+                                        <div class="flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded rk-border-card">
+                                            <img v-if="productsCache[item.product_id]?.thumbnail_url" :src="productsCache[item.product_id].thumbnail_url!" class="h-full w-full object-cover" />
+                                            <UIcon v-else name="i-lucide-image" class="h-3 w-3 rk-text-muted" />
                                         </div>
-                                        <span class="flex-1 text-sm rk-text-strong truncate">
+                                        <span class="flex-1 truncate text-sm rk-text-strong">
                                             {{ productsCache[item.product_id]?.name ?? '—' }}
                                         </span>
                                         <UInput v-model.number="item.quantity" type="number" min="1" max="99" class="w-20" />
@@ -511,13 +621,30 @@ function destroy(bundle: Bundle) {
                         </UFormField>
                     </div>
 
-                    <div class="flex justify-end gap-2 px-6 py-4 border-t rk-border-muted">
+                    <div class="flex justify-end gap-2 border-t px-6 py-4 rk-border-muted">
                         <UButton variant="ghost" color="neutral" @click="editOpen = false">Cancelar</UButton>
                         <UButton color="neutral" variant="solid" :loading="editForm.processing" @click="update">Guardar</UButton>
                     </div>
                 </div>
             </template>
         </USlideover>
+
+        <!-- ── Modal: Eliminar ───────────────────────────────────────────── -->
+        <UModal v-model:open="deleteOpen" title="Eliminar combo">
+            <template #body>
+                <p class="text-sm rk-text-muted">
+                    ¿Estás seguro de que deseas eliminar
+                    <span class="font-medium rk-text-strong">{{ deletingBundle?.name }}</span>?
+                    Esta acción no se puede deshacer.
+                </p>
+            </template>
+            <template #footer>
+                <div class="flex justify-end gap-2">
+                    <UButton color="neutral" variant="ghost" @click="deleteOpen = false">Cancelar</UButton>
+                    <UButton color="error" variant="solid" @click="destroy">Eliminar</UButton>
+                </div>
+            </template>
+        </UModal>
 
     </div>
 </template>

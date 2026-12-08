@@ -2,6 +2,7 @@
 import { ref, computed, watch } from 'vue'
 import { useForm, usePage, router } from '@inertiajs/vue3'
 import { useToast } from '@nuxt/ui/composables/useToast'
+import { useBreakpoints, breakpointsTailwind } from '@vueuse/core'
 import AppLayout from '@/layouts/app/AppLayout.vue'
 import StatCard from '@/components/StatCard.vue'
 import type { Order } from '@/types'
@@ -47,6 +48,13 @@ function setView(v: 'list' | 'cards') {
     localStorage.setItem(STORAGE_KEY, v)
 }
 
+// ─── Responsive ───────────────────────────────────────────────────────────────
+
+const breakpoints   = useBreakpoints(breakpointsTailwind)
+const isMobile      = breakpoints.smaller('lg')
+const slideoverSide = computed(() => isMobile.value ? 'bottom' as const : 'right' as const)
+const slideoverUi   = computed(() => isMobile.value ? { content: 'rounded-t-2xl' } : {})
+
 // ─── Stats ────────────────────────────────────────────────────────────────────
 
 const stats = computed(() => [
@@ -58,24 +66,20 @@ const stats = computed(() => [
 
 // ─── Filtros server-side ─────────────────────────────────────────────────────
 
-const search            = ref(props.filters.search ?? '')
-const filterStatus      = ref(props.filters.status ?? 'all')
-const filterFulfillment = ref(props.filters.fulfillment_type ?? 'all')
+const search            = ref(props.filters.search           ?? '')
+const filterStatus      = ref<string | null>(props.filters.status           ?? null)
+const filterFulfillment = ref<string | null>(props.filters.fulfillment_type ?? null)
 
-const statusFilterItems = [
-    { label: 'Todos',           value: 'all' },
-    { label: 'Pendiente',       value: 'pending' },
-    { label: 'En preparación',  value: 'preparing' },
-    { label: 'Listo',           value: 'ready' },
-    { label: 'Entregado',       value: 'delivered' },
-    { label: 'Cancelado',       value: 'cancelled' },
-]
+const hasActiveFilters = computed(() =>
+    !!search.value || filterStatus.value !== null || filterFulfillment.value !== null
+)
 
-const fulfillmentFilterItems = [
-    { label: 'Todo tipo',       value: 'all' },
-    { label: 'Para comer aquí', value: 'dine_in' },
-    { label: 'Para llevar',     value: 'takeout' },
-]
+function clearFilters() {
+    search.value            = ''
+    filterStatus.value      = null
+    filterFulfillment.value = null
+    applyFilters()
+}
 
 let searchTimer: ReturnType<typeof setTimeout>
 
@@ -91,8 +95,8 @@ function applyFilters() {
     router.get('/pedidos', {
         tipo:             page.props.currentTypeId,
         search:           search.value || undefined,
-        status:           filterStatus.value !== 'all' ? filterStatus.value : undefined,
-        fulfillment_type: filterFulfillment.value !== 'all' ? filterFulfillment.value : undefined,
+        status:           filterStatus.value      ?? undefined,
+        fulfillment_type: filterFulfillment.value ?? undefined,
         page:             1,
     }, { preserveState: true, preserveScroll: true, replace: true })
 }
@@ -101,8 +105,8 @@ function goToPage(n: number) {
     router.get('/pedidos', {
         tipo:             page.props.currentTypeId,
         search:           search.value || undefined,
-        status:           filterStatus.value !== 'all' ? filterStatus.value : undefined,
-        fulfillment_type: filterFulfillment.value !== 'all' ? filterFulfillment.value : undefined,
+        status:           filterStatus.value      ?? undefined,
+        fulfillment_type: filterFulfillment.value ?? undefined,
         page:             n,
     }, { preserveState: true, preserveScroll: false })
 }
@@ -278,38 +282,51 @@ function create() {
 
 // ─── Eliminar ─────────────────────────────────────────────────────────────────
 
-function destroy(order: Order) {
-    router.delete(`/pedidos/${order.id}`, {
+const deleteOpen   = ref(false)
+const deletingOrder = ref<Order | null>(null)
+
+function confirmDelete(order: Order) {
+    deletingOrder.value = order
+    deleteOpen.value = true
+}
+
+function destroy() {
+    if (!deletingOrder.value) return
+    router.delete(`/pedidos/${deletingOrder.value.id}`, {
         preserveScroll: true,
-        onSuccess: () => toast.add({ title: 'Pedido eliminado', color: 'neutral' }),
+        onSuccess: () => {
+            deleteOpen.value = false
+            deletingOrder.value = null
+            toast.add({ title: 'Pedido eliminado', color: 'neutral' })
+        },
     })
 }
 </script>
 
 <template>
-    <div class="p-8">
+    <div class="p-4 lg:p-8">
 
         <!-- Encabezado -->
-        <div class="flex items-start justify-between mb-6">
-            <div>
+        <div class="mb-6 flex flex-col items-center gap-3 sm:flex-row sm:items-start sm:justify-between">
+            <div class="text-center sm:text-left">
                 <h1 class="text-2xl font-bold rk-text-strong">Pedidos</h1>
-                <p class="text-sm rk-text-muted mt-1">Gestiona los pedidos de tus clientes</p>
+                <p class="mt-1 text-sm rk-text-muted">Gestiona los pedidos de tus clientes</p>
             </div>
             <div class="flex items-center gap-2">
-                <div class="flex rk-border-card rounded overflow-hidden">
+                <div class="flex overflow-hidden rounded rk-border-card">
                     <button
                         class="px-2.5 py-2 transition-colors"
                         :class="view === 'list' ? 'rk-bg-elevated rk-text-strong' : 'rk-text-muted hover:rk-text-strong'"
                         @click="setView('list')"
                     >
-                        <UIcon name="i-lucide-list" class="w-4 h-4" />
+                        <UIcon name="i-lucide-list" class="h-4 w-4" />
                     </button>
                     <button
-                        class="px-2.5 py-2 border-l rk-border-muted transition-colors"
+                        class="border-l px-2.5 py-2 transition-colors rk-border-muted"
                         :class="view === 'cards' ? 'rk-bg-elevated rk-text-strong' : 'rk-text-muted hover:rk-text-strong'"
                         @click="setView('cards')"
                     >
-                        <UIcon name="i-lucide-layout-grid" class="w-4 h-4" />
+                        <UIcon name="i-lucide-layout-grid" class="h-4 w-4" />
                     </button>
                 </div>
                 <UButton color="neutral" variant="solid" icon="i-lucide-plus" @click="openCreate">
@@ -319,51 +336,73 @@ function destroy(order: Order) {
         </div>
 
         <!-- Stats -->
-        <div class="grid grid-cols-4 gap-4 mb-6">
+        <div class="mb-6 hidden grid-cols-4 gap-4 sm:grid">
             <StatCard v-for="stat in stats" :key="stat.label" :label="stat.label" :value="stat.value" />
         </div>
 
         <!-- Filtros -->
-        <div class="flex gap-3 mb-4">
+        <div class="mb-4 flex flex-col items-start gap-3 sm:flex-row sm:items-center">
             <UInput
                 v-model="search"
                 placeholder="Buscar por cliente o #"
                 icon="i-lucide-search"
-                class="max-w-sm"
+                class="w-full sm:max-w-sm"
             />
             <USelect
                 v-model="filterStatus"
-                :items="statusFilterItems"
-                class="w-48"
+                :items="[
+                    { label: 'Pendiente',      value: 'pending' },
+                    { label: 'En preparación', value: 'preparing' },
+                    { label: 'Listo',          value: 'ready' },
+                    { label: 'Entregado',      value: 'delivered' },
+                    { label: 'Cancelado',      value: 'cancelled' },
+                ]"
+                placeholder="Por estado"
+                class="w-full sm:w-48"
             />
             <USelect
                 v-model="filterFulfillment"
-                :items="fulfillmentFilterItems"
-                class="w-44"
+                :items="[
+                    { label: 'Para comer aquí', value: 'dine_in' },
+                    { label: 'Para llevar',     value: 'takeout' },
+                ]"
+                placeholder="Por entrega"
+                class="w-full sm:w-44"
+            />
+            <UButton
+                v-if="hasActiveFilters"
+                icon="i-lucide-filter-x"
+                color="error"
+                variant="soft"
+                @click="clearFilters"
             />
         </div>
 
         <!-- ── Vista: Lista ───────────────────────────────────────────────── -->
-        <div v-if="view === 'list'" class="rk-border-card rounded overflow-hidden">
-            <table class="w-full text-sm">
+        <div v-if="view === 'list'" class="overflow-x-auto rounded rk-border-card">
+            <table class="w-full min-w-200 text-sm">
                 <thead>
                     <tr class="border-b rk-border-muted">
-                        <th class="text-left px-4 py-3 rk-text-muted font-normal w-14">#</th>
-                        <th class="text-left px-4 py-3 rk-text-muted font-normal">Cliente</th>
-                        <th class="text-left px-4 py-3 rk-text-muted font-normal">Items</th>
-                        <th class="text-left px-4 py-3 rk-text-muted font-normal">Total</th>
-                        <th class="text-left px-4 py-3 rk-text-muted font-normal">Entrega</th>
-                        <th class="text-left px-4 py-3 rk-text-muted font-normal">Estado</th>
-                        <th class="text-left px-4 py-3 rk-text-muted font-normal">Fecha</th>
-                        <th class="text-right px-4 py-3 rk-text-muted font-normal">Acciones</th>
+                        <th class="w-14 px-4 py-3 text-left font-normal rk-text-muted">#</th>
+                        <th class="px-4 py-3 text-left font-normal rk-text-muted">Cliente</th>
+                        <th class="px-4 py-3 text-left font-normal rk-text-muted">Items</th>
+                        <th class="px-4 py-3 text-left font-normal rk-text-muted">Total</th>
+                        <th class="px-4 py-3 text-left font-normal rk-text-muted">Entrega</th>
+                        <th class="px-4 py-3 text-left font-normal rk-text-muted">Estado</th>
+                        <th class="px-4 py-3 text-left font-normal rk-text-muted">Fecha</th>
+                        <th class="px-4 py-3 text-right font-normal rk-text-muted">Acciones</th>
                     </tr>
                 </thead>
                 <tbody>
-                    <tr v-for="order in props.orders.data" :key="order.id" class="border-b rk-border-muted last:border-0">
-                        <td class="px-4 py-3 rk-text-muted font-mono text-xs">#{{ order.id }}</td>
+                    <tr
+                        v-for="order in props.orders.data"
+                        :key="order.id"
+                        class="border-b last:border-0 rk-border-muted"
+                    >
+                        <td class="px-4 py-3 font-mono text-xs rk-text-muted">#{{ order.id }}</td>
                         <td class="px-4 py-3 rk-text-strong">{{ order.customer?.name ?? '—' }}</td>
                         <td class="px-4 py-3 rk-text-muted">{{ order.items.length }} item{{ order.items.length !== 1 ? 's' : '' }}</td>
-                        <td class="px-4 py-3 rk-text-strong font-medium">{{ formatPrice(order.total) }}</td>
+                        <td class="px-4 py-3 font-medium rk-text-strong">{{ formatPrice(order.total) }}</td>
                         <td class="px-4 py-3 rk-text-muted">{{ order.fulfillment_label }}</td>
                         <td class="px-4 py-3">
                             <USelect
@@ -374,11 +413,11 @@ function destroy(order: Order) {
                                 @update:model-value="status => updateStatus(order, status)"
                             />
                         </td>
-                        <td class="px-4 py-3 rk-text-muted text-xs">{{ formatDate(order.created_at) }}</td>
+                        <td class="px-4 py-3 text-xs rk-text-muted">{{ formatDate(order.created_at) }}</td>
                         <td class="px-4 py-3 text-right">
                             <div class="flex items-center justify-end gap-1">
                                 <UButton icon="i-lucide-eye" size="xs" color="neutral" variant="ghost" @click="openDetail(order)" />
-                                <UButton icon="i-lucide-trash-2" size="xs" color="error" variant="ghost" @click="destroy(order)" />
+                                <UButton icon="i-lucide-trash-2" size="xs" color="error" variant="ghost" @click="confirmDelete(order)" />
                             </div>
                         </td>
                     </tr>
@@ -402,36 +441,43 @@ function destroy(order: Order) {
 
         <!-- ── Vista: Cards ───────────────────────────────────────────────── -->
         <div v-if="view === 'cards'">
-            <div v-if="props.orders.data.length > 0" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
-                <div v-for="order in props.orders.data" :key="order.id" class="rk-border-card rounded-lg overflow-hidden flex flex-col relative group">
+            <div
+                v-if="props.orders.data.length > 0"
+                class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
+            >
+                <div
+                    v-for="order in props.orders.data"
+                    :key="order.id"
+                    class="group relative flex flex-col overflow-hidden rounded-lg rk-border-card"
+                >
                     <!-- Cabecera -->
-                    <div class="p-4 rk-bg-elevated relative">
-                        <div class="flex items-center justify-between mb-2">
+                    <div class="relative p-4 rk-bg-elevated">
+                        <div class="mb-2 flex items-center justify-between">
                             <span class="font-mono text-xs rk-text-muted">#{{ order.id }}</span>
                             <UBadge :color="(statusColor[order.status] as any)" variant="subtle" size="xs">
                                 {{ order.status_label }}
                             </UBadge>
                         </div>
-                        <p class="text-sm font-medium rk-text-strong leading-snug truncate">{{ order.customer?.name ?? '—' }}</p>
-                        <div class="absolute top-2 right-2 flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                        <p class="truncate text-sm font-medium leading-snug rk-text-strong">{{ order.customer?.name ?? '—' }}</p>
+                        <div class="absolute right-2 top-2 flex gap-1 opacity-0 transition-opacity group-hover:opacity-100">
                             <UButton icon="i-lucide-eye" size="xs" color="neutral" variant="solid" @click="openDetail(order)" />
-                            <UButton icon="i-lucide-trash-2" size="xs" color="error" variant="solid" @click="destroy(order)" />
+                            <UButton icon="i-lucide-trash-2" size="xs" color="error" variant="solid" @click="confirmDelete(order)" />
                         </div>
                     </div>
                     <!-- Info -->
-                    <div class="p-3 flex flex-col gap-1 flex-1 text-xs">
+                    <div class="flex flex-1 flex-col gap-1 p-3 text-xs">
                         <div class="flex items-center justify-between rk-text-muted">
                             <span>{{ order.fulfillment_label }}</span>
                             <span>{{ order.items.length }} item{{ order.items.length !== 1 ? 's' : '' }}</span>
                         </div>
-                        <div class="flex items-center justify-between mt-auto pt-2 border-t rk-border-muted">
+                        <div class="mt-auto flex items-center justify-between border-t pt-2 rk-border-muted">
                             <span class="text-sm font-semibold rk-text-strong">{{ formatPrice(order.total) }}</span>
                             <span class="rk-text-muted">{{ formatDate(order.created_at) }}</span>
                         </div>
                     </div>
                 </div>
             </div>
-            <p v-else class="py-8 text-center rk-text-muted text-sm">No se encontraron pedidos.</p>
+            <p v-else class="py-8 text-center text-sm rk-text-muted">No se encontraron pedidos.</p>
 
             <!-- Paginación (cards) -->
             <div v-if="props.orders.meta.last_page > 1" class="mt-4 flex justify-center">
@@ -446,31 +492,31 @@ function destroy(order: Order) {
         </div>
 
         <!-- ── Slideover: Detalle ───────────────────────────────────────── -->
-        <USlideover v-model:open="detailOpen">
+        <USlideover v-model:open="detailOpen" :side="slideoverSide" :ui="slideoverUi">
             <template #content>
-                <div v-if="detailOrder" class="flex flex-col h-full">
-                    <div class="flex items-center justify-between px-6 py-4 border-b rk-border-muted">
+                <div v-if="detailOrder" class="flex h-full flex-col">
+                    <div class="flex items-center justify-between border-b px-6 py-4 rk-border-muted">
                         <div>
                             <h2 class="text-base font-semibold rk-text-strong">Pedido #{{ detailOrder.id }}</h2>
-                            <p class="text-xs rk-text-muted mt-0.5">{{ formatDate(detailOrder.created_at) }}</p>
+                            <p class="mt-0.5 text-xs rk-text-muted">{{ formatDate(detailOrder.created_at) }}</p>
                         </div>
                         <UButton icon="i-lucide-x" variant="ghost" size="sm" @click="detailOpen = false" />
                     </div>
 
-                    <div class="flex-1 overflow-y-auto px-6 py-5 space-y-5">
+                    <div class="flex-1 space-y-5 overflow-y-auto px-6 py-5">
 
                         <!-- Info general -->
                         <div class="grid grid-cols-2 gap-x-6 gap-y-3 text-sm">
                             <div>
-                                <p class="rk-text-muted text-xs mb-0.5">Cliente</p>
+                                <p class="mb-0.5 text-xs rk-text-muted">Cliente</p>
                                 <p class="rk-text-strong">{{ detailOrder.customer?.name ?? '—' }}</p>
                             </div>
                             <div>
-                                <p class="rk-text-muted text-xs mb-0.5">Tipo de entrega</p>
+                                <p class="mb-0.5 text-xs rk-text-muted">Tipo de entrega</p>
                                 <p class="rk-text-strong">{{ detailOrder.fulfillment_label }}</p>
                             </div>
                             <div>
-                                <p class="rk-text-muted text-xs mb-0.5">Estado</p>
+                                <p class="mb-0.5 text-xs rk-text-muted">Estado</p>
                                 <UBadge :label="detailOrder.status_label" size="sm" variant="soft"
                                     :color="(statusColor[detailOrder.status] as any) ?? 'neutral'" />
                             </div>
@@ -478,23 +524,21 @@ function destroy(order: Order) {
 
                         <!-- Items -->
                         <div>
-                            <p class="text-xs rk-text-muted tracking-wider font-semibold mb-2">Items</p>
-                            <div class="rounded border rk-border-card overflow-hidden">
+                            <p class="mb-2 text-xs font-semibold tracking-wider rk-text-muted">Items</p>
+                            <div class="overflow-hidden rounded border rk-border-card">
                                 <div
                                     v-for="item in detailOrder.items"
                                     :key="item.id"
-                                    class="px-3 py-2.5 border-b rk-border-muted last:border-0"
+                                    class="border-b px-3 py-2.5 last:border-0 rk-border-muted"
                                 >
                                     <div class="flex items-start gap-3">
-                                        <!-- Imagen -->
-                                        <div class="w-10 h-10 rounded overflow-hidden rk-border-card flex items-center justify-center shrink-0 mt-0.5">
-                                            <img v-if="item.thumbnail_url" :src="item.thumbnail_url" class="w-full h-full object-cover" />
-                                            <UIcon v-else :name="item.type === 'bundle' ? 'i-lucide-boxes' : 'i-lucide-package'" class="w-4 h-4 rk-text-muted" />
+                                        <div class="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded rk-border-card">
+                                            <img v-if="item.thumbnail_url" :src="item.thumbnail_url" class="h-full w-full object-cover" />
+                                            <UIcon v-else :name="item.type === 'bundle' ? 'i-lucide-boxes' : 'i-lucide-package'" class="h-4 w-4 rk-text-muted" />
                                         </div>
 
-                                        <!-- Nombre + badge -->
-                                        <div class="flex-1 min-w-0">
-                                            <p class="text-sm rk-text-strong truncate">
+                                        <div class="min-w-0 flex-1">
+                                            <p class="truncate text-sm rk-text-strong">
                                                 <span v-if="item.quantity > 1" class="font-bold">{{ item.quantity }} x </span>{{ item.name }}
                                             </p>
                                             <UBadge
@@ -504,7 +548,6 @@ function destroy(order: Order) {
                                                 :color="item.type === 'bundle' ? 'info' : 'neutral'"
                                                 class="mt-0.5"
                                             />
-                                            <!-- Líneas de combo -->
                                             <div v-if="item.lines && item.lines.length > 0" class="mt-1 space-y-0.5">
                                                 <p v-for="line in item.lines" :key="line.id" class="text-xs rk-text-muted">
                                                     {{ line.product_name }} × {{ line.quantity }}
@@ -512,8 +555,7 @@ function destroy(order: Order) {
                                             </div>
                                         </div>
 
-                                        <!-- Precio -->
-                                        <div class="text-right shrink-0">
+                                        <div class="shrink-0 text-right">
                                             <p class="text-sm font-medium rk-text-strong">{{ formatPrice(item.subtotal) }}</p>
                                             <p class="text-xs rk-text-muted">{{ formatPrice(item.unit_price) }} c/u</p>
                                         </div>
@@ -523,16 +565,16 @@ function destroy(order: Order) {
                         </div>
 
                         <!-- Total -->
-                        <div class="flex justify-between items-center pt-1 border-t rk-border-muted">
+                        <div class="flex items-center justify-between border-t pt-1 rk-border-muted">
                             <span class="text-sm rk-text-muted">Total</span>
                             <span class="text-base font-semibold rk-text-strong">{{ formatPrice(detailOrder.total) }}</span>
                         </div>
 
                         <!-- Notas -->
-                        <div v-if="detailOrder.notes" class="flex gap-3 rounded-lg bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-700 px-4 py-3">
-                            <UIcon name="i-lucide-message-square-warning" class="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+                        <div v-if="detailOrder.notes" class="flex gap-3 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 dark:border-amber-700 dark:bg-amber-950/40">
+                            <UIcon name="i-lucide-message-square-warning" class="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
                             <div>
-                                <p class="text-xs font-semibold text-amber-700 dark:text-amber-400 uppercase tracking-wider mb-0.5">Notas del pedido</p>
+                                <p class="mb-0.5 text-xs font-semibold uppercase tracking-wider text-amber-700 dark:text-amber-400">Notas del pedido</p>
                                 <p class="text-sm text-amber-900 dark:text-amber-200">{{ detailOrder.notes }}</p>
                             </div>
                         </div>
@@ -542,17 +584,16 @@ function destroy(order: Order) {
         </USlideover>
 
         <!-- ── Slideover: Crear ──────────────────────────────────────────── -->
-        <USlideover v-model:open="createOpen">
+        <USlideover v-model:open="createOpen" :side="slideoverSide" :ui="slideoverUi">
             <template #content>
-                <div class="flex flex-col h-full">
-                    <div class="flex items-center justify-between px-6 py-4 border-b rk-border-muted">
+                <div class="flex h-full flex-col">
+                    <div class="flex items-center justify-between border-b px-6 py-4 rk-border-muted">
                         <h2 class="text-base font-semibold rk-text-strong">Nuevo pedido</h2>
                         <UButton icon="i-lucide-x" variant="ghost" size="sm" @click="createOpen = false" />
                     </div>
 
-                    <div class="flex-1 overflow-y-auto px-6 py-5 space-y-4">
+                    <div class="flex-1 space-y-4 overflow-y-auto px-6 py-5">
 
-                        <!-- Cliente -->
                         <UFormField label="Cliente" :error="createForm.errors.customer_id">
                             <USelect
                                 v-model="createForm.customer_id"
@@ -562,7 +603,6 @@ function destroy(order: Order) {
                             />
                         </UFormField>
 
-                        <!-- Tipo de entrega -->
                         <UFormField label="Tipo de entrega" :error="createForm.errors.fulfillment_type">
                             <USelect
                                 v-model="createForm.fulfillment_type"
@@ -571,22 +611,19 @@ function destroy(order: Order) {
                             />
                         </UFormField>
 
-                        <!-- Notas -->
                         <UFormField label="Notas" :error="createForm.errors.notes">
                             <UTextarea v-model="createForm.notes" placeholder="Instrucciones especiales..." :rows="2" class="w-full" />
                         </UFormField>
 
-                        <!-- Items -->
                         <UFormField label="Items" :error="(createForm.errors as any).items">
                             <div class="space-y-3">
 
-                                <!-- Toggle tipo -->
-                                <div class="flex gap-1 p-1 rounded rk-border-card">
+                                <div class="flex gap-1 rounded p-1 rk-border-card">
                                     <button
                                         v-for="t in (['product', 'bundle'] as const)"
                                         :key="t"
                                         type="button"
-                                        class="flex-1 px-3 py-1.5 text-sm rounded transition-colors"
+                                        class="flex-1 rounded px-3 py-1.5 text-sm transition-colors"
                                         :class="addType === t
                                             ? 'bg-zinc-900 text-white dark:bg-white dark:text-zinc-900'
                                             : 'rk-text-muted hover:rk-text-strong'"
@@ -596,7 +633,6 @@ function destroy(order: Order) {
                                     </button>
                                 </div>
 
-                                <!-- Buscar producto -->
                                 <div v-if="addType === 'product'">
                                     <UInput
                                         v-model="searchQuery"
@@ -605,29 +641,28 @@ function destroy(order: Order) {
                                         class="w-full"
                                         @update:model-value="scheduleSearch(createForm.items.filter(i => i.type === 'product').map(i => i.product_id!))"
                                     />
-                                    <div v-if="searchQuery.length >= 3" class="mt-1 rounded border rk-border-card overflow-hidden">
-                                        <div v-if="isSearching" class="px-3 py-2 text-sm rk-text-muted text-center">Buscando...</div>
+                                    <div v-if="searchQuery.length >= 3" class="mt-1 overflow-hidden rounded border rk-border-card">
+                                        <div v-if="isSearching" class="px-3 py-2 text-center text-sm rk-text-muted">Buscando...</div>
                                         <template v-else-if="searchResults.length > 0">
                                             <button
                                                 v-for="p in searchResults"
                                                 :key="p.id"
                                                 type="button"
-                                                class="w-full px-3 py-2 text-sm text-left rk-text-strong hover:bg-zinc-100 dark:hover:bg-zinc-800 flex items-center gap-2 border-b rk-border-muted last:border-0"
+                                                class="flex w-full items-center gap-2 border-b px-3 py-2 text-left text-sm last:border-0 hover:bg-zinc-100 dark:hover:bg-zinc-800 rk-border-muted rk-text-strong"
                                                 @click="addProductItem(p)"
                                             >
-                                                <div class="w-6 h-6 rounded overflow-hidden rk-border-card flex items-center justify-center shrink-0">
-                                                    <img v-if="p.thumbnail_url" :src="p.thumbnail_url" class="w-full h-full object-cover" />
-                                                    <UIcon v-else name="i-lucide-image" class="w-3 h-3 rk-text-muted" />
+                                                <div class="flex h-6 w-6 shrink-0 items-center justify-center overflow-hidden rounded rk-border-card">
+                                                    <img v-if="p.thumbnail_url" :src="p.thumbnail_url" class="h-full w-full object-cover" />
+                                                    <UIcon v-else name="i-lucide-image" class="h-3 w-3 rk-text-muted" />
                                                 </div>
                                                 <span class="flex-1 truncate">{{ p.name }}</span>
-                                                <UIcon name="i-lucide-plus" class="w-3 h-3 shrink-0 rk-text-muted" />
+                                                <UIcon name="i-lucide-plus" class="h-3 w-3 shrink-0 rk-text-muted" />
                                             </button>
                                         </template>
-                                        <div v-else class="px-3 py-2 text-sm rk-text-muted text-center">Sin resultados</div>
+                                        <div v-else class="px-3 py-2 text-center text-sm rk-text-muted">Sin resultados</div>
                                     </div>
                                 </div>
 
-                                <!-- Buscar combo -->
                                 <div v-else>
                                     <UInput
                                         v-model="bundleQuery"
@@ -635,39 +670,38 @@ function destroy(order: Order) {
                                         icon="i-lucide-search"
                                         class="w-full"
                                     />
-                                    <div class="mt-1 rounded border rk-border-card overflow-hidden max-h-48 overflow-y-auto">
+                                    <div class="mt-1 max-h-48 overflow-hidden overflow-y-auto rounded border rk-border-card">
                                         <button
                                             v-for="b in filteredBundles"
                                             :key="b.id"
                                             type="button"
-                                            class="w-full px-3 py-2 text-sm text-left hover:bg-zinc-100 dark:hover:bg-zinc-800 flex items-center gap-2 border-b rk-border-muted last:border-0"
+                                            class="flex w-full items-center gap-2 border-b px-3 py-2 text-left text-sm last:border-0 hover:bg-zinc-100 dark:hover:bg-zinc-800 rk-border-muted"
                                             @click="addBundleItem(b)"
                                         >
-                                            <div class="w-6 h-6 rounded overflow-hidden rk-border-card flex items-center justify-center shrink-0">
-                                                <img v-if="b.thumbnail_url" :src="b.thumbnail_url" class="w-full h-full object-cover" />
-                                                <UIcon v-else name="i-lucide-boxes" class="w-3 h-3 rk-text-muted" />
+                                            <div class="flex h-6 w-6 shrink-0 items-center justify-center overflow-hidden rounded rk-border-card">
+                                                <img v-if="b.thumbnail_url" :src="b.thumbnail_url" class="h-full w-full object-cover" />
+                                                <UIcon v-else name="i-lucide-boxes" class="h-3 w-3 rk-text-muted" />
                                             </div>
                                             <span class="flex-1 truncate rk-text-strong">{{ b.name }}</span>
-                                            <span class="rk-text-muted text-xs shrink-0">{{ formatPrice(b.price) }}</span>
-                                            <UIcon name="i-lucide-plus" class="w-3 h-3 shrink-0 rk-text-muted" />
+                                            <span class="shrink-0 text-xs rk-text-muted">{{ formatPrice(b.price) }}</span>
+                                            <UIcon name="i-lucide-plus" class="h-3 w-3 shrink-0 rk-text-muted" />
                                         </button>
-                                        <div v-if="filteredBundles.length === 0" class="px-3 py-2 text-sm rk-text-muted text-center">Sin combos activos</div>
+                                        <div v-if="filteredBundles.length === 0" class="px-3 py-2 text-center text-sm rk-text-muted">Sin combos activos</div>
                                     </div>
                                 </div>
 
-                                <!-- Lista de items seleccionados -->
                                 <div v-if="createForm.items.length > 0" class="space-y-1.5 pt-1">
                                     <div
                                         v-for="(item, i) in createForm.items"
                                         :key="i"
-                                        class="flex items-center gap-2 px-3 py-2 rounded rk-border-card"
+                                        class="flex items-center gap-2 rounded px-3 py-2 rk-border-card"
                                     >
-                                        <div class="w-7 h-7 rounded overflow-hidden rk-border-card flex items-center justify-center shrink-0">
-                                            <img v-if="item.thumbnail_url" :src="item.thumbnail_url" class="w-full h-full object-cover" />
-                                            <UIcon v-else :name="item.type === 'bundle' ? 'i-lucide-boxes' : 'i-lucide-package'" class="w-3 h-3 rk-text-muted" />
+                                        <div class="flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded rk-border-card">
+                                            <img v-if="item.thumbnail_url" :src="item.thumbnail_url" class="h-full w-full object-cover" />
+                                            <UIcon v-else :name="item.type === 'bundle' ? 'i-lucide-boxes' : 'i-lucide-package'" class="h-3 w-3 rk-text-muted" />
                                         </div>
-                                        <div class="flex-1 min-w-0">
-                                            <p class="text-sm rk-text-strong truncate">{{ item.name }}</p>
+                                        <div class="min-w-0 flex-1">
+                                            <p class="truncate text-sm rk-text-strong">{{ item.name }}</p>
                                             <p v-if="item.type === 'product'" class="text-xs rk-text-muted">precio al guardar</p>
                                             <p v-else class="text-xs rk-text-muted">{{ formatPrice(item.unit_price) }} c/u</p>
                                         </div>
@@ -676,8 +710,7 @@ function destroy(order: Order) {
                                     </div>
                                 </div>
 
-                                <!-- Total -->
-                                <div v-if="createForm.items.some(i => i.type === 'bundle')" class="flex justify-between items-center pt-1 border-t rk-border-muted">
+                                <div v-if="createForm.items.some(i => i.type === 'bundle')" class="flex items-center justify-between border-t pt-1 rk-border-muted">
                                     <span class="text-sm rk-text-muted">Total estimado (combos)</span>
                                     <span class="font-semibold rk-text-strong">{{ formatPrice(createTotal) }}</span>
                                 </div>
@@ -685,13 +718,30 @@ function destroy(order: Order) {
                         </UFormField>
                     </div>
 
-                    <div class="flex justify-end gap-2 px-6 py-4 border-t rk-border-muted">
+                    <div class="flex justify-end gap-2 border-t px-6 py-4 rk-border-muted">
                         <UButton variant="ghost" color="neutral" @click="createOpen = false">Cancelar</UButton>
                         <UButton color="neutral" variant="solid" :loading="createForm.processing" @click="create">Guardar</UButton>
                     </div>
                 </div>
             </template>
         </USlideover>
+
+        <!-- ── Modal: Eliminar ───────────────────────────────────────────── -->
+        <UModal v-model:open="deleteOpen" title="Eliminar pedido">
+            <template #body>
+                <p class="text-sm rk-text-muted">
+                    ¿Estás seguro de que deseas eliminar el
+                    <span class="font-medium rk-text-strong">pedido #{{ deletingOrder?.id }}</span>?
+                    Esta acción no se puede deshacer.
+                </p>
+            </template>
+            <template #footer>
+                <div class="flex justify-end gap-2">
+                    <UButton color="neutral" variant="ghost" @click="deleteOpen = false">Cancelar</UButton>
+                    <UButton color="error" variant="solid" @click="destroy">Eliminar</UButton>
+                </div>
+            </template>
+        </UModal>
 
     </div>
 </template>

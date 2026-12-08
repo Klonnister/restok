@@ -19,8 +19,8 @@ const props = defineProps<{
 
 // ─── Días ─────────────────────────────────────────────────────────────────────
 
-const dayNames  = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado']
-const todayIndex = new Date().getDay()
+const dayNames   = ['', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo']
+const todayIndex = new Date().getDay() || 7  // JS returns 0 for Sunday; seeder uses 7
 
 // ─── Stats ────────────────────────────────────────────────────────────────────
 

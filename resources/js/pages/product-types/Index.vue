@@ -2,6 +2,7 @@
 import { ref, computed } from 'vue'
 import { useForm, router } from '@inertiajs/vue3'
 import { useToast } from '@nuxt/ui/composables/useToast'
+import { useBreakpoints, breakpointsTailwind } from '@vueuse/core'
 import AppLayout from '@/layouts/app/AppLayout.vue'
 import StatCard from '@/components/StatCard.vue'
 import type { ProductType } from '@/types'
@@ -21,6 +22,26 @@ const props = defineProps<{
 const stats = computed(() => [
     { label: 'Tipos de producto', value: props.productTypes.length },
 ])
+
+// ─── Vista ────────────────────────────────────────────────────────────────────
+
+const STORAGE_KEY = 'restok:product-types:view'
+
+const view = ref<'list' | 'cards'>(
+    (localStorage.getItem(STORAGE_KEY) as 'list' | 'cards') ?? 'list'
+)
+
+function setView(v: 'list' | 'cards') {
+    view.value = v
+    localStorage.setItem(STORAGE_KEY, v)
+}
+
+// ─── Responsive ───────────────────────────────────────────────────────────────
+
+const breakpoints   = useBreakpoints(breakpointsTailwind)
+const isMobile      = breakpoints.smaller('lg')
+const slideoverSide = computed(() => isMobile.value ? 'bottom' as const : 'right' as const)
+const slideoverUi   = computed(() => isMobile.value ? { content: 'rounded-t-2xl' } : {})
 
 // ─── Búsqueda ─────────────────────────────────────────────────────────────────
 
@@ -59,18 +80,18 @@ function create() {
 
 // ─── Editar ───────────────────────────────────────────────────────────────────
 
-const editOpen = ref(false)
+const editOpen  = ref(false)
 const editingId = ref<number | null>(null)
 
 const editForm = useForm({ code: '', icon: '', accepts_orders: true, name: '' })
 
 function openEdit(productType: ProductType) {
-    editingId.value          = productType.id
-    editForm.code            = productType.code
-    editForm.icon            = productType.icon ?? ''
-    editForm.accepts_orders  = productType.accepts_orders
-    editForm.name            = productType.name
-    editOpen.value           = true
+    editingId.value         = productType.id
+    editForm.code           = productType.code
+    editForm.icon           = productType.icon ?? ''
+    editForm.accepts_orders = productType.accepts_orders
+    editForm.name           = productType.name
+    editOpen.value          = true
 }
 
 function update() {
@@ -86,30 +107,61 @@ function update() {
 
 // ─── Eliminar ─────────────────────────────────────────────────────────────────
 
-function destroy(productType: ProductType) {
-    router.delete(`/tipos-producto/${productType.id}`, {
+const deleteOpen          = ref(false)
+const deletingProductType = ref<ProductType | null>(null)
+
+function confirmDelete(productType: ProductType) {
+    deletingProductType.value = productType
+    deleteOpen.value = true
+}
+
+function destroy() {
+    if (!deletingProductType.value) return
+    router.delete(`/tipos-producto/${deletingProductType.value.id}`, {
         preserveScroll: true,
-        onSuccess: () => { toast.add({ title: 'Tipo de producto eliminado', color: 'neutral' }) },
+        onSuccess: () => {
+            deleteOpen.value = false
+            deletingProductType.value = null
+            toast.add({ title: 'Tipo de producto eliminado', color: 'neutral' })
+        },
     })
 }
 </script>
 
 <template>
-    <div class="p-8">
+    <div class="p-4 lg:p-8">
 
         <!-- Encabezado -->
-        <div class="flex items-start justify-between mb-6">
-            <div>
+        <div class="mb-6 flex flex-col items-center gap-3 sm:flex-row sm:items-start sm:justify-between">
+            <div class="text-center sm:text-left">
                 <h1 class="text-2xl font-bold rk-text-strong">Tipos de producto</h1>
-                <p class="text-sm rk-text-muted mt-1">Clasifica tus productos por tipo</p>
+                <p class="mt-1 text-sm rk-text-muted">Clasifica tus productos por tipo</p>
             </div>
-            <UButton color="neutral" variant="solid" icon="i-lucide-plus" @click="openCreate">
-                Nuevo tipo
-            </UButton>
+            <div class="flex items-center gap-2">
+                <div class="flex overflow-hidden rounded rk-border-card">
+                    <button
+                        class="px-2.5 py-2 transition-colors"
+                        :class="view === 'list' ? 'rk-bg-elevated rk-text-strong' : 'rk-text-muted hover:rk-text-strong'"
+                        @click="setView('list')"
+                    >
+                        <UIcon name="i-lucide-list" class="h-4 w-4" />
+                    </button>
+                    <button
+                        class="border-l px-2.5 py-2 transition-colors rk-border-muted"
+                        :class="view === 'cards' ? 'rk-bg-elevated rk-text-strong' : 'rk-text-muted hover:rk-text-strong'"
+                        @click="setView('cards')"
+                    >
+                        <UIcon name="i-lucide-layout-grid" class="h-4 w-4" />
+                    </button>
+                </div>
+                <UButton color="neutral" variant="solid" icon="i-lucide-plus" @click="openCreate">
+                    Nuevo tipo
+                </UButton>
+            </div>
         </div>
 
         <!-- Stats -->
-        <div class="grid grid-cols-3 gap-4 mb-6">
+        <div class="mb-6 hidden grid-cols-3 gap-4 sm:grid">
             <StatCard
                 v-for="stat in stats"
                 :key="stat.label"
@@ -124,34 +176,34 @@ function destroy(productType: ProductType) {
                 v-model="search"
                 placeholder="Buscar tipo"
                 icon="i-lucide-search"
-                class="max-w-sm"
+                class="w-full sm:max-w-sm"
             />
         </div>
 
-        <!-- Tabla -->
-        <div class="rk-border-card rounded overflow-hidden">
-            <table class="w-full text-sm">
+        <!-- ── Vista: Lista ───────────────────────────────────────────────── -->
+        <div v-if="view === 'list'" class="overflow-x-auto rounded rk-border-card">
+            <table class="w-full min-w-100 text-sm">
                 <thead>
                     <tr class="border-b rk-border-muted">
-                        <th class="text-left px-4 py-3 rk-text-muted font-normal w-10">Icono</th>
-                        <th class="text-left px-4 py-3 rk-text-muted font-normal">Código</th>
-                        <th class="text-left px-4 py-3 rk-text-muted font-normal">Nombre</th>
-                        <th class="text-center px-4 py-3 rk-text-muted font-normal">Pedidos</th>
-                        <th class="text-right px-4 py-3 rk-text-muted font-normal">Acciones</th>
+                        <th class="px-4 py-3 text-left font-normal rk-text-muted">Nombre</th>
+                        <th class="w-10 px-4 py-3 text-left font-normal rk-text-muted">Icono</th>
+                        <th class="px-4 py-3 text-left font-normal rk-text-muted">Código</th>
+                        <th class="px-4 py-3 text-center font-normal rk-text-muted">Pedidos</th>
+                        <th class="px-4 py-3 text-right font-normal rk-text-muted">Acciones</th>
                     </tr>
                 </thead>
                 <tbody>
                     <tr
                         v-for="pt in filtered"
                         :key="pt.id"
-                        class="border-b rk-border-muted last:border-0"
+                        class="border-b last:border-0 rk-border-muted"
                     >
+                        <td class="px-4 py-3 rk-text-strong">{{ pt.name }}</td>
                         <td class="px-4 py-3">
-                            <UIcon v-if="pt.icon" :name="`i-${pt.icon}`" class="w-4 h-4 rk-text-muted" />
+                            <UIcon v-if="pt.icon" :name="`i-${pt.icon}`" class="h-4 w-4 rk-text-muted" />
                             <span v-else class="rk-text-muted">—</span>
                         </td>
-                        <td class="px-4 py-3 rk-text-muted font-mono text-xs">{{ pt.code }}</td>
-                        <td class="px-4 py-3 rk-text-strong">{{ pt.name }}</td>
+                        <td class="px-4 py-3 font-mono text-xs rk-text-muted">{{ pt.code }}</td>
                         <td class="px-4 py-3 text-center">
                             <UBadge :color="pt.accepts_orders ? 'success' : 'neutral'" variant="subtle" size="sm">
                                 {{ pt.accepts_orders ? 'Sí' : 'No' }}
@@ -159,20 +211,8 @@ function destroy(productType: ProductType) {
                         </td>
                         <td class="px-4 py-3 text-right">
                             <div class="flex items-center justify-end gap-1">
-                                <UButton
-                                    icon="i-lucide-pencil"
-                                    size="xs"
-                                    color="neutral"
-                                    variant="ghost"
-                                    @click="openEdit(pt)"
-                                />
-                                <UButton
-                                    icon="i-lucide-trash-2"
-                                    size="xs"
-                                    color="error"
-                                    variant="ghost"
-                                    @click="destroy(pt)"
-                                />
+                                <UButton icon="i-lucide-pencil" size="xs" color="neutral" variant="ghost" @click="openEdit(pt)" />
+                                <UButton icon="i-lucide-trash-2" size="xs" color="error" variant="ghost" @click="confirmDelete(pt)" />
                             </div>
                         </td>
                     </tr>
@@ -185,16 +225,51 @@ function destroy(productType: ProductType) {
             </table>
         </div>
 
+        <!-- ── Vista: Cards ───────────────────────────────────────────────── -->
+        <div v-else>
+            <div
+                v-if="filtered.length > 0"
+                class="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5"
+            >
+                <div
+                    v-for="pt in filtered"
+                    :key="pt.id"
+                    class="group relative flex flex-col overflow-hidden rounded-lg rk-border-card"
+                >
+                    <!-- Icono + acciones -->
+                    <div class="relative flex items-center justify-center p-6 rk-bg-elevated">
+                        <UIcon v-if="pt.icon" :name="`i-${pt.icon}`" class="h-10 w-10 rk-text-muted" />
+                        <UIcon v-else name="i-lucide-box" class="h-10 w-10 rk-text-muted" />
+                        <div class="absolute right-2 top-2 flex gap-1 opacity-0 transition-opacity group-hover:opacity-100">
+                            <UButton icon="i-lucide-pencil" size="xs" color="neutral" variant="solid" @click="openEdit(pt)" />
+                            <UButton icon="i-lucide-trash-2" size="xs" color="error" variant="solid" @click="confirmDelete(pt)" />
+                        </div>
+                    </div>
+                    <!-- Info -->
+                    <div class="flex flex-1 flex-col gap-1 p-3">
+                        <p class="text-sm font-medium leading-snug rk-text-strong">{{ pt.name }}</p>
+                        <p class="font-mono text-xs rk-text-muted">{{ pt.code }}</p>
+                        <div class="mt-auto pt-2">
+                            <UBadge :color="pt.accepts_orders ? 'success' : 'neutral'" variant="subtle" size="xs">
+                                {{ pt.accepts_orders ? 'Acepta pedidos' : 'Sin pedidos' }}
+                            </UBadge>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <p v-else class="py-8 text-center text-sm rk-text-muted">No se encontraron tipos de producto.</p>
+        </div>
+
         <!-- ── Slideover: Crear ──────────────────────────────────────────── -->
-        <USlideover v-model:open="createOpen">
+        <USlideover v-model:open="createOpen" :side="slideoverSide" :ui="slideoverUi">
             <template #content>
-                <div class="flex flex-col h-full">
-                    <div class="flex items-center justify-between px-6 py-4 border-b rk-border-muted">
+                <div class="flex h-full flex-col">
+                    <div class="flex items-center justify-between border-b px-6 py-4 rk-border-muted">
                         <h2 class="text-base font-semibold rk-text-strong">Nuevo tipo de producto</h2>
                         <UButton icon="i-lucide-x" variant="ghost" size="sm" @click="createOpen = false" />
                     </div>
 
-                    <div class="flex-1 overflow-y-auto px-6 py-5 space-y-4">
+                    <div class="flex-1 space-y-4 overflow-y-auto px-6 py-5">
                         <UFormField label="Código" :error="createForm.errors.code">
                             <UInput v-model="createForm.code" placeholder="Ej. dishes, miscellaneous..." class="w-full font-mono" />
                         </UFormField>
@@ -206,9 +281,9 @@ function destroy(productType: ProductType) {
                         <UFormField label="Icono" :error="createForm.errors.icon" hint="Nombre del icono Lucide, ej: lucide-utensils">
                             <div class="flex items-center gap-2">
                                 <UInput v-model="createForm.icon" placeholder="lucide-utensils" class="flex-1 font-mono" />
-                                <div class="w-8 h-8 rounded border rk-border-card flex items-center justify-center shrink-0">
-                                    <UIcon v-if="createForm.icon" :name="`i-${createForm.icon}`" class="w-4 h-4 rk-text-strong" />
-                                    <UIcon v-else name="i-lucide-image" class="w-4 h-4 rk-text-muted" />
+                                <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded border rk-border-card">
+                                    <UIcon v-if="createForm.icon" :name="`i-${createForm.icon}`" class="h-4 w-4 rk-text-strong" />
+                                    <UIcon v-else name="i-lucide-image" class="h-4 w-4 rk-text-muted" />
                                 </div>
                             </div>
                         </UFormField>
@@ -218,28 +293,24 @@ function destroy(productType: ProductType) {
                         </UFormField>
                     </div>
 
-                    <div class="flex justify-end gap-2 px-6 py-4 border-t rk-border-muted">
-                        <UButton variant="ghost" color="neutral" @click="createOpen = false">
-                            Cancelar
-                        </UButton>
-                        <UButton color="neutral" variant="solid" :loading="createForm.processing" @click="create">
-                            Guardar
-                        </UButton>
+                    <div class="flex justify-end gap-2 border-t px-6 py-4 rk-border-muted">
+                        <UButton variant="ghost" color="neutral" @click="createOpen = false">Cancelar</UButton>
+                        <UButton color="neutral" variant="solid" :loading="createForm.processing" @click="create">Guardar</UButton>
                     </div>
                 </div>
             </template>
         </USlideover>
 
         <!-- ── Slideover: Editar ──────────────────────────────────────────── -->
-        <USlideover v-model:open="editOpen">
+        <USlideover v-model:open="editOpen" :side="slideoverSide" :ui="slideoverUi">
             <template #content>
-                <div class="flex flex-col h-full">
-                    <div class="flex items-center justify-between px-6 py-4 border-b rk-border-muted">
+                <div class="flex h-full flex-col">
+                    <div class="flex items-center justify-between border-b px-6 py-4 rk-border-muted">
                         <h2 class="text-base font-semibold rk-text-strong">Editar tipo de producto</h2>
                         <UButton icon="i-lucide-x" variant="ghost" size="sm" @click="editOpen = false" />
                     </div>
 
-                    <div class="flex-1 overflow-y-auto px-6 py-5 space-y-4">
+                    <div class="flex-1 space-y-4 overflow-y-auto px-6 py-5">
                         <UFormField label="Código" :error="editForm.errors.code">
                             <UInput v-model="editForm.code" placeholder="Ej. dishes, miscellaneous..." class="w-full font-mono" />
                         </UFormField>
@@ -251,9 +322,9 @@ function destroy(productType: ProductType) {
                         <UFormField label="Icono" :error="editForm.errors.icon" hint="Nombre del icono Lucide, ej: lucide-utensils">
                             <div class="flex items-center gap-2">
                                 <UInput v-model="editForm.icon" placeholder="lucide-utensils" class="flex-1 font-mono" />
-                                <div class="w-8 h-8 rounded border rk-border-card flex items-center justify-center shrink-0">
-                                    <UIcon v-if="editForm.icon" :name="`i-${editForm.icon}`" class="w-4 h-4 rk-text-strong" />
-                                    <UIcon v-else name="i-lucide-image" class="w-4 h-4 rk-text-muted" />
+                                <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded border rk-border-card">
+                                    <UIcon v-if="editForm.icon" :name="`i-${editForm.icon}`" class="h-4 w-4 rk-text-strong" />
+                                    <UIcon v-else name="i-lucide-image" class="h-4 w-4 rk-text-muted" />
                                 </div>
                             </div>
                         </UFormField>
@@ -263,17 +334,30 @@ function destroy(productType: ProductType) {
                         </UFormField>
                     </div>
 
-                    <div class="flex justify-end gap-2 px-6 py-4 border-t rk-border-muted">
-                        <UButton variant="ghost" color="neutral" @click="editOpen = false">
-                            Cancelar
-                        </UButton>
-                        <UButton color="neutral" variant="solid" :loading="editForm.processing" @click="update">
-                            Guardar
-                        </UButton>
+                    <div class="flex justify-end gap-2 border-t px-6 py-4 rk-border-muted">
+                        <UButton variant="ghost" color="neutral" @click="editOpen = false">Cancelar</UButton>
+                        <UButton color="neutral" variant="solid" :loading="editForm.processing" @click="update">Guardar</UButton>
                     </div>
                 </div>
             </template>
         </USlideover>
+
+        <!-- ── Modal: Eliminar ───────────────────────────────────────────── -->
+        <UModal v-model:open="deleteOpen" title="Eliminar tipo de producto">
+            <template #body>
+                <p class="text-sm rk-text-muted">
+                    ¿Estás seguro de que deseas eliminar
+                    <span class="font-medium rk-text-strong">{{ deletingProductType?.name }}</span>?
+                    Esta acción no se puede deshacer.
+                </p>
+            </template>
+            <template #footer>
+                <div class="flex justify-end gap-2">
+                    <UButton color="neutral" variant="ghost" @click="deleteOpen = false">Cancelar</UButton>
+                    <UButton color="error" variant="solid" @click="destroy">Eliminar</UButton>
+                </div>
+            </template>
+        </UModal>
 
     </div>
 </template>
