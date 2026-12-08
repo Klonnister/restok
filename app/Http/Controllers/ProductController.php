@@ -52,6 +52,10 @@ class ProductController extends Controller
 
     public function store(ProductRequest $request): RedirectResponse
     {
+        if (!$request->user()->can('productos.create')) {
+            return back()->with('error', 'No tienes permiso para crear productos.');
+        }
+
         $typeId  = (int) $request->query('tipo', 1);
         $product = Product::create(array_merge(
             $request->safe()->except('image'),
@@ -67,6 +71,10 @@ class ProductController extends Controller
 
     public function update(ProductRequest $request, Product $product): RedirectResponse
     {
+        if (!$request->user()->can('productos.update')) {
+            return back()->with('error', 'No tienes permiso para editar productos.');
+        }
+
         $typeId = (int) $request->query('tipo', 1);
         $product->update(array_merge(
             $request->safe()->except('image'),
@@ -82,6 +90,10 @@ class ProductController extends Controller
 
     public function destroy(Product $product): RedirectResponse
     {
+        if (!auth()->user()->can('productos.delete')) {
+            return back()->with('error', 'No tienes permiso para eliminar productos.');
+        }
+
         $product->delete();
 
         return redirect()->route('products.index');

@@ -9,11 +9,14 @@ use App\Http\Controllers\OrderController;
 use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\ProductTypeController;
+use App\Http\Controllers\RoleController;
 use App\Http\Controllers\ScheduleController;
 use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
 
 Route::redirect('/', '/login')->name('home');
+
+Route::get('/forbidden', fn () => Inertia\Inertia::render('errors/403'))->name('forbidden');
 
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthController::class, 'create'])->name('login');
@@ -46,16 +49,21 @@ Route::middleware('auth')->group(function () {
     Route::put('/clientes/{customer}', [CustomerController::class, 'update'])->name('customers.update');
     Route::delete('/clientes/{customer}', [CustomerController::class, 'destroy'])->name('customers.destroy');
 
-    Route::get('/productos', [ProductController::class, 'index'])->name('products.index');
-    Route::post('/productos', [ProductController::class, 'store'])->name('products.store');
-    Route::put('/productos/{product}', [ProductController::class, 'update'])->name('products.update');
-    Route::delete('/productos/{product}', [ProductController::class, 'destroy'])->name('products.destroy');
+    Route::middleware('can:productos.read')->group(function () {
+        Route::get('/productos', [ProductController::class, 'index'])->name('products.index');
+        Route::post('/productos', [ProductController::class, 'store'])->name('products.store');
+        Route::put('/productos/{product}', [ProductController::class, 'update'])->name('products.update');
+        Route::delete('/productos/{product}', [ProductController::class, 'destroy'])->name('products.destroy');
+    });
 
     Route::get('/horario', [ScheduleController::class, 'index'])->name('schedules.index');
     Route::put('/horario', [ScheduleController::class, 'update'])->name('schedules.update');
     Route::post('/horario/cierres', [ScheduleController::class, 'storeClosure'])->name('schedules.closures.store');
     Route::put('/horario/cierres/{closedPeriod}', [ScheduleController::class, 'updateClosure'])->name('schedules.closures.update');
     Route::delete('/horario/cierres/{closedPeriod}', [ScheduleController::class, 'destroyClosure'])->name('schedules.closures.destroy');
+
+    Route::get('/usuarios/roles', [RoleController::class, 'index'])->name('roles.index');
+    Route::put('/usuarios/roles/{role}', [RoleController::class, 'update'])->name('roles.update');
 
     Route::get('/usuarios', [UserController::class, 'index'])->name('users.index');
     Route::post('/usuarios', [UserController::class, 'store'])->name('users.store');

@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { usePage, useForm, router, Link } from '@inertiajs/vue3'
 import { useColorMode } from '@vueuse/core'
-import { computed, ref } from 'vue'
+import { useToast } from '@nuxt/ui/composables/useToast'
+import { computed, ref, watch } from 'vue'
 
 type ProductType = { id: number; code: string; icon: string | null; accepts_orders: boolean; name: string }
 
@@ -9,7 +10,18 @@ const page = usePage<{
     auth:          { user: { name: string; email: string } }
     productTypes:  ProductType[]
     currentTypeId: number
+    flash:         { error?: string; success?: string }
 }>()
+
+const toast = useToast()
+
+watch(() => page.props.flash?.error, (msg) => {
+    if (msg) toast.add({ title: msg, color: 'error' })
+}, { immediate: true })
+
+watch(() => page.props.flash?.success, (msg) => {
+    if (msg) toast.add({ title: msg, color: 'success' })
+}, { immediate: true })
 
 const user = computed(() => page.props.auth?.user)
 
@@ -43,11 +55,13 @@ function switchType(typeId: number) {
 // ─── Nav ──────────────────────────────────────────────────────────────────────
 
 const catalogItems = computed(() => [
-    { label: 'Productos',  path: '/productos',      href: `/productos?tipo=${currentTypeId.value}`,      icon: 'i-lucide-package' },
-    { label: 'Categorías', path: '/categorias',     href: `/categorias?tipo=${currentTypeId.value}`,     icon: 'i-lucide-layers' },
-    { label: 'Tipos',      path: '/tipos-producto', href: '/tipos-producto',                              icon: 'i-lucide-folder' },
-    { label: 'Marcas',     path: '/marcas',         href: `/marcas?tipo=${currentTypeId.value}`,         icon: 'i-lucide-tag' },
-    { label: 'Combos',     path: '/combos',         href: `/combos?tipo=${currentTypeId.value}`,         icon: 'i-lucide-boxes' },
+    { label: 'Combos', path: '/combos', href: `/combos?tipo=${currentTypeId.value}`, icon: 'i-lucide-boxes' },
+])
+
+const productChildren = computed(() => [
+    { label: 'Tipos',      path: '/tipos-producto', href: '/tipos-producto',                          icon: 'i-lucide-folder' },
+    { label: 'Categorías', path: '/categorias',     href: `/categorias?tipo=${currentTypeId.value}`,  icon: 'i-lucide-layers' },
+    { label: 'Marcas',     path: '/marcas',         href: `/marcas?tipo=${currentTypeId.value}`,      icon: 'i-lucide-tag' },
 ])
 
 const staticGroups = computed(() => [
@@ -60,26 +74,263 @@ const staticGroups = computed(() => [
             { label: 'Clientes', path: '/clientes', href: '/clientes', icon: 'i-lucide-users' },
         ],
     },
-    {
-        label: 'Configuración',
-        items: [
-            { label: 'Web',      path: '/web',      href: '/web',      icon: 'i-lucide-globe' },
-            { label: 'Usuarios', path: '/usuarios', href: '/usuarios', icon: 'i-lucide-user-cog' },
-            { label: 'Horario',  path: '/horario',  href: '/horario',  icon: 'i-lucide-clock' },
-        ],
-    },
 ])
+
+const configItems = [
+    { label: 'Web',     path: '/web',     href: '/web',     icon: 'i-lucide-globe' },
+    { label: 'Horario', path: '/horario', href: '/horario', icon: 'i-lucide-clock' },
+]
+
+const userChildren = [
+    { label: 'Roles', path: '/usuarios/roles', href: '/usuarios/roles', icon: 'i-lucide-shield-check' },
+]
 
 function isActive(path: string) {
     return page.url.split('?')[0].startsWith(path)
 }
+
+const isProductChildActive = computed(() =>
+    isActive('/categorias') || isActive('/marcas') || isActive('/tipos-producto')
+)
+
+const isUserChildActive = computed(() => isActive('/usuarios/roles'))
+
+const productsOpen    = ref(isProductChildActive.value)
+const mobileProdOpen  = ref(isProductChildActive.value)
+const usersOpen       = ref(isUserChildActive.value)
+const mobileUsersOpen = ref(isUserChildActive.value)
+
+function toggleProducts() {
+    productsOpen.value = !productsOpen.value
+}
+
+function toggleUsers() {
+    usersOpen.value = !usersOpen.value
+}
+
+const mobileMenuOpen = ref(false)
+
+watch(() => page.url, () => { mobileMenuOpen.value = false })
 </script>
 
 <template>
     <UApp :toaster="{ position: 'top-center' }">
     <div class="min-h-screen flex">
-        <!-- Sidebar -->
-        <aside class="w-56 rk-bg-elevated flex flex-col fixed inset-y-0 left-0 z-10">
+        <!-- ── Top bar mobile ─────────────────────────────────────────── -->
+        <div class="lg:hidden fixed top-0 inset-x-0 z-60 h-14 rk-bg-elevated border-b rk-border-muted flex items-center justify-between px-4">
+            <img src="/images/logos/logo-color.png" alt="Logo" class="h-8 w-auto object-contain" />
+            <button
+                type="button"
+                class="p-2 rounded rk-text-muted hover:rk-text-strong hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors"
+                @click="mobileMenuOpen = !mobileMenuOpen"
+            >
+                <UIcon :name="mobileMenuOpen ? 'i-lucide-x' : 'i-lucide-menu'" class="w-5 h-5" />
+            </button>
+        </div>
+
+        <!-- Menú mobile -->
+        <USlideover
+            v-model:open="mobileMenuOpen"
+            side="top"
+            :ui="{ content: 'top-14 max-h-[calc(100dvh-56px)]', overlay: 'top-14' }"
+        >
+            <template #content>
+                <nav class="px-3 py-4 space-y-5 overflow-y-auto h-full">
+
+                    <!-- Switcher de tipo -->
+                    <div v-if="productTypes.length > 1" class="relative">
+                        <button
+                            type="button"
+                            class="w-full flex items-center justify-between px-3 py-2.5 rounded border rk-border-card text-sm rk-text-muted hover:rk-text-strong hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors"
+                            @click="switcherOpen = !switcherOpen"
+                        >
+                            <span class="flex items-center gap-2 font-medium truncate">
+                                <UIcon v-if="currentType?.icon" :name="`i-${currentType.icon}`" class="w-4 h-4 shrink-0" />
+                                {{ currentType?.name ?? '—' }}
+                            </span>
+                            <UIcon :name="switcherOpen ? 'i-lucide-chevron-up' : 'i-lucide-chevron-down'" class="w-4 h-4 shrink-0 ml-1" />
+                        </button>
+                        <div v-if="switcherOpen" class="mt-1 rounded border rk-border-card rk-bg-elevated shadow-md overflow-hidden">
+                            <button
+                                v-for="type in productTypes"
+                                :key="type.id"
+                                type="button"
+                                class="w-full text-left px-4 py-2.5 text-sm transition-colors flex items-center gap-2"
+                                :class="type.id === currentTypeId
+                                    ? 'rk-text-strong font-semibold bg-zinc-100 dark:bg-zinc-800'
+                                    : 'rk-text-muted hover:rk-text-strong hover:bg-zinc-100 dark:hover:bg-zinc-800'"
+                                @click="switchType(type.id)"
+                            >
+                                <UIcon v-if="type.icon" :name="`i-${type.icon}`" class="w-4 h-4 shrink-0" />
+                                <span v-else class="w-4 h-4 shrink-0" />
+                                {{ type.name }}
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Catálogo -->
+                    <div>
+                        <p class="px-2 pb-1.5 text-[10px] font-semibold uppercase tracking-wider rk-text-muted border-b rk-border-muted mb-1.5">Catálogo</p>
+                        <div class="space-y-0.5">
+                            <!-- Productos expandible -->
+                            <div>
+                                <div class="relative">
+                                    <a
+                                        :href="`/productos?tipo=${currentTypeId}`"
+                                        class="flex items-center gap-3 px-3 py-2.5 pr-10 rounded text-sm transition-colors"
+                                        :class="isActive('/productos')
+                                            ? 'bg-zinc-900 text-white dark:bg-white dark:text-zinc-900'
+                                            : 'rk-text-muted hover:rk-text-strong hover:bg-zinc-100 dark:hover:bg-zinc-800'"
+                                    >
+                                        <UIcon name="i-lucide-package" class="w-5 h-5 shrink-0" />
+                                        Productos
+                                    </a>
+                                    <button
+                                        type="button"
+                                        class="absolute right-0 top-0 h-full px-3 flex items-center rounded-r transition-colors"
+                                        :class="isActive('/productos')
+                                            ? 'text-white dark:text-zinc-900 hover:bg-white/10 dark:hover:bg-black/10'
+                                            : 'rk-text-muted hover:rk-text-strong hover:bg-zinc-100 dark:hover:bg-zinc-800'"
+                                        @click="mobileProdOpen = !mobileProdOpen"
+                                    >
+                                        <UIcon :name="mobileProdOpen ? 'i-lucide-chevron-up' : 'i-lucide-chevron-down'" class="w-4 h-4" />
+                                    </button>
+                                </div>
+                                <div v-if="mobileProdOpen" class="mt-0.5 ml-4 pl-3 border-l rk-border-muted space-y-0.5">
+                                    <a
+                                        v-for="child in productChildren"
+                                        :key="child.path"
+                                        :href="child.href"
+                                        class="flex items-center gap-3 px-2 py-2 rounded text-sm transition-colors"
+                                        :class="isActive(child.path)
+                                            ? 'bg-zinc-900 text-white dark:bg-white dark:text-zinc-900'
+                                            : 'rk-text-muted hover:rk-text-strong hover:bg-zinc-100 dark:hover:bg-zinc-800'"
+                                    >
+                                        <UIcon :name="child.icon" class="w-4 h-4 shrink-0" />
+                                        {{ child.label }}
+                                    </a>
+                                </div>
+                            </div>
+                            <!-- Resto catálogo (Combos) -->
+                            <a
+                                v-for="item in catalogItems"
+                                :key="item.path"
+                                :href="item.href"
+                                class="flex items-center gap-3 px-3 py-2.5 rounded text-sm transition-colors"
+                                :class="isActive(item.path)
+                                    ? 'bg-zinc-900 text-white dark:bg-white dark:text-zinc-900'
+                                    : 'rk-text-muted hover:rk-text-strong hover:bg-zinc-100 dark:hover:bg-zinc-800'"
+                            >
+                                <UIcon :name="item.icon" class="w-5 h-5 shrink-0" />
+                                {{ item.label }}
+                            </a>
+                        </div>
+                    </div>
+
+                    <!-- Operaciones -->
+                    <div v-for="group in staticGroups" :key="group.label">
+                        <p class="px-2 pb-1.5 text-[10px] font-semibold uppercase tracking-wider rk-text-muted border-b rk-border-muted mb-1.5">{{ group.label }}</p>
+                        <div class="space-y-0.5">
+                            <a
+                                v-for="item in group.items"
+                                :key="item.path"
+                                :href="item.href"
+                                class="flex items-center gap-3 px-3 py-2.5 rounded text-sm transition-colors"
+                                :class="isActive(item.path)
+                                    ? 'bg-zinc-900 text-white dark:bg-white dark:text-zinc-900'
+                                    : 'rk-text-muted hover:rk-text-strong hover:bg-zinc-100 dark:hover:bg-zinc-800'"
+                            >
+                                <UIcon :name="item.icon" class="w-5 h-5 shrink-0" />
+                                {{ item.label }}
+                            </a>
+                        </div>
+                    </div>
+
+                    <!-- Configuración -->
+                    <div>
+                        <p class="px-2 pb-1.5 text-[10px] font-semibold uppercase tracking-wider rk-text-muted border-b rk-border-muted mb-1.5">Configuración</p>
+                        <div class="space-y-0.5">
+                            <a
+                                v-for="item in configItems"
+                                :key="item.path"
+                                :href="item.href"
+                                class="flex items-center gap-3 px-3 py-2.5 rounded text-sm transition-colors"
+                                :class="isActive(item.path)
+                                    ? 'bg-zinc-900 text-white dark:bg-white dark:text-zinc-900'
+                                    : 'rk-text-muted hover:rk-text-strong hover:bg-zinc-100 dark:hover:bg-zinc-800'"
+                            >
+                                <UIcon :name="item.icon" class="w-5 h-5 shrink-0" />
+                                {{ item.label }}
+                            </a>
+
+                            <!-- Usuarios (expandible) -->
+                            <div>
+                                <div class="relative">
+                                    <a
+                                        href="/usuarios"
+                                        class="flex items-center gap-3 px-3 py-2.5 pr-10 rounded text-sm transition-colors"
+                                        :class="isActive('/usuarios')
+                                            ? 'bg-zinc-900 text-white dark:bg-white dark:text-zinc-900'
+                                            : 'rk-text-muted hover:rk-text-strong hover:bg-zinc-100 dark:hover:bg-zinc-800'"
+                                    >
+                                        <UIcon name="i-lucide-user-cog" class="w-5 h-5 shrink-0" />
+                                        Usuarios
+                                    </a>
+                                    <button
+                                        type="button"
+                                        class="absolute right-0 top-0 h-full px-3 flex items-center rounded-r transition-colors"
+                                        :class="isActive('/usuarios')
+                                            ? 'text-white dark:text-zinc-900 hover:bg-white/10 dark:hover:bg-black/10'
+                                            : 'rk-text-muted hover:rk-text-strong hover:bg-zinc-100 dark:hover:bg-zinc-800'"
+                                        @click="mobileUsersOpen = !mobileUsersOpen"
+                                    >
+                                        <UIcon :name="mobileUsersOpen ? 'i-lucide-chevron-up' : 'i-lucide-chevron-down'" class="w-4 h-4" />
+                                    </button>
+                                </div>
+                                <div v-if="mobileUsersOpen" class="mt-0.5 ml-4 pl-3 border-l rk-border-muted space-y-0.5">
+                                    <a
+                                        v-for="child in userChildren"
+                                        :key="child.path"
+                                        :href="child.href"
+                                        class="flex items-center gap-3 px-2 py-2 rounded text-sm transition-colors"
+                                        :class="isActive(child.path)
+                                            ? 'bg-zinc-900 text-white dark:bg-white dark:text-zinc-900'
+                                            : 'rk-text-muted hover:rk-text-strong hover:bg-zinc-100 dark:hover:bg-zinc-800'"
+                                    >
+                                        <UIcon :name="child.icon" class="w-4 h-4 shrink-0" />
+                                        {{ child.label }}
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Dark mode + logout -->
+                    <div class="border-t rk-border-muted pt-3 space-y-0.5">
+                        <button
+                            type="button"
+                            class="w-full flex items-center gap-3 px-3 py-2.5 rounded text-sm rk-text-muted hover:rk-text-strong hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors"
+                            @click="toggleDark"
+                        >
+                            <UIcon :name="isDark ? 'i-lucide-sun' : 'i-lucide-moon'" class="w-5 h-5 shrink-0" />
+                            {{ isDark ? 'Modo claro' : 'Modo oscuro' }}
+                        </button>
+                        <form @submit.prevent="logout">
+                            <button
+                                type="submit"
+                                class="w-full flex items-center gap-3 px-3 py-2.5 rounded text-sm rk-text-muted hover:rk-text-strong hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors"
+                            >
+                                <UIcon name="i-lucide-log-out" class="w-5 h-5 shrink-0" />
+                                Cerrar sesión
+                            </button>
+                        </form>
+                    </div>
+                </nav>
+            </template>
+        </USlideover>
+
+        <!-- Sidebar (solo desktop) -->
+        <aside class="w-56 rk-bg-elevated flex-col fixed inset-y-0 left-0 z-10 hidden lg:flex">
             <!-- Usuario -->
             <Link
                 href="/configuraciones/perfil"
@@ -141,6 +392,53 @@ function isActive(path: string) {
                     </p>
 
                     <div class="space-y-0.5">
+
+                        <!-- Productos (expandible) -->
+                        <div>
+                            <div class="relative">
+                                <a
+                                    :href="`/productos?tipo=${currentTypeId}`"
+                                    class="flex items-center gap-2.5 px-3 py-2 pr-8 rounded text-sm transition-colors"
+                                    :class="isActive('/productos')
+                                        ? 'bg-zinc-900 text-white dark:bg-white dark:text-zinc-900'
+                                        : 'rk-text-muted hover:rk-text-strong hover:bg-zinc-100 dark:hover:bg-zinc-800'"
+                                >
+                                    <UIcon name="i-lucide-package" class="w-4 h-4 shrink-0" />
+                                    Productos
+                                </a>
+                                <button
+                                    type="button"
+                                    class="absolute right-0 top-0 h-full px-2.5 flex items-center rounded-r transition-colors"
+                                    :class="isActive('/productos')
+                                        ? 'text-white dark:text-zinc-900 hover:bg-white/10 dark:hover:bg-black/10'
+                                        : 'rk-text-muted hover:rk-text-strong hover:bg-zinc-100 dark:hover:bg-zinc-800'"
+                                    @click="toggleProducts"
+                                >
+                                    <UIcon
+                                        :name="productsOpen ? 'i-lucide-chevron-up' : 'i-lucide-chevron-down'"
+                                        class="w-3 h-3"
+                                    />
+                                </button>
+                            </div>
+
+                            <!-- Hijos -->
+                            <div v-if="productsOpen" class="mt-0.5 ml-3 pl-2.5 border-l rk-border-muted space-y-0.5">
+                                <a
+                                    v-for="child in productChildren"
+                                    :key="child.path"
+                                    :href="child.href"
+                                    class="flex items-center gap-2 px-2 py-1.5 rounded text-sm transition-colors"
+                                    :class="isActive(child.path)
+                                        ? 'bg-zinc-900 text-white dark:bg-white dark:text-zinc-900'
+                                        : 'rk-text-muted hover:rk-text-strong hover:bg-zinc-100 dark:hover:bg-zinc-800'"
+                                >
+                                    <UIcon :name="child.icon" class="w-3.5 h-3.5 shrink-0" />
+                                    {{ child.label }}
+                                </a>
+                            </div>
+                        </div>
+
+                        <!-- Resto del catálogo (Combos) -->
                         <a
                             v-for="item in catalogItems"
                             :key="item.path"
@@ -156,7 +454,7 @@ function isActive(path: string) {
                     </div>
                 </div>
 
-                <!-- Otros grupos -->
+                <!-- Operaciones -->
                 <div v-for="group in staticGroups" :key="group.label">
                     <p class="px-3 pb-1 text-[10px] font-semibold uppercase tracking-wider rk-text-muted border-b rk-border-muted mb-1">
                         {{ group.label }}
@@ -174,6 +472,67 @@ function isActive(path: string) {
                             <UIcon :name="item.icon" class="w-4 h-4 shrink-0" />
                             {{ item.label }}
                         </a>
+                    </div>
+                </div>
+
+                <!-- Configuración -->
+                <div>
+                    <p class="px-3 pb-1 text-[10px] font-semibold uppercase tracking-wider rk-text-muted border-b rk-border-muted mb-1">
+                        Configuración
+                    </p>
+                    <div class="space-y-0.5">
+                        <a
+                            v-for="item in configItems"
+                            :key="item.path"
+                            :href="item.href"
+                            class="flex items-center gap-2.5 px-3 py-2 rounded text-sm transition-colors"
+                            :class="isActive(item.path)
+                                ? 'bg-zinc-900 text-white dark:bg-white dark:text-zinc-900'
+                                : 'rk-text-muted hover:rk-text-strong hover:bg-zinc-100 dark:hover:bg-zinc-800'"
+                        >
+                            <UIcon :name="item.icon" class="w-4 h-4 shrink-0" />
+                            {{ item.label }}
+                        </a>
+
+                        <!-- Usuarios (expandible) -->
+                        <div>
+                            <div class="relative">
+                                <a
+                                    href="/usuarios"
+                                    class="flex items-center gap-2.5 px-3 py-2 pr-8 rounded text-sm transition-colors"
+                                    :class="isActive('/usuarios')
+                                        ? 'bg-zinc-900 text-white dark:bg-white dark:text-zinc-900'
+                                        : 'rk-text-muted hover:rk-text-strong hover:bg-zinc-100 dark:hover:bg-zinc-800'"
+                                >
+                                    <UIcon name="i-lucide-user-cog" class="w-4 h-4 shrink-0" />
+                                    Usuarios
+                                </a>
+                                <button
+                                    type="button"
+                                    class="absolute right-0 top-0 h-full px-2.5 flex items-center rounded-r transition-colors"
+                                    :class="isActive('/usuarios')
+                                        ? 'text-white dark:text-zinc-900 hover:bg-white/10 dark:hover:bg-black/10'
+                                        : 'rk-text-muted hover:rk-text-strong hover:bg-zinc-100 dark:hover:bg-zinc-800'"
+                                    @click="toggleUsers"
+                                >
+                                    <UIcon :name="usersOpen ? 'i-lucide-chevron-up' : 'i-lucide-chevron-down'" class="w-3 h-3" />
+                                </button>
+                            </div>
+                            <div v-if="usersOpen" class="mt-0.5 ml-3 pl-2.5 border-l rk-border-muted space-y-0.5">
+                                <a
+                                    v-for="child in userChildren"
+                                    :key="child.path"
+                                    :href="child.href"
+                                    class="flex items-center gap-2 px-2 py-1.5 rounded text-sm transition-colors"
+                                    :class="isActive(child.path)
+                                        ? 'bg-zinc-900 text-white dark:bg-white dark:text-zinc-900'
+                                        : 'rk-text-muted hover:rk-text-strong hover:bg-zinc-100 dark:hover:bg-zinc-800'"
+                                >
+                                    <UIcon :name="child.icon" class="w-3.5 h-3.5 shrink-0" />
+                                    {{ child.label }}
+                                </a>
+                            </div>
+                        </div>
                     </div>
                 </div>
             </nav>
@@ -202,7 +561,7 @@ function isActive(path: string) {
         </aside>
 
         <!-- Contenido -->
-        <main class="flex-1 ml-56 rk-bg-surface min-h-screen">
+        <main class="flex-1 lg:ml-56 rk-bg-surface min-h-screen pt-14 lg:pt-0">
             <slot />
         </main>
     </div>

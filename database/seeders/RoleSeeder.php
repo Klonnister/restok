@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
+use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
 
 class RoleSeeder extends Seeder
@@ -14,6 +15,9 @@ class RoleSeeder extends Seeder
         $devRole   = Role::firstOrCreate(['name' => 'dev',   'guard_name' => 'web']);
         $ownerRole = Role::firstOrCreate(['name' => 'owner', 'guard_name' => 'web']);
         Role::firstOrCreate(['name' => 'staff', 'guard_name' => 'web']);
+
+        // dev always has every permission
+        $devRole->syncPermissions(Permission::all());
 
         $owner = User::firstOrCreate(
             ['email' => 'owner@restok.test'],
