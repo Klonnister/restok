@@ -59,31 +59,33 @@ function switchType(typeId: number) {
 // ─── Nav ──────────────────────────────────────────────────────────────────────
 
 const catalogItems = computed(() => [
-    { label: 'Combos', path: '/combos', href: `/combos?tipo=${currentTypeId.value}`, icon: 'i-lucide-boxes' },
+    ...(can('combos.read') ? [{ label: 'Combos', path: '/combos', href: `/combos?tipo=${currentTypeId.value}`, icon: 'i-lucide-boxes' }] : []),
 ])
 
 const productChildren = computed(() => [
-    { label: 'Categorías', path: '/categorias',     href: `/categorias?tipo=${currentTypeId.value}`,  icon: 'i-lucide-layers' },
-    { label: 'Marcas',     path: '/marcas',         href: `/marcas?tipo=${currentTypeId.value}`,      icon: 'i-lucide-tag' },
-    { label: 'Tipos',      path: '/tipos-producto', href: '/tipos-producto',                          icon: 'i-lucide-folder' },
+    ...(can('categorias.read') ? [{ label: 'Categorías', path: '/categorias',     href: `/categorias?tipo=${currentTypeId.value}`,  icon: 'i-lucide-layers' }] : []),
+    ...(can('marcas.read')     ? [{ label: 'Marcas',     path: '/marcas',         href: `/marcas?tipo=${currentTypeId.value}`,      icon: 'i-lucide-tag'    }] : []),
+    ...(can('tipos.read')      ? [{ label: 'Tipos',      path: '/tipos-producto', href: '/tipos-producto',                          icon: 'i-lucide-folder' }] : []),
 ])
 
 const staticGroups = computed(() => [
     {
         label: 'Operaciones',
         items: [
-            ...(currentType.value?.accepts_orders !== false
+            ...(can('pedidos.read') && currentType.value?.accepts_orders !== false
                 ? [{ label: 'Pedidos', path: '/pedidos', href: '/pedidos', icon: 'i-lucide-shopping-cart' }]
                 : []),
-            { label: 'Clientes', path: '/clientes', href: '/clientes', icon: 'i-lucide-users' },
+            ...(can('clientes.read') ? [{ label: 'Clientes', path: '/clientes', href: '/clientes', icon: 'i-lucide-users' }] : []),
         ],
     },
 ])
 
-const configItems = [
-    { label: 'Web',     path: '/web',     href: '/web',     icon: 'i-lucide-globe' },
-    { label: 'Horario', path: '/horario', href: '/horario', icon: 'i-lucide-clock' },
-]
+const visibleStaticGroups = computed(() => staticGroups.value.filter(g => g.items.length > 0))
+
+const configItems = computed(() => [
+    ...(can('web.read')     ? [{ label: 'Web',     path: '/web',     href: '/web',     icon: 'i-lucide-globe' }] : []),
+    ...(can('horario.read') ? [{ label: 'Horario', path: '/horario', href: '/horario', icon: 'i-lucide-clock' }] : []),
+])
 
 const userChildren = [
     { label: 'Roles', path: '/usuarios/roles', href: '/usuarios/roles', icon: 'i-lucide-shield-check' },
@@ -177,7 +179,7 @@ watch(() => page.url, () => { mobileMenuOpen.value = false })
                         <p class="px-2 pb-1.5 text-[10px] font-semibold uppercase tracking-wider rk-text-muted border-b rk-border-muted mb-1.5">Catálogo</p>
                         <div class="space-y-0.5">
                             <!-- Productos expandible -->
-                            <div>
+                            <div v-if="can('productos.read')">
                                 <div class="relative">
                                     <a
                                         :href="`/productos?tipo=${currentTypeId}`"
@@ -190,6 +192,7 @@ watch(() => page.url, () => { mobileMenuOpen.value = false })
                                         Productos
                                     </a>
                                     <button
+                                        v-if="productChildren.length > 0"
                                         type="button"
                                         class="absolute right-0 top-0 h-full px-3 flex items-center rounded-r transition-colors"
                                         :class="isActive('/productos')
@@ -232,7 +235,7 @@ watch(() => page.url, () => { mobileMenuOpen.value = false })
                     </div>
 
                     <!-- Operaciones -->
-                    <div v-for="group in staticGroups" :key="group.label">
+                    <div v-for="group in visibleStaticGroups" :key="group.label">
                         <p class="px-2 pb-1.5 text-[10px] font-semibold uppercase tracking-wider rk-text-muted border-b rk-border-muted mb-1.5">{{ group.label }}</p>
                         <div class="space-y-0.5">
                             <a
@@ -268,7 +271,7 @@ watch(() => page.url, () => { mobileMenuOpen.value = false })
                             </a>
 
                             <!-- Usuarios -->
-                            <template v-if="can('roles.read')">
+                            <template v-if="can('usuarios.read')">
                                 <div>
                                     <div class="relative">
                                         <a
@@ -282,6 +285,7 @@ watch(() => page.url, () => { mobileMenuOpen.value = false })
                                             Usuarios
                                         </a>
                                         <button
+                                            v-if="can('roles.read')"
                                             type="button"
                                             class="absolute right-0 top-0 h-full px-3 flex items-center rounded-r transition-colors"
                                             :class="isActive('/usuarios')
@@ -292,7 +296,7 @@ watch(() => page.url, () => { mobileMenuOpen.value = false })
                                             <UIcon :name="mobileUsersOpen ? 'i-lucide-chevron-up' : 'i-lucide-chevron-down'" class="w-4 h-4" />
                                         </button>
                                     </div>
-                                    <div v-if="mobileUsersOpen" class="mt-0.5 ml-4 pl-3 border-l rk-border-muted space-y-0.5">
+                                    <div v-if="mobileUsersOpen && can('roles.read')" class="mt-0.5 ml-4 pl-3 border-l rk-border-muted space-y-0.5">
                                         <a
                                             v-for="child in userChildren"
                                             :key="child.path"
@@ -307,18 +311,6 @@ watch(() => page.url, () => { mobileMenuOpen.value = false })
                                         </a>
                                     </div>
                                 </div>
-                            </template>
-                            <template v-else>
-                                <a
-                                    href="/usuarios"
-                                    class="flex items-center gap-3 px-3 py-2.5 rounded text-sm transition-colors"
-                                    :class="isActive('/usuarios')
-                                        ? 'bg-zinc-900 text-white dark:bg-white dark:text-zinc-900'
-                                        : 'rk-text-muted hover:rk-text-strong hover:bg-zinc-100 dark:hover:bg-zinc-800'"
-                                >
-                                    <UIcon name="i-lucide-user-cog" class="w-5 h-5 shrink-0" />
-                                    Usuarios
-                                </a>
                             </template>
                         </div>
                     </div>
@@ -412,7 +404,7 @@ watch(() => page.url, () => { mobileMenuOpen.value = false })
                     <div class="space-y-0.5">
 
                         <!-- Productos (expandible) -->
-                        <div>
+                        <div v-if="can('productos.read')">
                             <div class="relative">
                                 <a
                                     :href="`/productos?tipo=${currentTypeId}`"
@@ -425,6 +417,7 @@ watch(() => page.url, () => { mobileMenuOpen.value = false })
                                     Productos
                                 </a>
                                 <button
+                                    v-if="productChildren.length > 0"
                                     type="button"
                                     class="absolute right-0 top-0 h-full px-2.5 flex items-center rounded-r transition-colors"
                                     :class="isActive('/productos')
@@ -473,7 +466,7 @@ watch(() => page.url, () => { mobileMenuOpen.value = false })
                 </div>
 
                 <!-- Operaciones -->
-                <div v-for="group in staticGroups" :key="group.label">
+                <div v-for="group in visibleStaticGroups" :key="group.label">
                     <p class="px-3 pb-1 text-[10px] font-semibold uppercase tracking-wider rk-text-muted border-b rk-border-muted mb-1">
                         {{ group.label }}
                     </p>
@@ -513,7 +506,7 @@ watch(() => page.url, () => { mobileMenuOpen.value = false })
                         </a>
 
                         <!-- Usuarios -->
-                        <template v-if="can('roles.read')">
+                        <template v-if="can('usuarios.read')">
                             <div>
                                 <div class="relative">
                                     <a
@@ -527,6 +520,7 @@ watch(() => page.url, () => { mobileMenuOpen.value = false })
                                         Usuarios
                                     </a>
                                     <button
+                                        v-if="can('roles.read')"
                                         type="button"
                                         class="absolute right-0 top-0 h-full px-2.5 flex items-center rounded-r transition-colors"
                                         :class="isActive('/usuarios')
@@ -537,7 +531,7 @@ watch(() => page.url, () => { mobileMenuOpen.value = false })
                                         <UIcon :name="usersOpen ? 'i-lucide-chevron-up' : 'i-lucide-chevron-down'" class="w-3 h-3" />
                                     </button>
                                 </div>
-                                <div v-if="usersOpen" class="mt-0.5 ml-3 pl-2.5 border-l rk-border-muted space-y-0.5">
+                                <div v-if="usersOpen && can('roles.read')" class="mt-0.5 ml-3 pl-2.5 border-l rk-border-muted space-y-0.5">
                                     <a
                                         v-for="child in userChildren"
                                         :key="child.path"
@@ -552,18 +546,6 @@ watch(() => page.url, () => { mobileMenuOpen.value = false })
                                     </a>
                                 </div>
                             </div>
-                        </template>
-                        <template v-else>
-                            <a
-                                href="/usuarios"
-                                class="flex items-center gap-2.5 px-3 py-2 rounded text-sm transition-colors"
-                                :class="isActive('/usuarios')
-                                    ? 'bg-zinc-900 text-white dark:bg-white dark:text-zinc-900'
-                                    : 'rk-text-muted hover:rk-text-strong hover:bg-zinc-100 dark:hover:bg-zinc-800'"
-                            >
-                                <UIcon name="i-lucide-user-cog" class="w-4 h-4 shrink-0" />
-                                Usuarios
-                            </a>
                         </template>
                     </div>
                 </div>

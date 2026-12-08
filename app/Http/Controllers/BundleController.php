@@ -25,20 +25,24 @@ class BundleController extends Controller
             ->orderBy('name');
 
         $stats = [
-            'total'    => Bundle::count(),
-            'active'   => Bundle::where('is_active', true)->count(),
+            'total' => Bundle::count(),
+            'active' => Bundle::where('is_active', true)->count(),
             'inactive' => Bundle::where('is_active', false)->count(),
         ];
 
         return Inertia::render('bundles/Index', [
             'bundles' => BundleResource::collection($query->paginate(15)),
             'filters' => $filters,
-            'stats'   => $stats,
+            'stats' => $stats,
         ]);
     }
 
     public function store(BundleRequest $request): RedirectResponse
     {
+        if (! $request->user()->can('combos.create')) {
+            return back()->with('error', 'No tienes permiso para crear combos.');
+        }
+
         $bundle = Bundle::create($this->resolveData($request));
         $bundle->products()->sync($this->syncData($request->products));
 
@@ -47,14 +51,22 @@ class BundleController extends Controller
 
     public function update(BundleRequest $request, Bundle $bundle): RedirectResponse
     {
+        if (! $request->user()->can('combos.update')) {
+            return back()->with('error', 'No tienes permiso para editar combos.');
+        }
+
         $bundle->update($this->resolveData($request));
         $bundle->products()->sync($this->syncData($request->products));
 
         return redirect()->route('bundles.index');
     }
 
-    public function destroy(Bundle $bundle): RedirectResponse
+    public function destroy(Bundle $bundle, Request $request): RedirectResponse
     {
+        if (! $request->user()->can('combos.delete')) {
+            return back()->with('error', 'No tienes permiso para eliminar combos.');
+        }
+
         $bundle->delete();
 
         return redirect()->route('bundles.index');
@@ -65,10 +77,10 @@ class BundleController extends Controller
         $data = $request->safe()->except('products');
 
         if ($request->boolean('is_active')) {
-            $data['is_active']   = true;
+            $data['is_active'] = true;
             $data['disabled_at'] = null;
         } else {
-            $data['is_active']   = false;
+            $data['is_active'] = false;
             $data['disabled_at'] = $data['disabled_at'] ?? now();
         }
 

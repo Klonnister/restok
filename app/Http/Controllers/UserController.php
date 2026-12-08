@@ -19,39 +19,41 @@ class UserController extends Controller
         $filters = $request->only(['search', 'status', 'role']);
 
         $query = User::with('roles')
-            ->when($filters['search'] ?? '', fn ($q, $s) =>
-                $q->where(fn ($inner) =>
-                    $inner->where('name', 'like', "%{$s}%")
-                          ->orWhere('email', 'like', "%{$s}%")
-                )
+            ->when($filters['search'] ?? '', fn ($q, $s) => $q->where(fn ($inner) => $inner->where('name', 'like', "%{$s}%")
+                ->orWhere('email', 'like', "%{$s}%")
+            )
             )
             ->when($filters['status'] ?? '', fn ($q, $s) => $q->where('status', $s))
             ->when($filters['role'] ?? '', fn ($q, $s) => $q->role($s))
             ->orderBy('name');
 
         $stats = [
-            'total'   => User::count(),
+            'total' => User::count(),
             'pending' => User::where('status', 'pending')->count(),
-            'active'  => User::where('status', 'active')->count(),
+            'active' => User::where('status', 'active')->count(),
             'blocked' => User::where('status', 'blocked')->count(),
         ];
 
         return Inertia::render('users/Index', [
-            'users'   => UserResource::collection($query->paginate(15)),
+            'users' => UserResource::collection($query->paginate(15)),
             'filters' => $filters,
-            'stats'   => $stats,
-            'roles'   => Role::orderBy('name')->pluck('name'),
+            'stats' => $stats,
+            'roles' => Role::orderBy('name')->pluck('name'),
         ]);
     }
 
     public function store(UserRequest $request): RedirectResponse
     {
+        if (! $request->user()->can('usuarios.create')) {
+            return back()->with('error', 'No tienes permiso para crear usuarios.');
+        }
+
         $user = User::create([
-            'name'     => $request->name,
-            'email'    => $request->email,
+            'name' => $request->name,
+            'email' => $request->email,
             'password' => Hash::make($request->password),
-            'status'   => $request->status,
-            'notes'    => $request->notes,
+            'status' => $request->status,
+            'notes' => $request->notes,
         ]);
 
         $user->syncRoles($request->role);
@@ -61,11 +63,15 @@ class UserController extends Controller
 
     public function update(UserRequest $request, User $user): RedirectResponse
     {
+        if (! $request->user()->can('usuarios.update')) {
+            return back()->with('error', 'No tienes permiso para editar usuarios.');
+        }
+
         $data = [
-            'name'   => $request->name,
-            'email'  => $request->email,
+            'name' => $request->name,
+            'email' => $request->email,
             'status' => $request->status,
-            'notes'  => $request->notes,
+            'notes' => $request->notes,
         ];
 
         if ($request->filled('password')) {
@@ -78,8 +84,12 @@ class UserController extends Controller
         return redirect()->route('users.index');
     }
 
-    public function destroy(User $user): RedirectResponse
+    public function destroy(User $user, Request $request): RedirectResponse
     {
+        if (! $request->user()->can('usuarios.delete')) {
+            return back()->with('error', 'No tienes permiso para eliminar usuarios.');
+        }
+
         $user->delete();
 
         return redirect()->route('users.index');

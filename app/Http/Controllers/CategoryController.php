@@ -14,7 +14,7 @@ class CategoryController extends Controller
 {
     public function index(Request $request): Response
     {
-        $typeId  = (int) $request->query('tipo', 1);
+        $typeId = (int) $request->query('tipo', 1);
         $filters = $request->only(['search', 'is_active']);
 
         $query = Category::withCount('products')
@@ -27,20 +27,24 @@ class CategoryController extends Controller
             ->ordered();
 
         $stats = [
-            'total'    => Category::where('product_type_id', $typeId)->count(),
-            'active'   => Category::where('product_type_id', $typeId)->where('is_active', true)->count(),
+            'total' => Category::where('product_type_id', $typeId)->count(),
+            'active' => Category::where('product_type_id', $typeId)->where('is_active', true)->count(),
             'inactive' => Category::where('product_type_id', $typeId)->where('is_active', false)->count(),
         ];
 
         return Inertia::render('categories/Index', [
             'categories' => CategoryResource::collection($query->paginate(15)),
-            'filters'    => $filters,
-            'stats'      => $stats,
+            'filters' => $filters,
+            'stats' => $stats,
         ]);
     }
 
     public function store(CategoryRequest $request): RedirectResponse
     {
+        if (! $request->user()->can('categorias.create')) {
+            return back()->with('error', 'No tienes permiso para crear categorías.');
+        }
+
         $typeId = (int) $request->query('tipo', 1);
         Category::create(array_merge($request->validated(), ['product_type_id' => $typeId]));
 
@@ -49,6 +53,10 @@ class CategoryController extends Controller
 
     public function update(CategoryRequest $request, Category $category): RedirectResponse
     {
+        if (! $request->user()->can('categorias.update')) {
+            return back()->with('error', 'No tienes permiso para editar categorías.');
+        }
+
         $typeId = (int) $request->query('tipo', 1);
         $category->update(array_merge($request->validated(), ['product_type_id' => $typeId]));
 
@@ -57,6 +65,10 @@ class CategoryController extends Controller
 
     public function destroy(Category $category): RedirectResponse
     {
+        if (! auth()->user()->can('categorias.delete')) {
+            return back()->with('error', 'No tienes permiso para eliminar categorías.');
+        }
+
         $category->delete();
 
         return redirect()->route('categories.index');

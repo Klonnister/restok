@@ -36,20 +36,26 @@ Route::middleware('auth')->group(function () {
         Route::delete('/marcas/{brand}', [BrandController::class, 'destroy'])->name('brands.destroy');
     });
 
-    Route::get('/categorias', [CategoryController::class, 'index'])->name('categories.index');
-    Route::post('/categorias', [CategoryController::class, 'store'])->name('categories.store');
-    Route::put('/categorias/{category}', [CategoryController::class, 'update'])->name('categories.update');
-    Route::delete('/categorias/{category}', [CategoryController::class, 'destroy'])->name('categories.destroy');
+    Route::middleware('can:categorias.read')->group(function () {
+        Route::get('/categorias', [CategoryController::class, 'index'])->name('categories.index');
+        Route::post('/categorias', [CategoryController::class, 'store'])->name('categories.store');
+        Route::put('/categorias/{category}', [CategoryController::class, 'update'])->name('categories.update');
+        Route::delete('/categorias/{category}', [CategoryController::class, 'destroy'])->name('categories.destroy');
+    });
 
-    Route::get('/tipos-producto', [ProductTypeController::class, 'index'])->name('product-types.index');
-    Route::post('/tipos-producto', [ProductTypeController::class, 'store'])->name('product-types.store');
-    Route::put('/tipos-producto/{productType}', [ProductTypeController::class, 'update'])->name('product-types.update');
-    Route::delete('/tipos-producto/{productType}', [ProductTypeController::class, 'destroy'])->name('product-types.destroy');
+    Route::middleware('can:tipos.read')->group(function () {
+        Route::get('/tipos-producto', [ProductTypeController::class, 'index'])->name('product-types.index');
+        Route::post('/tipos-producto', [ProductTypeController::class, 'store'])->name('product-types.store');
+        Route::put('/tipos-producto/{productType}', [ProductTypeController::class, 'update'])->name('product-types.update');
+        Route::delete('/tipos-producto/{productType}', [ProductTypeController::class, 'destroy'])->name('product-types.destroy');
+    });
 
-    Route::get('/clientes', [CustomerController::class, 'index'])->name('customers.index');
-    Route::post('/clientes', [CustomerController::class, 'store'])->name('customers.store');
-    Route::put('/clientes/{customer}', [CustomerController::class, 'update'])->name('customers.update');
-    Route::delete('/clientes/{customer}', [CustomerController::class, 'destroy'])->name('customers.destroy');
+    Route::middleware('can:clientes.read')->group(function () {
+        Route::get('/clientes', [CustomerController::class, 'index'])->name('customers.index');
+        Route::post('/clientes', [CustomerController::class, 'store'])->name('customers.store');
+        Route::put('/clientes/{customer}', [CustomerController::class, 'update'])->name('customers.update');
+        Route::delete('/clientes/{customer}', [CustomerController::class, 'destroy'])->name('customers.destroy');
+    });
 
     Route::middleware('can:productos.read')->group(function () {
         Route::get('/productos', [ProductController::class, 'index'])->name('products.index');
@@ -58,31 +64,41 @@ Route::middleware('auth')->group(function () {
         Route::delete('/productos/{product}', [ProductController::class, 'destroy'])->name('products.destroy');
     });
 
-    Route::get('/horario', [ScheduleController::class, 'index'])->name('schedules.index');
-    Route::put('/horario', [ScheduleController::class, 'update'])->name('schedules.update');
-    Route::post('/horario/cierres', [ScheduleController::class, 'storeClosure'])->name('schedules.closures.store');
-    Route::put('/horario/cierres/{closedPeriod}', [ScheduleController::class, 'updateClosure'])->name('schedules.closures.update');
-    Route::delete('/horario/cierres/{closedPeriod}', [ScheduleController::class, 'destroyClosure'])->name('schedules.closures.destroy');
+    Route::middleware('can:horario.read')->group(function () {
+        Route::get('/horario', [ScheduleController::class, 'index'])->name('schedules.index');
+        Route::put('/horario', [ScheduleController::class, 'update'])->name('schedules.update');
+        Route::post('/horario/cierres', [ScheduleController::class, 'storeClosure'])->name('schedules.closures.store');
+        Route::put('/horario/cierres/{closedPeriod}', [ScheduleController::class, 'updateClosure'])->name('schedules.closures.update');
+        Route::delete('/horario/cierres/{closedPeriod}', [ScheduleController::class, 'destroyClosure'])->name('schedules.closures.destroy');
+    });
 
-    Route::get('/usuarios/roles', [RoleController::class, 'index'])->name('roles.index');
-    Route::post('/usuarios/roles', [RoleController::class, 'store'])->name('roles.store');
-    Route::put('/usuarios/roles/{role}', [RoleController::class, 'update'])->name('roles.update');
-    Route::delete('/usuarios/roles/{role}', [RoleController::class, 'destroy'])->name('roles.destroy');
+    Route::middleware('can:roles.read')->group(function () {
+        Route::get('/usuarios/roles', [RoleController::class, 'index'])->name('roles.index');
+        Route::post('/usuarios/roles', [RoleController::class, 'store'])->name('roles.store');
+        Route::put('/usuarios/roles/{role}', [RoleController::class, 'update'])->name('roles.update');
+        Route::delete('/usuarios/roles/{role}', [RoleController::class, 'destroy'])->name('roles.destroy');
+    });
 
-    Route::get('/usuarios', [UserController::class, 'index'])->name('users.index');
-    Route::post('/usuarios', [UserController::class, 'store'])->name('users.store');
-    Route::put('/usuarios/{user}', [UserController::class, 'update'])->name('users.update');
-    Route::delete('/usuarios/{user}', [UserController::class, 'destroy'])->name('users.destroy');
+    Route::middleware('can:usuarios.read')->group(function () {
+        Route::get('/usuarios', [UserController::class, 'index'])->name('users.index');
+        Route::post('/usuarios', [UserController::class, 'store'])->name('users.store');
+        Route::put('/usuarios/{user}', [UserController::class, 'update'])->name('users.update');
+        Route::delete('/usuarios/{user}', [UserController::class, 'destroy'])->name('users.destroy');
+    });
 
-    Route::get('/pedidos', [OrderController::class, 'index'])->name('orders.index');
-    Route::post('/pedidos', [OrderController::class, 'store'])->name('orders.store');
-    Route::patch('/pedidos/{order}/status', [OrderController::class, 'updateStatus'])->name('orders.updateStatus');
-    Route::delete('/pedidos/{order}', [OrderController::class, 'destroy'])->name('orders.destroy');
+    Route::middleware('can:pedidos.read')->group(function () {
+        Route::get('/pedidos', [OrderController::class, 'index'])->name('orders.index');
+        Route::post('/pedidos', [OrderController::class, 'store'])->name('orders.store');
+        Route::patch('/pedidos/{order}/status', [OrderController::class, 'updateStatus'])->name('orders.updateStatus');
+        Route::delete('/pedidos/{order}', [OrderController::class, 'destroy'])->name('orders.destroy');
+    });
 
-    Route::get('/combos', [BundleController::class, 'index'])->name('bundles.index');
-    Route::post('/combos', [BundleController::class, 'store'])->name('bundles.store');
-    Route::put('/combos/{bundle}', [BundleController::class, 'update'])->name('bundles.update');
-    Route::delete('/combos/{bundle}', [BundleController::class, 'destroy'])->name('bundles.destroy');
+    Route::middleware('can:combos.read')->group(function () {
+        Route::get('/combos', [BundleController::class, 'index'])->name('bundles.index');
+        Route::post('/combos', [BundleController::class, 'store'])->name('bundles.store');
+        Route::put('/combos/{bundle}', [BundleController::class, 'update'])->name('bundles.update');
+        Route::delete('/combos/{bundle}', [BundleController::class, 'destroy'])->name('bundles.destroy');
+    });
 
     Route::prefix('api')->name('api.')->group(function () {
         Route::get('/productos', [ProductController::class, 'list'])->name('products.list');

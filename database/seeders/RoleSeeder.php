@@ -2,10 +2,9 @@
 
 namespace Database\Seeders;
 
+use App\Models\Role;
 use App\Models\User;
 use Illuminate\Database\Seeder;
-use Illuminate\Support\Facades\Hash;
-use App\Models\Role;
 use Spatie\Permission\Models\Permission;
 
 class RoleSeeder extends Seeder
@@ -16,9 +15,9 @@ class RoleSeeder extends Seeder
         $ownerRole = Role::firstOrCreate(['name' => 'owner', 'guard_name' => 'web']);
         $staffRole = Role::firstOrCreate(['name' => 'staff', 'guard_name' => 'web']);
 
-        $devRole->alias = $devRole->alias ?? 'Dev';
+        $devRole->alias = $devRole->alias ?? 'Desarrollador';
         $ownerRole->alias = $ownerRole->alias ?? 'Propietario';
-        $staffRole->alias = $staffRole->alias ?? 'Personal';
+        $staffRole->alias = $staffRole->alias ?? 'Staff';
 
         $devRole->save();
         $ownerRole->save();
@@ -27,16 +26,27 @@ class RoleSeeder extends Seeder
         // dev always has every permission
         $devRole->syncPermissions(Permission::all());
 
-        $owner = User::firstOrCreate(
-            ['email' => 'owner@restok.test'],
-            [
-                'name' => 'Owner',
-                'password' => Hash::make('password'),
-                'status' => 'active',
-                'email_verified_at' => now(),
-            ]
+        // owner: everything except tipos and roles
+        $ownerRole->syncPermissions(
+            Permission::where('name', 'not like', 'tipos.%')
+                ->where('name', 'not like', 'roles.%')
+                ->get()
         );
-        $owner->assignRole($ownerRole);
+
+        // staff: full access to productos/marcas/categorias/combos,
+        //        read+update only for pedidos/clientes/horario,
+        //        no access to usuarios/roles/tipos
+        $staffRole->syncPermissions(
+            Permission::whereIn('name', [
+                'productos.read', 'productos.create', 'productos.update', 'productos.delete',
+                'marcas.read', 'marcas.create', 'marcas.update', 'marcas.delete',
+                'categorias.read', 'categorias.create', 'categorias.update', 'categorias.delete',
+                'combos.read', 'combos.create', 'combos.update', 'combos.delete',
+                'pedidos.read', 'pedidos.update',
+                'clientes.read', 'clientes.update',
+                'horario.read', 'horario.update',
+            ])->get()
+        );
 
         $dev = User::where('email', 'deherfi25@gmail.com')->first();
         if ($dev) {

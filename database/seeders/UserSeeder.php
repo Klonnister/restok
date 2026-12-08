@@ -13,20 +13,33 @@ class UserSeeder extends Seeder
         $dev = User::firstOrCreate(
             ['email' => 'deherfi25@gmail.com'],
             [
-                'name'     => 'Dev',
+                'name' => 'Dev',
                 'password' => Hash::make('neeko1234'),
-                'status'   => 'active',
+                'status' => 'active',
             ]
         );
 
         $dev->syncRoles('dev');
 
+        $owner = User::firstOrCreate(
+            ['email' => 'owner@restok.test'],
+            [
+                'name' => 'Owner',
+                'password' => Hash::make('password'),
+                'status' => 'active',
+                'email_verified_at' => now(),
+            ]
+        );
+
+        $owner->syncRoles('owner');
+
         $staff = User::firstOrCreate(
             ['email' => 'staff@restok.test'],
             [
-                'name'     => 'Staff',
+                'name' => 'Staff',
                 'password' => Hash::make('password'),
-                'status'   => 'active',
+                'status' => 'active',
+                'email_verified_at' => now(),
             ]
         );
 

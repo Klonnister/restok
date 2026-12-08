@@ -2,6 +2,7 @@
 import { ref, computed, watch } from 'vue'
 import { useForm, router } from '@inertiajs/vue3'
 import { useToast } from '@nuxt/ui/composables/useToast'
+import { useBreakpoints, breakpointsTailwind } from '@vueuse/core'
 import AppLayout from '@/layouts/app/AppLayout.vue'
 import StatCard from '@/components/StatCard.vue'
 import type { User } from '@/types'
@@ -37,23 +38,33 @@ const stats = computed(() => [
     { label: 'Bloqueados', value: props.stats.blocked },
 ])
 
+// ─── Responsive ───────────────────────────────────────────────────────────────
+
+const breakpoints   = useBreakpoints(breakpointsTailwind)
+const isMobile      = breakpoints.smaller('lg')
+const slideoverSide = computed(() => isMobile.value ? 'bottom' as const : 'right' as const)
+const slideoverUi   = computed(() => isMobile.value ? { content: 'rounded-t-2xl' } : {})
+
 // ─── Filtros server-side ─────────────────────────────────────────────────────
 
-const search     = ref(props.filters.search ?? '')
-const filterStatus = ref(props.filters.status ?? 'all')
-const filterRole   = ref(props.filters.role ?? 'all')
+const search       = ref(props.filters.search ?? '')
+const filterStatus = ref<string | null>(props.filters.status ?? null)
+const filterRole   = ref<string | null>(props.filters.role   ?? null)
 
-const statusFilterItems = [
-    { label: 'Todos',       value: 'all' },
-    { label: 'Pendientes',  value: 'pending' },
-    { label: 'Activos',     value: 'active' },
-    { label: 'Bloqueados',  value: 'blocked' },
-]
+const hasActiveFilters = computed(() =>
+    !!search.value || filterStatus.value !== null || filterRole.value !== null
+)
 
-const roleFilterItems = computed(() => [
-    { label: 'Todos los roles', value: 'all' },
-    ...props.roles.map(r => ({ label: r, value: r })),
-])
+function clearFilters() {
+    search.value       = ''
+    filterStatus.value = null
+    filterRole.value   = null
+    applyFilters()
+}
+
+const roleFilterItems = computed(() =>
+    props.roles.map(r => ({ label: r.charAt(0).toUpperCase() + r.slice(1), value: r }))
+)
 
 let searchTimer: ReturnType<typeof setTimeout>
 
@@ -68,8 +79,8 @@ watch(filterRole,   () => applyFilters())
 function applyFilters() {
     router.get('/usuarios', {
         search: search.value || undefined,
-        status: filterStatus.value !== 'all' ? filterStatus.value : undefined,
-        role:   filterRole.value !== 'all' ? filterRole.value : undefined,
+        status: filterStatus.value ?? undefined,
+        role:   filterRole.value   ?? undefined,
         page:   1,
     }, { preserveState: true, preserveScroll: true, replace: true })
 }
@@ -77,8 +88,8 @@ function applyFilters() {
 function goToPage(n: number) {
     router.get('/usuarios', {
         search: search.value || undefined,
-        status: filterStatus.value !== 'all' ? filterStatus.value : undefined,
-        role:   filterRole.value !== 'all' ? filterRole.value : undefined,
+        status: filterStatus.value ?? undefined,
+        role:   filterRole.value   ?? undefined,
         page:   n,
     }, { preserveState: true, preserveScroll: false })
 }
@@ -133,8 +144,8 @@ function create() {
 
 // ─── Editar ───────────────────────────────────────────────────────────────────
 
-const editOpen   = ref(false)
-const editingId  = ref<number | null>(null)
+const editOpen  = ref(false)
+const editingId = ref<number | null>(null)
 
 const editForm = useForm({
     name:     '',
@@ -169,22 +180,35 @@ function update() {
 
 // ─── Eliminar ─────────────────────────────────────────────────────────────────
 
-function destroy(user: User) {
-    router.delete(`/usuarios/${user.id}`, {
+const deleteOpen   = ref(false)
+const deletingUser = ref<User | null>(null)
+
+function confirmDelete(user: User) {
+    deletingUser.value = user
+    deleteOpen.value = true
+}
+
+function destroy() {
+    if (!deletingUser.value) return
+    router.delete(`/usuarios/${deletingUser.value.id}`, {
         preserveScroll: true,
-        onSuccess: () => { toast.add({ title: 'Usuario eliminado', color: 'neutral' }) },
+        onSuccess: () => {
+            deleteOpen.value = false
+            deletingUser.value = null
+            toast.add({ title: 'Usuario eliminado', color: 'neutral' })
+        },
     })
 }
 </script>
 
 <template>
-    <div class="p-8">
+    <div class="p-4 lg:p-8">
 
         <!-- Encabezado -->
-        <div class="flex items-start justify-between mb-6">
-            <div>
+        <div class="mb-6 flex flex-col items-center gap-3 sm:flex-row sm:items-start sm:justify-between">
+            <div class="text-center sm:text-left">
                 <h1 class="text-2xl font-bold rk-text-strong">Usuarios</h1>
-                <p class="text-sm rk-text-muted mt-1">Gestión de acceso a la plataforma</p>
+                <p class="mt-1 text-sm rk-text-muted">Gestión de acceso a la plataforma</p>
             </div>
             <UButton color="neutral" variant="solid" icon="i-lucide-plus" @click="openCreate">
                 Nuevo usuario
@@ -192,7 +216,7 @@ function destroy(user: User) {
         </div>
 
         <!-- Stats -->
-        <div class="grid grid-cols-4 gap-4 mb-6">
+        <div class="mb-6 hidden grid-cols-4 gap-4 sm:grid">
             <StatCard
                 v-for="stat in stats"
                 :key="stat.label"
@@ -202,47 +226,60 @@ function destroy(user: User) {
         </div>
 
         <!-- Filtros -->
-        <div class="flex gap-3 mb-4">
+        <div class="mb-4 flex flex-col items-start gap-3 sm:flex-row sm:items-center">
             <UInput
                 v-model="search"
                 placeholder="Buscar por nombre o email"
                 icon="i-lucide-search"
-                class="max-w-sm"
+                class="w-full sm:max-w-sm"
             />
             <USelect
                 v-model="filterStatus"
-                :items="statusFilterItems"
-                class="w-44"
+                :items="[
+                    { label: 'Pendientes', value: 'pending' },
+                    { label: 'Activos',    value: 'active' },
+                    { label: 'Bloqueados', value: 'blocked' },
+                ]"
+                placeholder="Por estado"
+                class="w-full sm:w-44"
             />
             <USelect
                 v-model="filterRole"
                 :items="roleFilterItems"
-                class="w-48"
+                placeholder="Por rol"
+                class="w-full sm:w-48"
+            />
+            <UButton
+                v-if="hasActiveFilters"
+                icon="i-lucide-filter-x"
+                color="error"
+                variant="soft"
+                @click="clearFilters"
             />
         </div>
 
         <!-- Tabla -->
-        <div class="rk-border-card rounded overflow-hidden">
-            <table class="w-full text-sm">
+        <div class="overflow-x-auto rounded rk-border-card">
+            <table class="w-full min-w-140 text-sm">
                 <thead>
                     <tr class="border-b rk-border-muted">
-                        <th class="text-left px-4 py-3 rk-text-muted font-normal">Nombre</th>
-                        <th class="text-left px-4 py-3 rk-text-muted font-normal">Email</th>
-                        <th class="text-center px-4 py-3 rk-text-muted font-normal">Rol</th>
-                        <th class="text-center px-4 py-3 rk-text-muted font-normal">Estado</th>
-                        <th class="text-right px-4 py-3 rk-text-muted font-normal">Acciones</th>
+                        <th class="px-4 py-3 text-left font-normal rk-text-muted">Nombre</th>
+                        <th class="px-4 py-3 text-left font-normal rk-text-muted">Email</th>
+                        <th class="px-4 py-3 text-center font-normal rk-text-muted">Rol</th>
+                        <th class="px-4 py-3 text-center font-normal rk-text-muted">Estado</th>
+                        <th class="px-4 py-3 text-right font-normal rk-text-muted">Acciones</th>
                     </tr>
                 </thead>
                 <tbody>
                     <tr
                         v-for="user in props.users.data"
                         :key="user.id"
-                        class="border-b rk-border-muted last:border-0"
+                        class="border-b last:border-0 rk-border-muted"
                     >
                         <td class="px-4 py-3 rk-text-strong">{{ user.name }}</td>
                         <td class="px-4 py-3 rk-text-muted">{{ user.email }}</td>
                         <td class="px-4 py-3 text-center">
-                            <span v-if="user.role" class="rk-text-muted capitalize">{{ user.role }}</span>
+                            <span v-if="user.role" class="rk-text-muted">{{ user.role_alias }}</span>
                             <span v-else class="rk-text-muted">—</span>
                         </td>
                         <td class="px-4 py-3 text-center">
@@ -256,20 +293,8 @@ function destroy(user: User) {
                         </td>
                         <td class="px-4 py-3 text-right">
                             <div class="flex items-center justify-end gap-1">
-                                <UButton
-                                    icon="i-lucide-pencil"
-                                    size="xs"
-                                    color="neutral"
-                                    variant="ghost"
-                                    @click="openEdit(user)"
-                                />
-                                <UButton
-                                    icon="i-lucide-trash-2"
-                                    size="xs"
-                                    color="error"
-                                    variant="ghost"
-                                    @click="destroy(user)"
-                                />
+                                <UButton icon="i-lucide-pencil" size="xs" color="neutral" variant="ghost" @click="openEdit(user)" />
+                                <UButton icon="i-lucide-trash-2" size="xs" color="error" variant="ghost" @click="confirmDelete(user)" />
                             </div>
                         </td>
                     </tr>
@@ -294,15 +319,15 @@ function destroy(user: User) {
         </div>
 
         <!-- ── Slideover: Crear ──────────────────────────────────────────── -->
-        <USlideover v-model:open="createOpen">
+        <USlideover v-model:open="createOpen" :side="slideoverSide" :ui="slideoverUi">
             <template #content>
-                <div class="flex flex-col h-full">
-                    <div class="flex items-center justify-between px-6 py-4 border-b rk-border-muted">
+                <div class="flex h-full flex-col">
+                    <div class="flex items-center justify-between border-b px-6 py-4 rk-border-muted">
                         <h2 class="text-base font-semibold rk-text-strong">Nuevo usuario</h2>
                         <UButton icon="i-lucide-x" variant="ghost" size="sm" @click="createOpen = false" />
                     </div>
 
-                    <div class="flex-1 overflow-y-auto px-6 py-5 space-y-4">
+                    <div class="flex-1 space-y-4 overflow-y-auto px-6 py-5">
                         <UFormField label="Nombre" :error="createForm.errors.name">
                             <UInput v-model="createForm.name" placeholder="Nombre completo" class="w-full" />
                         </UFormField>
@@ -332,7 +357,7 @@ function destroy(user: User) {
                         </UFormField>
                     </div>
 
-                    <div class="flex justify-end gap-2 px-6 py-4 border-t rk-border-muted">
+                    <div class="flex justify-end gap-2 border-t px-6 py-4 rk-border-muted">
                         <UButton variant="ghost" color="neutral" @click="createOpen = false">Cancelar</UButton>
                         <UButton color="neutral" variant="solid" :loading="createForm.processing" @click="create">Guardar</UButton>
                     </div>
@@ -341,15 +366,15 @@ function destroy(user: User) {
         </USlideover>
 
         <!-- ── Slideover: Editar ──────────────────────────────────────────── -->
-        <USlideover v-model:open="editOpen">
+        <USlideover v-model:open="editOpen" :side="slideoverSide" :ui="slideoverUi">
             <template #content>
-                <div class="flex flex-col h-full">
-                    <div class="flex items-center justify-between px-6 py-4 border-b rk-border-muted">
+                <div class="flex h-full flex-col">
+                    <div class="flex items-center justify-between border-b px-6 py-4 rk-border-muted">
                         <h2 class="text-base font-semibold rk-text-strong">Editar usuario</h2>
                         <UButton icon="i-lucide-x" variant="ghost" size="sm" @click="editOpen = false" />
                     </div>
 
-                    <div class="flex-1 overflow-y-auto px-6 py-5 space-y-4">
+                    <div class="flex-1 space-y-4 overflow-y-auto px-6 py-5">
                         <UFormField label="Nombre" :error="editForm.errors.name">
                             <UInput v-model="editForm.name" placeholder="Nombre completo" class="w-full" />
                         </UFormField>
@@ -379,13 +404,30 @@ function destroy(user: User) {
                         </UFormField>
                     </div>
 
-                    <div class="flex justify-end gap-2 px-6 py-4 border-t rk-border-muted">
+                    <div class="flex justify-end gap-2 border-t px-6 py-4 rk-border-muted">
                         <UButton variant="ghost" color="neutral" @click="editOpen = false">Cancelar</UButton>
                         <UButton color="neutral" variant="solid" :loading="editForm.processing" @click="update">Guardar</UButton>
                     </div>
                 </div>
             </template>
         </USlideover>
+
+        <!-- ── Modal: Eliminar ───────────────────────────────────────────── -->
+        <UModal v-model:open="deleteOpen" title="Eliminar usuario">
+            <template #body>
+                <p class="text-sm rk-text-muted">
+                    ¿Estás seguro de que deseas eliminar a
+                    <span class="font-medium rk-text-strong">{{ deletingUser?.name }}</span>?
+                    Esta acción no se puede deshacer.
+                </p>
+            </template>
+            <template #footer>
+                <div class="flex justify-end gap-2">
+                    <UButton color="neutral" variant="ghost" @click="deleteOpen = false">Cancelar</UButton>
+                    <UButton color="error" variant="solid" @click="destroy">Eliminar</UButton>
+                </div>
+            </template>
+        </UModal>
 
     </div>
 </template>
