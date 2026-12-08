@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue'
+import { useBreakpoints, breakpointsTailwind } from '@vueuse/core'
 import { useForm, usePage, router } from '@inertiajs/vue3'
 import { useToast } from '@nuxt/ui/composables/useToast'
 import AppLayout from '@/layouts/app/AppLayout.vue'
@@ -30,6 +31,13 @@ const props = defineProps<{
     filters:    { search?: string; category_id?: string; is_available?: string }
     stats:      { total: number; available: number; unavailable: number }
 }>()
+
+// ─── Responsive ───────────────────────────────────────────────────────────────
+
+const breakpoints  = useBreakpoints(breakpointsTailwind)
+const isMobile     = breakpoints.smaller('lg')
+const slideoverSide = computed(() => isMobile.value ? 'bottom' as const : 'right' as const)
+const slideoverUi   = computed(() => isMobile.value ? { content: 'rounded-t-2xl' } : {})
 
 // ─── Vista ────────────────────────────────────────────────────────────────────
 
@@ -65,19 +73,28 @@ const stats = computed(() => [
 // ─── Filtros server-side ─────────────────────────────────────────────────────
 
 const search      = ref(props.filters.search ?? '')
-const categoryId  = ref(props.filters.category_id ?? 'all')
-const isAvailable = ref(props.filters.is_available ?? 'all')
+const categoryId  = ref<string | null>(props.filters.category_id ?? null)
+const isAvailable = ref<string | null>(props.filters.is_available ?? null)
 
-const categoryFilterItems = computed(() => [
-    { label: 'Todas las categorías', value: 'all' },
-    ...props.categories.map(c => ({ label: c.name, value: String(c.id) })),
-])
+const categoryFilterItems = computed(() =>
+    props.categories.map(c => ({ label: c.name, value: String(c.id) }))
+)
 
 const availabilityFilterItems = [
-    { label: 'Todos',           value: 'all' },
-    { label: 'Disponibles',     value: '1' },
-    { label: 'No disponibles',  value: '0' },
+    { label: 'Disponibles',      value: '1' },
+    { label: 'No disponibles',   value: '0' },
 ]
+
+const hasActiveFilters = computed(() =>
+    !!search.value || categoryId.value !== null || isAvailable.value !== null
+)
+
+function clearFilters() {
+    search.value      = ''
+    categoryId.value  = null
+    isAvailable.value = null
+    applyFilters()
+}
 
 let searchTimer: ReturnType<typeof setTimeout>
 
@@ -93,8 +110,8 @@ function applyFilters() {
     router.get('/productos', {
         tipo:         page.props.currentTypeId,
         search:       search.value || undefined,
-        category_id:  categoryId.value !== 'all' ? categoryId.value : undefined,
-        is_available: isAvailable.value !== 'all' ? isAvailable.value : undefined,
+        category_id:  categoryId.value ?? undefined,
+        is_available: isAvailable.value ?? undefined,
         page:         1,
     }, { preserveState: true, preserveScroll: true, replace: true })
 }
@@ -103,8 +120,8 @@ function goToPage(n: number) {
     router.get('/productos', {
         tipo:         page.props.currentTypeId,
         search:       search.value || undefined,
-        category_id:  categoryId.value !== 'all' ? categoryId.value : undefined,
-        is_available: isAvailable.value !== 'all' ? isAvailable.value : undefined,
+        category_id:  categoryId.value ?? undefined,
+        is_available: isAvailable.value ?? undefined,
         page:         n,
     }, { preserveState: true, preserveScroll: false })
 }
@@ -180,10 +197,23 @@ function update() {
 
 // ─── Eliminar ─────────────────────────────────────────────────────────────────
 
-function destroy(product: Product) {
-    router.delete(`/productos/${product.id}`, {
+const deleteOpen    = ref(false)
+const deletingProduct = ref<Product | null>(null)
+
+function confirmDelete(product: Product) {
+    deletingProduct.value = product
+    deleteOpen.value = true
+}
+
+function destroy() {
+    if (!deletingProduct.value) return
+    router.delete(`/productos/${deletingProduct.value.id}`, {
         preserveScroll: true,
-        onSuccess: () => { toast.add({ title: 'Producto eliminado', color: 'neutral' }) },
+        onSuccess: () => {
+            deleteOpen.value = false
+            deletingProduct.value = null
+            toast.add({ title: 'Producto eliminado', color: 'neutral' })
+        },
     })
 }
 
@@ -195,11 +225,11 @@ function availabilityColor(available: boolean) {
 </script>
 
 <template>
-    <div class="p-8">
+    <div class="p-4 sm:p-8">
 
         <!-- Encabezado -->
-        <div class="flex items-start justify-between mb-6">
-            <div>
+        <div class="flex flex-col items-center gap-3 mb-6 sm:flex-row sm:items-start sm:justify-between">
+            <div class="text-center sm:text-left">
                 <h1 class="text-2xl font-bold rk-text-strong">Productos</h1>
                 <p class="text-sm rk-text-muted mt-1">Catálogo, precios y existencias</p>
             </div>
@@ -226,8 +256,8 @@ function availabilityColor(available: boolean) {
             </div>
         </div>
 
-        <!-- Stats -->
-        <div class="grid grid-cols-3 gap-4 mb-6">
+        <!-- Stats (ocultas en móvil) -->
+        <div class="hidden sm:grid grid-cols-3 gap-4 mb-6">
             <StatCard
                 v-for="stat in stats"
                 :key="stat.label"
@@ -237,28 +267,37 @@ function availabilityColor(available: boolean) {
         </div>
 
         <!-- Filtros -->
-        <div class="flex gap-3 mb-4">
+        <div class="flex flex-col sm:flex-row gap-3 mb-4">
             <UInput
                 v-model="search"
                 placeholder="Buscar producto"
                 icon="i-lucide-search"
-                class="max-w-sm"
+                class="w-full sm:max-w-sm"
             />
             <USelect
                 v-model="categoryId"
                 :items="categoryFilterItems"
-                class="w-52"
+                class="w-full sm:w-52"
+                placeholder="Por categoría"
             />
             <USelect
                 v-model="isAvailable"
                 :items="availabilityFilterItems"
-                class="w-44"
+                class="w-full sm:w-44"
+                placeholder="Por disponibilidad"
+            />
+            <UButton
+                v-if="hasActiveFilters"
+                icon="i-lucide-filter-x"
+                color="error"
+                variant="soft"
+                @click="clearFilters"
             />
         </div>
 
         <!-- ── Vista: Lista ───────────────────────────────────────────────── -->
-        <div v-if="view === 'list'" class="rk-border-card rounded overflow-hidden">
-            <table class="w-full text-sm">
+        <div v-if="view === 'list'" class="rk-border-card rounded overflow-x-auto">
+            <table class="w-full min-w-140 text-sm">
                 <thead>
                     <tr class="border-b rk-border-muted">
                         <th class="text-left px-4 py-3 rk-text-muted font-normal">Producto</th>
@@ -300,7 +339,7 @@ function availabilityColor(available: boolean) {
                         <td class="px-4 py-3 text-right">
                             <div class="flex items-center justify-end gap-1">
                                 <UButton icon="i-lucide-pencil" size="xs" color="neutral" variant="ghost" @click="openEdit(product)" />
-                                <UButton icon="i-lucide-trash-2" size="xs" color="error" variant="ghost" @click="destroy(product)" />
+                                <UButton icon="i-lucide-trash-2" size="xs" color="error" variant="ghost" @click="confirmDelete(product)" />
                             </div>
                         </td>
                     </tr>
@@ -347,7 +386,7 @@ function availabilityColor(available: boolean) {
 
                         <div class="absolute top-2 right-2 flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
                             <UButton icon="i-lucide-pencil" size="xs" color="neutral" variant="solid" @click="openEdit(product)" />
-                            <UButton icon="i-lucide-trash-2" size="xs" color="error" variant="solid" @click="destroy(product)" />
+                            <UButton icon="i-lucide-trash-2" size="xs" color="error" variant="solid" @click="confirmDelete(product)" />
                         </div>
                     </div>
 
@@ -383,7 +422,7 @@ function availabilityColor(available: boolean) {
         </div>
 
         <!-- ── Slideover: Crear ──────────────────────────────────────────── -->
-        <USlideover v-model:open="createOpen">
+        <USlideover v-model:open="createOpen" :side="slideoverSide" :ui="slideoverUi">
             <template #content>
                 <div class="flex flex-col h-full">
                     <div class="flex items-center justify-between px-6 py-4 border-b rk-border-muted">
@@ -430,7 +469,7 @@ function availabilityColor(available: boolean) {
         </USlideover>
 
         <!-- ── Slideover: Editar ──────────────────────────────────────────── -->
-        <USlideover v-model:open="editOpen">
+        <USlideover v-model:open="editOpen" :side="slideoverSide" :ui="slideoverUi">
             <template #content>
                 <div class="flex flex-col h-full">
                     <div class="flex items-center justify-between px-6 py-4 border-b rk-border-muted">
@@ -478,6 +517,23 @@ function availabilityColor(available: boolean) {
                 </div>
             </template>
         </USlideover>
+
+        <!-- ── Modal: Confirmar eliminación ─────────────────────────────── -->
+        <UModal v-model:open="deleteOpen" title="Eliminar producto">
+            <template #body>
+                <p class="rk-text-muted text-sm">
+                    ¿Estás seguro de que deseas eliminar
+                    <span class="rk-text-strong font-medium">{{ deletingProduct?.name }}</span>?
+                    Esta acción no se puede deshacer.
+                </p>
+            </template>
+            <template #footer>
+                <div class="flex justify-end gap-2">
+                    <UButton color="neutral" variant="ghost" @click="deleteOpen = false">Cancelar</UButton>
+                    <UButton color="error" variant="solid" @click="destroy">Eliminar</UButton>
+                </div>
+            </template>
+        </UModal>
 
     </div>
 </template>

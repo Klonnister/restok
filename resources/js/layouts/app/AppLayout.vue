@@ -7,11 +7,15 @@ import { computed, ref, watch } from 'vue'
 type ProductType = { id: number; code: string; icon: string | null; accepts_orders: boolean; name: string }
 
 const page = usePage<{
-    auth:          { user: { name: string; email: string } }
+    auth:          { user: { name: string; email: string }; permissions: string[] }
     productTypes:  ProductType[]
     currentTypeId: number
     flash:         { error?: string; success?: string }
 }>()
+
+function can(permission: string): boolean {
+    return (page.props.auth?.permissions ?? []).includes(permission)
+}
 
 const toast = useToast()
 
@@ -59,9 +63,9 @@ const catalogItems = computed(() => [
 ])
 
 const productChildren = computed(() => [
-    { label: 'Tipos',      path: '/tipos-producto', href: '/tipos-producto',                          icon: 'i-lucide-folder' },
     { label: 'Categorías', path: '/categorias',     href: `/categorias?tipo=${currentTypeId.value}`,  icon: 'i-lucide-layers' },
     { label: 'Marcas',     path: '/marcas',         href: `/marcas?tipo=${currentTypeId.value}`,      icon: 'i-lucide-tag' },
+    { label: 'Tipos',      path: '/tipos-producto', href: '/tipos-producto',                          icon: 'i-lucide-folder' },
 ])
 
 const staticGroups = computed(() => [
@@ -117,7 +121,7 @@ watch(() => page.url, () => { mobileMenuOpen.value = false })
     <UApp :toaster="{ position: 'top-center' }">
     <div class="min-h-screen flex">
         <!-- ── Top bar mobile ─────────────────────────────────────────── -->
-        <div class="lg:hidden fixed top-0 inset-x-0 z-60 h-14 rk-bg-elevated border-b rk-border-muted flex items-center justify-between px-4">
+        <div class="lg:hidden fixed top-0 inset-x-0 z-40 h-14 rk-bg-elevated border-b rk-border-muted flex items-center justify-between px-4">
             <img src="/images/logos/logo-color.png" alt="Logo" class="h-8 w-auto object-contain" />
             <button
                 type="button"
@@ -132,7 +136,7 @@ watch(() => page.url, () => { mobileMenuOpen.value = false })
         <USlideover
             v-model:open="mobileMenuOpen"
             side="top"
-            :ui="{ content: 'top-14 max-h-[calc(100dvh-56px)]', overlay: 'top-14' }"
+            :ui="{ content: 'top-14 max-h-[calc(100dvh-56px)] rounded-b-2xl', overlay: 'top-14' }"
         >
             <template #content>
                 <nav class="px-3 py-4 space-y-5 overflow-y-auto h-full">
@@ -263,45 +267,59 @@ watch(() => page.url, () => { mobileMenuOpen.value = false })
                                 {{ item.label }}
                             </a>
 
-                            <!-- Usuarios (expandible) -->
-                            <div>
-                                <div class="relative">
-                                    <a
-                                        href="/usuarios"
-                                        class="flex items-center gap-3 px-3 py-2.5 pr-10 rounded text-sm transition-colors"
-                                        :class="isActive('/usuarios')
-                                            ? 'bg-zinc-900 text-white dark:bg-white dark:text-zinc-900'
-                                            : 'rk-text-muted hover:rk-text-strong hover:bg-zinc-100 dark:hover:bg-zinc-800'"
-                                    >
-                                        <UIcon name="i-lucide-user-cog" class="w-5 h-5 shrink-0" />
-                                        Usuarios
-                                    </a>
-                                    <button
-                                        type="button"
-                                        class="absolute right-0 top-0 h-full px-3 flex items-center rounded-r transition-colors"
-                                        :class="isActive('/usuarios')
-                                            ? 'text-white dark:text-zinc-900 hover:bg-white/10 dark:hover:bg-black/10'
-                                            : 'rk-text-muted hover:rk-text-strong hover:bg-zinc-100 dark:hover:bg-zinc-800'"
-                                        @click="mobileUsersOpen = !mobileUsersOpen"
-                                    >
-                                        <UIcon :name="mobileUsersOpen ? 'i-lucide-chevron-up' : 'i-lucide-chevron-down'" class="w-4 h-4" />
-                                    </button>
+                            <!-- Usuarios -->
+                            <template v-if="can('roles.read')">
+                                <div>
+                                    <div class="relative">
+                                        <a
+                                            href="/usuarios"
+                                            class="flex items-center gap-3 px-3 py-2.5 pr-10 rounded text-sm transition-colors"
+                                            :class="isActive('/usuarios')
+                                                ? 'bg-zinc-900 text-white dark:bg-white dark:text-zinc-900'
+                                                : 'rk-text-muted hover:rk-text-strong hover:bg-zinc-100 dark:hover:bg-zinc-800'"
+                                        >
+                                            <UIcon name="i-lucide-user-cog" class="w-5 h-5 shrink-0" />
+                                            Usuarios
+                                        </a>
+                                        <button
+                                            type="button"
+                                            class="absolute right-0 top-0 h-full px-3 flex items-center rounded-r transition-colors"
+                                            :class="isActive('/usuarios')
+                                                ? 'text-white dark:text-zinc-900 hover:bg-white/10 dark:hover:bg-black/10'
+                                                : 'rk-text-muted hover:rk-text-strong hover:bg-zinc-100 dark:hover:bg-zinc-800'"
+                                            @click="mobileUsersOpen = !mobileUsersOpen"
+                                        >
+                                            <UIcon :name="mobileUsersOpen ? 'i-lucide-chevron-up' : 'i-lucide-chevron-down'" class="w-4 h-4" />
+                                        </button>
+                                    </div>
+                                    <div v-if="mobileUsersOpen" class="mt-0.5 ml-4 pl-3 border-l rk-border-muted space-y-0.5">
+                                        <a
+                                            v-for="child in userChildren"
+                                            :key="child.path"
+                                            :href="child.href"
+                                            class="flex items-center gap-3 px-2 py-2 rounded text-sm transition-colors"
+                                            :class="isActive(child.path)
+                                                ? 'bg-zinc-900 text-white dark:bg-white dark:text-zinc-900'
+                                                : 'rk-text-muted hover:rk-text-strong hover:bg-zinc-100 dark:hover:bg-zinc-800'"
+                                        >
+                                            <UIcon :name="child.icon" class="w-4 h-4 shrink-0" />
+                                            {{ child.label }}
+                                        </a>
+                                    </div>
                                 </div>
-                                <div v-if="mobileUsersOpen" class="mt-0.5 ml-4 pl-3 border-l rk-border-muted space-y-0.5">
-                                    <a
-                                        v-for="child in userChildren"
-                                        :key="child.path"
-                                        :href="child.href"
-                                        class="flex items-center gap-3 px-2 py-2 rounded text-sm transition-colors"
-                                        :class="isActive(child.path)
-                                            ? 'bg-zinc-900 text-white dark:bg-white dark:text-zinc-900'
-                                            : 'rk-text-muted hover:rk-text-strong hover:bg-zinc-100 dark:hover:bg-zinc-800'"
-                                    >
-                                        <UIcon :name="child.icon" class="w-4 h-4 shrink-0" />
-                                        {{ child.label }}
-                                    </a>
-                                </div>
-                            </div>
+                            </template>
+                            <template v-else>
+                                <a
+                                    href="/usuarios"
+                                    class="flex items-center gap-3 px-3 py-2.5 rounded text-sm transition-colors"
+                                    :class="isActive('/usuarios')
+                                        ? 'bg-zinc-900 text-white dark:bg-white dark:text-zinc-900'
+                                        : 'rk-text-muted hover:rk-text-strong hover:bg-zinc-100 dark:hover:bg-zinc-800'"
+                                >
+                                    <UIcon name="i-lucide-user-cog" class="w-5 h-5 shrink-0" />
+                                    Usuarios
+                                </a>
+                            </template>
                         </div>
                     </div>
 
@@ -494,45 +512,59 @@ watch(() => page.url, () => { mobileMenuOpen.value = false })
                             {{ item.label }}
                         </a>
 
-                        <!-- Usuarios (expandible) -->
-                        <div>
-                            <div class="relative">
-                                <a
-                                    href="/usuarios"
-                                    class="flex items-center gap-2.5 px-3 py-2 pr-8 rounded text-sm transition-colors"
-                                    :class="isActive('/usuarios')
-                                        ? 'bg-zinc-900 text-white dark:bg-white dark:text-zinc-900'
-                                        : 'rk-text-muted hover:rk-text-strong hover:bg-zinc-100 dark:hover:bg-zinc-800'"
-                                >
-                                    <UIcon name="i-lucide-user-cog" class="w-4 h-4 shrink-0" />
-                                    Usuarios
-                                </a>
-                                <button
-                                    type="button"
-                                    class="absolute right-0 top-0 h-full px-2.5 flex items-center rounded-r transition-colors"
-                                    :class="isActive('/usuarios')
-                                        ? 'text-white dark:text-zinc-900 hover:bg-white/10 dark:hover:bg-black/10'
-                                        : 'rk-text-muted hover:rk-text-strong hover:bg-zinc-100 dark:hover:bg-zinc-800'"
-                                    @click="toggleUsers"
-                                >
-                                    <UIcon :name="usersOpen ? 'i-lucide-chevron-up' : 'i-lucide-chevron-down'" class="w-3 h-3" />
-                                </button>
+                        <!-- Usuarios -->
+                        <template v-if="can('roles.read')">
+                            <div>
+                                <div class="relative">
+                                    <a
+                                        href="/usuarios"
+                                        class="flex items-center gap-2.5 px-3 py-2 pr-8 rounded text-sm transition-colors"
+                                        :class="isActive('/usuarios')
+                                            ? 'bg-zinc-900 text-white dark:bg-white dark:text-zinc-900'
+                                            : 'rk-text-muted hover:rk-text-strong hover:bg-zinc-100 dark:hover:bg-zinc-800'"
+                                    >
+                                        <UIcon name="i-lucide-user-cog" class="w-4 h-4 shrink-0" />
+                                        Usuarios
+                                    </a>
+                                    <button
+                                        type="button"
+                                        class="absolute right-0 top-0 h-full px-2.5 flex items-center rounded-r transition-colors"
+                                        :class="isActive('/usuarios')
+                                            ? 'text-white dark:text-zinc-900 hover:bg-white/10 dark:hover:bg-black/10'
+                                            : 'rk-text-muted hover:rk-text-strong hover:bg-zinc-100 dark:hover:bg-zinc-800'"
+                                        @click="toggleUsers"
+                                    >
+                                        <UIcon :name="usersOpen ? 'i-lucide-chevron-up' : 'i-lucide-chevron-down'" class="w-3 h-3" />
+                                    </button>
+                                </div>
+                                <div v-if="usersOpen" class="mt-0.5 ml-3 pl-2.5 border-l rk-border-muted space-y-0.5">
+                                    <a
+                                        v-for="child in userChildren"
+                                        :key="child.path"
+                                        :href="child.href"
+                                        class="flex items-center gap-2 px-2 py-1.5 rounded text-sm transition-colors"
+                                        :class="isActive(child.path)
+                                            ? 'bg-zinc-900 text-white dark:bg-white dark:text-zinc-900'
+                                            : 'rk-text-muted hover:rk-text-strong hover:bg-zinc-100 dark:hover:bg-zinc-800'"
+                                    >
+                                        <UIcon :name="child.icon" class="w-3.5 h-3.5 shrink-0" />
+                                        {{ child.label }}
+                                    </a>
+                                </div>
                             </div>
-                            <div v-if="usersOpen" class="mt-0.5 ml-3 pl-2.5 border-l rk-border-muted space-y-0.5">
-                                <a
-                                    v-for="child in userChildren"
-                                    :key="child.path"
-                                    :href="child.href"
-                                    class="flex items-center gap-2 px-2 py-1.5 rounded text-sm transition-colors"
-                                    :class="isActive(child.path)
-                                        ? 'bg-zinc-900 text-white dark:bg-white dark:text-zinc-900'
-                                        : 'rk-text-muted hover:rk-text-strong hover:bg-zinc-100 dark:hover:bg-zinc-800'"
-                                >
-                                    <UIcon :name="child.icon" class="w-3.5 h-3.5 shrink-0" />
-                                    {{ child.label }}
-                                </a>
-                            </div>
-                        </div>
+                        </template>
+                        <template v-else>
+                            <a
+                                href="/usuarios"
+                                class="flex items-center gap-2.5 px-3 py-2 rounded text-sm transition-colors"
+                                :class="isActive('/usuarios')
+                                    ? 'bg-zinc-900 text-white dark:bg-white dark:text-zinc-900'
+                                    : 'rk-text-muted hover:rk-text-strong hover:bg-zinc-100 dark:hover:bg-zinc-800'"
+                            >
+                                <UIcon name="i-lucide-user-cog" class="w-4 h-4 shrink-0" />
+                                Usuarios
+                            </a>
+                        </template>
                     </div>
                 </div>
             </nav>
@@ -561,7 +593,7 @@ watch(() => page.url, () => { mobileMenuOpen.value = false })
         </aside>
 
         <!-- Contenido -->
-        <main class="flex-1 lg:ml-56 rk-bg-surface min-h-screen pt-14 lg:pt-0">
+        <main class="flex-1 min-w-0 lg:ml-56 rk-bg-surface min-h-screen pt-14 lg:pt-0">
             <slot />
         </main>
     </div>

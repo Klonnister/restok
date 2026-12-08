@@ -31,6 +31,12 @@ export default defineConfig({
                 colors: {
                     neutral: 'zinc',
                 },
+                slideover: {
+                    slots: {
+                        overlay: 'fixed inset-0 bg-elevated/75 z-50',
+                        content: 'fixed bg-default divide-y divide-default sm:ring ring-default sm:shadow-lg flex flex-col focus:outline-none z-50',
+                    },
+                },
             },
         }),
         wayfinder({

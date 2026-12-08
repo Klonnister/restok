@@ -14,7 +14,15 @@ class RoleSeeder extends Seeder
     {
         $devRole   = Role::firstOrCreate(['name' => 'dev',   'guard_name' => 'web']);
         $ownerRole = Role::firstOrCreate(['name' => 'owner', 'guard_name' => 'web']);
-        Role::firstOrCreate(['name' => 'staff', 'guard_name' => 'web']);
+        $staffRole = Role::firstOrCreate(['name' => 'staff', 'guard_name' => 'web']);
+
+        $devRole->alias   = $devRole->alias   ?? 'Dev';
+        $ownerRole->alias = $ownerRole->alias ?? 'Propietario';
+        $staffRole->alias = $staffRole->alias ?? 'Personal';
+
+        $devRole->save();
+        $ownerRole->save();
+        $staffRole->save();
 
         // dev always has every permission
         $devRole->syncPermissions(Permission::all());

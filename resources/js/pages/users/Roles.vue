@@ -8,6 +8,7 @@ defineOptions({ layout: AppLayout })
 interface RoleData {
     id:          number
     name:        string
+    alias:       string | null
     permissions: string[]
 }
 
@@ -17,38 +18,45 @@ const props = defineProps<{
     actions: string[]
 }>()
 
-const activeRole = ref(
-    props.roles.find(r => r.name !== 'dev')?.name ?? props.roles[0]?.name
-)
+// ─── Drawer ───────────────────────────────────────────────────────────────────
 
-const forms = Object.fromEntries(
-    props.roles
-        .filter(r => r.name !== 'dev')
-        .map(r => [r.name, useForm({ permissions: [...r.permissions] })])
-)
+const drawerOpen  = ref(false)
+const editingRole = ref<RoleData | null>(null)
 
-function isChecked(roleName: string, module: string, action: string) {
-    return forms[roleName]?.permissions.includes(`${module}.${action}`) ?? false
+const form = useForm({
+    name:        '',
+    alias:       '',
+    permissions: [] as string[],
+})
+
+function openEdit(role: RoleData) {
+    editingRole.value = role
+    form.name         = role.name
+    form.alias        = role.alias ?? ''
+    form.permissions  = [...role.permissions]
+    drawerOpen.value  = true
 }
 
-function togglePermission(roleName: string, module: string, action: string) {
-    const form = forms[roleName]
-    if (!form) return
+function isChecked(module: string, action: string) {
+    return form.permissions.includes(`${module}.${action}`)
+}
+
+function togglePermission(module: string, action: string) {
     const key = `${module}.${action}`
     form.permissions = form.permissions.includes(key)
-        ? form.permissions.filter((p: string) => p !== key)
+        ? form.permissions.filter(p => p !== key)
         : [...form.permissions, key]
 }
 
-function save(role: RoleData) {
-    forms[role.name].put(`/usuarios/roles/${role.id}`, { preserveScroll: true })
+function save() {
+    if (!editingRole.value) return
+    form.put(`/usuarios/roles/${editingRole.value.id}`, {
+        preserveScroll: true,
+        onSuccess: () => { drawerOpen.value = false },
+    })
 }
 
-const roleLabels: Record<string, string> = {
-    dev:   'Dev',
-    owner: 'Owner',
-    staff: 'Staff',
-}
+// ─── Labels ───────────────────────────────────────────────────────────────────
 
 const moduleLabels: Record<string, string> = {
     categorias: 'Categorías',
@@ -76,87 +84,115 @@ const actionLabels: Record<string, string> = {
 
         <!-- Encabezado -->
         <div class="mb-6">
-            <h1 class="text-2xl font-bold rk-text-strong">Roles y permisos</h1>
-            <p class="text-sm rk-text-muted mt-1">Configura qué puede hacer cada rol en el sistema</p>
+            <h1 class="text-2xl font-bold rk-text-strong">Roles</h1>
+            <p class="text-sm rk-text-muted mt-1">Gestiona los roles y sus permisos de acceso</p>
         </div>
 
-        <!-- Selector de rol -->
-        <div class="flex gap-1 mb-6 p-1 rk-bg-elevated rounded-lg w-fit border rk-border-card">
-            <button
-                v-for="role in props.roles"
-                :key="role.name"
-                class="px-4 py-1.5 rounded text-sm font-medium transition-colors"
-                :class="activeRole === role.name
-                    ? 'rk-bg-surface rk-text-strong shadow-sm'
-                    : 'rk-text-muted hover:rk-text-strong'"
-                @click="activeRole = role.name"
-            >
-                {{ roleLabels[role.name] ?? role.name }}
-            </button>
-        </div>
-
-        <!-- Matriz de permisos -->
-        <template v-for="role in props.roles" :key="role.name">
-            <div v-show="activeRole === role.name">
-                <div class="rk-border-card rounded overflow-hidden">
-                    <table class="w-full text-sm">
-                        <thead>
-                            <tr class="border-b rk-border-muted rk-bg-elevated">
-                                <th class="text-left px-4 py-3 rk-text-muted font-normal w-44">Módulo</th>
-                                <th
-                                    v-for="action in props.actions"
-                                    :key="action"
-                                    class="text-center px-6 py-3 rk-text-muted font-normal"
-                                >
-                                    {{ actionLabels[action] ?? action }}
-                                </th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <tr
-                                v-for="module in props.modules"
-                                :key="module"
-                                class="border-b rk-border-muted last:border-0 hover:rk-bg-elevated transition-colors"
-                            >
-                                <td class="px-4 py-3 rk-text-strong font-medium">
-                                    {{ moduleLabels[module] ?? module }}
-                                </td>
-                                <td
-                                    v-for="action in props.actions"
-                                    :key="action"
-                                    class="px-6 py-3 text-center"
-                                >
-                                    <input
-                                        type="checkbox"
-                                        :checked="role.name === 'dev' || isChecked(role.name, module, action)"
-                                        :disabled="role.name === 'dev'"
-                                        class="w-4 h-4 rounded accent-zinc-900 dark:accent-white disabled:opacity-40 cursor-pointer disabled:cursor-default"
-                                        @change="togglePermission(role.name, module, action)"
-                                    />
-                                </td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </div>
-
-                <!-- Footer -->
-                <div class="mt-4 flex items-center justify-between">
-                    <p v-if="role.name === 'dev'" class="text-xs rk-text-muted">
-                        El rol dev tiene acceso total y no puede modificarse.
-                    </p>
-                    <span v-else />
-                    <UButton
-                        v-if="role.name !== 'dev'"
-                        color="neutral"
-                        variant="solid"
-                        :loading="forms[role.name]?.processing"
-                        @click="save(role)"
+        <!-- Tabla -->
+        <div class="rk-border-card rounded overflow-hidden">
+            <table class="w-full text-sm">
+                <thead>
+                    <tr class="border-b rk-border-muted">
+                        <th class="text-left px-4 py-3 rk-text-muted font-normal">Nombre</th>
+                        <th class="text-left px-4 py-3 rk-text-muted font-normal">Alias</th>
+                        <th class="text-right px-4 py-3 rk-text-muted font-normal">Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr
+                        v-for="role in props.roles"
+                        :key="role.id"
+                        class="border-b rk-border-muted last:border-0"
                     >
-                        Guardar cambios
-                    </UButton>
+                        <td class="px-4 py-3 rk-text-strong font-medium">{{ role.name }}</td>
+                        <td class="px-4 py-3 rk-text-muted">{{ role.alias ?? '—' }}</td>
+                        <td class="px-4 py-3 text-right">
+                            <UButton
+                                icon="i-lucide-pencil"
+                                size="xs"
+                                color="neutral"
+                                variant="ghost"
+                                @click="openEdit(role)"
+                            />
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Drawer edición -->
+        <USlideover v-model:open="drawerOpen" side="right">
+            <template #content>
+                <div class="flex flex-col h-full">
+                    <div class="flex items-center justify-between px-6 py-4 border-b rk-border-muted">
+                        <h2 class="text-base font-semibold rk-text-strong">Editar rol</h2>
+                        <UButton icon="i-lucide-x" variant="ghost" size="sm" @click="drawerOpen = false" />
+                    </div>
+
+                    <div class="flex-1 overflow-y-auto px-6 py-5 space-y-5">
+
+                        <!-- Nombre y alias -->
+                        <UFormField label="Nombre del sistema" :error="form.errors.name">
+                            <UInput v-model="form.name" class="w-full" />
+                        </UFormField>
+                        <UFormField label="Alias (nombre para mostrar)" :error="form.errors.alias">
+                            <UInput v-model="form.alias" placeholder="Ej: Propietario" class="w-full" />
+                        </UFormField>
+
+                        <!-- Permisos -->
+                        <div>
+                            <p class="text-sm font-semibold rk-text-strong mb-3">Permisos</p>
+                            <div class="rk-border-card rounded overflow-hidden">
+                                <table class="w-full text-sm">
+                                    <thead>
+                                        <tr class="border-b rk-border-muted rk-bg-elevated">
+                                            <th class="text-left px-3 py-2.5 rk-text-muted font-normal">Módulo</th>
+                                            <th
+                                                v-for="action in props.actions"
+                                                :key="action"
+                                                class="text-center px-3 py-2.5 rk-text-muted font-normal text-xs"
+                                            >
+                                                {{ actionLabels[action] ?? action }}
+                                            </th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr
+                                            v-for="module in props.modules"
+                                            :key="module"
+                                            class="border-b rk-border-muted last:border-0 hover:rk-bg-elevated transition-colors"
+                                        >
+                                            <td class="px-3 py-2.5 rk-text-strong">
+                                                {{ moduleLabels[module] ?? module }}
+                                            </td>
+                                            <td
+                                                v-for="action in props.actions"
+                                                :key="action"
+                                                class="text-center px-3 py-2.5"
+                                            >
+                                                <input
+                                                    type="checkbox"
+                                                    :checked="isChecked(module, action)"
+                                                    class="w-4 h-4 rounded accent-zinc-900 dark:accent-white cursor-pointer"
+                                                    @change="togglePermission(module, action)"
+                                                />
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="flex justify-end gap-2 px-6 py-4 border-t rk-border-muted">
+                        <UButton variant="ghost" color="neutral" @click="drawerOpen = false">Cancelar</UButton>
+                        <UButton color="neutral" variant="solid" :loading="form.processing" @click="save">
+                            Guardar cambios
+                        </UButton>
+                    </div>
                 </div>
-            </div>
-        </template>
+            </template>
+        </USlideover>
 
     </div>
 </template>
