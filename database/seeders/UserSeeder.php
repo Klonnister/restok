@@ -14,7 +14,7 @@ class UserSeeder extends Seeder
             ['email' => 'deherfi25@gmail.com'],
             [
                 'name' => 'Dev',
-                'password' => Hash::make('neeko1234'),
+                'password' => Hash::make('venus1234'),
                 'status' => 'active',
             ]
         );
@@ -25,7 +25,7 @@ class UserSeeder extends Seeder
             ['email' => 'owner@restok.test'],
             [
                 'name' => 'Owner',
-                'password' => Hash::make('password'),
+                'password' => Hash::make('venus1234'),
                 'status' => 'active',
                 'email_verified_at' => now(),
             ]
@@ -37,7 +37,7 @@ class UserSeeder extends Seeder
             ['email' => 'staff@restok.test'],
             [
                 'name' => 'Staff',
-                'password' => Hash::make('password'),
+                'password' => Hash::make('venus1234'),
                 'status' => 'active',
                 'email_verified_at' => now(),
             ]
