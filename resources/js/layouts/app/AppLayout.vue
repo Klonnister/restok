@@ -4,7 +4,7 @@ import { useColorMode } from '@vueuse/core'
 import { useToast } from '@nuxt/ui/composables/useToast'
 import { computed, ref, watch } from 'vue'
 
-type ProductType = { id: number; code: string; icon: string | null; accepts_orders: boolean; name: string }
+type ProductType = { id: number; code: string; icon: string | null; accepts_orders: boolean; accepts_brand: boolean; accepts_category: boolean; name: string }
 
 const page = usePage<{
     auth:          { user: { name: string; email: string }; permissions: string[] }
@@ -63,9 +63,15 @@ const catalogItems = computed(() => [
 ])
 
 const productChildren = computed(() => [
-    ...(can('categorias.read') ? [{ label: 'Categorías', path: '/categorias',     href: `/categorias?tipo=${currentTypeId.value}`,  icon: 'i-lucide-layers' }] : []),
-    ...(can('marcas.read')     ? [{ label: 'Marcas',     path: '/marcas',         href: `/marcas?tipo=${currentTypeId.value}`,      icon: 'i-lucide-tag'    }] : []),
-    ...(can('tipos.read')      ? [{ label: 'Tipos',      path: '/tipos-producto', href: '/tipos-producto',                          icon: 'i-lucide-folder' }] : []),
+    ...(can('categorias.read') && currentType.value?.accepts_category !== false
+        ? [{ label: 'Categorías', path: '/categorias',     href: `/categorias?tipo=${currentTypeId.value}`,  icon: 'i-lucide-layers' }]
+        : []),
+    ...(can('marcas.read') && currentType.value?.accepts_brand !== false
+        ? [{ label: 'Marcas',     path: '/marcas',         href: `/marcas?tipo=${currentTypeId.value}`,      icon: 'i-lucide-tag'    }]
+        : []),
+    ...(can('tipos.read')
+        ? [{ label: 'Tipos',      path: '/tipos-producto', href: '/tipos-producto',                          icon: 'i-lucide-folder' }]
+        : []),
 ])
 
 const staticGroups = computed(() => [
@@ -82,8 +88,7 @@ const staticGroups = computed(() => [
 
 const visibleStaticGroups = computed(() => staticGroups.value.filter(g => g.items.length > 0))
 
-const configItems = computed(() => [
-    ...(can('web.read')     ? [{ label: 'Web',     path: '/web',     href: '/web',     icon: 'i-lucide-globe' }] : []),
+const webChildren = computed(() => [
     ...(can('horario.read') ? [{ label: 'Horario', path: '/horario', href: '/horario', icon: 'i-lucide-clock' }] : []),
 ])
 
@@ -100,11 +105,14 @@ const isProductChildActive = computed(() =>
 )
 
 const isUserChildActive = computed(() => isActive('/usuarios/roles'))
+const isWebChildActive  = computed(() => isActive('/horario'))
 
 const productsOpen    = ref(isProductChildActive.value)
 const mobileProdOpen  = ref(isProductChildActive.value)
 const usersOpen       = ref(isUserChildActive.value)
 const mobileUsersOpen = ref(isUserChildActive.value)
+const webOpen         = ref(isWebChildActive.value)
+const mobileWebOpen   = ref(isWebChildActive.value)
 
 function toggleProducts() {
     productsOpen.value = !productsOpen.value
@@ -112,6 +120,10 @@ function toggleProducts() {
 
 function toggleUsers() {
     usersOpen.value = !usersOpen.value
+}
+
+function toggleWeb() {
+    webOpen.value = !webOpen.value
 }
 
 const mobileMenuOpen = ref(false)
@@ -257,18 +269,47 @@ watch(() => page.url, () => { mobileMenuOpen.value = false })
                     <div>
                         <p class="px-2 pb-1.5 text-[10px] font-semibold uppercase tracking-wider rk-text-muted border-b rk-border-muted mb-1.5">Configuración</p>
                         <div class="space-y-0.5">
-                            <a
-                                v-for="item in configItems"
-                                :key="item.path"
-                                :href="item.href"
-                                class="flex items-center gap-3 px-3 py-2.5 rounded text-sm transition-colors"
-                                :class="isActive(item.path)
-                                    ? 'bg-zinc-900 text-white dark:bg-white dark:text-zinc-900'
-                                    : 'rk-text-muted hover:rk-text-strong hover:bg-zinc-100 dark:hover:bg-zinc-800'"
-                            >
-                                <UIcon :name="item.icon" class="w-5 h-5 shrink-0" />
-                                {{ item.label }}
-                            </a>
+
+                            <!-- Web (expandible con Horario) -->
+                            <div v-if="can('web.read')">
+                                <div class="relative">
+                                    <a
+                                        href="/web"
+                                        class="flex items-center gap-3 px-3 py-2.5 pr-10 rounded text-sm transition-colors"
+                                        :class="isActive('/web')
+                                            ? 'bg-zinc-900 text-white dark:bg-white dark:text-zinc-900'
+                                            : 'rk-text-muted hover:rk-text-strong hover:bg-zinc-100 dark:hover:bg-zinc-800'"
+                                    >
+                                        <UIcon name="i-lucide-globe" class="w-5 h-5 shrink-0" />
+                                        Web
+                                    </a>
+                                    <button
+                                        v-if="webChildren.length > 0"
+                                        type="button"
+                                        class="absolute right-0 top-0 h-full px-3 flex items-center rounded-r transition-colors"
+                                        :class="isActive('/web')
+                                            ? 'text-white dark:text-zinc-900 hover:bg-white/10 dark:hover:bg-black/10'
+                                            : 'rk-text-muted hover:rk-text-strong hover:bg-zinc-100 dark:hover:bg-zinc-800'"
+                                        @click="mobileWebOpen = !mobileWebOpen"
+                                    >
+                                        <UIcon :name="mobileWebOpen ? 'i-lucide-chevron-up' : 'i-lucide-chevron-down'" class="w-4 h-4" />
+                                    </button>
+                                </div>
+                                <div v-if="mobileWebOpen" class="mt-0.5 ml-4 pl-3 border-l rk-border-muted space-y-0.5">
+                                    <a
+                                        v-for="child in webChildren"
+                                        :key="child.path"
+                                        :href="child.href"
+                                        class="flex items-center gap-3 px-2 py-2 rounded text-sm transition-colors"
+                                        :class="isActive(child.path)
+                                            ? 'bg-zinc-900 text-white dark:bg-white dark:text-zinc-900'
+                                            : 'rk-text-muted hover:rk-text-strong hover:bg-zinc-100 dark:hover:bg-zinc-800'"
+                                    >
+                                        <UIcon :name="child.icon" class="w-4 h-4 shrink-0" />
+                                        {{ child.label }}
+                                    </a>
+                                </div>
+                            </div>
 
                             <!-- Usuarios -->
                             <template v-if="can('usuarios.read')">
@@ -492,18 +533,47 @@ watch(() => page.url, () => { mobileMenuOpen.value = false })
                         Configuración
                     </p>
                     <div class="space-y-0.5">
-                        <a
-                            v-for="item in configItems"
-                            :key="item.path"
-                            :href="item.href"
-                            class="flex items-center gap-2.5 px-3 py-2 rounded text-sm transition-colors"
-                            :class="isActive(item.path)
-                                ? 'bg-zinc-900 text-white dark:bg-white dark:text-zinc-900'
-                                : 'rk-text-muted hover:rk-text-strong hover:bg-zinc-100 dark:hover:bg-zinc-800'"
-                        >
-                            <UIcon :name="item.icon" class="w-4 h-4 shrink-0" />
-                            {{ item.label }}
-                        </a>
+
+                        <!-- Web (expandible con Horario) -->
+                        <div v-if="can('web.read')">
+                            <div class="relative">
+                                <a
+                                    href="/web"
+                                    class="flex items-center gap-2.5 px-3 py-2 pr-8 rounded text-sm transition-colors"
+                                    :class="isActive('/web')
+                                        ? 'bg-zinc-900 text-white dark:bg-white dark:text-zinc-900'
+                                        : 'rk-text-muted hover:rk-text-strong hover:bg-zinc-100 dark:hover:bg-zinc-800'"
+                                >
+                                    <UIcon name="i-lucide-globe" class="w-4 h-4 shrink-0" />
+                                    Web
+                                </a>
+                                <button
+                                    v-if="webChildren.length > 0"
+                                    type="button"
+                                    class="absolute right-0 top-0 h-full px-2.5 flex items-center rounded-r transition-colors"
+                                    :class="isActive('/web')
+                                        ? 'text-white dark:text-zinc-900 hover:bg-white/10 dark:hover:bg-black/10'
+                                        : 'rk-text-muted hover:rk-text-strong hover:bg-zinc-100 dark:hover:bg-zinc-800'"
+                                    @click="toggleWeb"
+                                >
+                                    <UIcon :name="webOpen ? 'i-lucide-chevron-up' : 'i-lucide-chevron-down'" class="w-3 h-3" />
+                                </button>
+                            </div>
+                            <div v-if="webOpen" class="mt-0.5 ml-3 pl-2.5 border-l rk-border-muted space-y-0.5">
+                                <a
+                                    v-for="child in webChildren"
+                                    :key="child.path"
+                                    :href="child.href"
+                                    class="flex items-center gap-2 px-2 py-1.5 rounded text-sm transition-colors"
+                                    :class="isActive(child.path)
+                                        ? 'bg-zinc-900 text-white dark:bg-white dark:text-zinc-900'
+                                        : 'rk-text-muted hover:rk-text-strong hover:bg-zinc-100 dark:hover:bg-zinc-800'"
+                                >
+                                    <UIcon :name="child.icon" class="w-3.5 h-3.5 shrink-0" />
+                                    {{ child.label }}
+                                </a>
+                            </div>
+                        </div>
 
                         <!-- Usuarios -->
                         <template v-if="can('usuarios.read')">

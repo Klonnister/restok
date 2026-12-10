@@ -6,10 +6,12 @@ import { useBreakpoints, breakpointsTailwind } from '@vueuse/core'
 import AppLayout from '@/layouts/app/AppLayout.vue'
 import StatCard from '@/components/StatCard.vue'
 import type { Bundle } from '@/types'
+import { usePermissions } from '@/composables/usePermissions'
 
 defineOptions({ layout: AppLayout })
 
 const toast = useToast()
+const { can } = usePermissions()
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -41,7 +43,7 @@ const statCards = computed(() => [
 const STORAGE_KEY = 'restok:bundles:view'
 
 const view = ref<'list' | 'cards'>(
-    (localStorage.getItem(STORAGE_KEY) as 'list' | 'cards') ?? 'list'
+    (localStorage.getItem(STORAGE_KEY) as 'list' | 'cards') ?? 'cards'
 )
 
 function setView(v: 'list' | 'cards') {
@@ -281,7 +283,7 @@ function destroy() {
                         <UIcon name="i-lucide-layout-grid" class="h-4 w-4" />
                     </button>
                 </div>
-                <UButton color="neutral" variant="solid" icon="i-lucide-plus" @click="openCreate">
+                <UButton v-if="can('combos.create')" color="neutral" variant="solid" icon="i-lucide-plus" @click="openCreate">
                     Nuevo combo
                 </UButton>
             </div>
@@ -352,8 +354,8 @@ function destroy() {
                         </td>
                         <td class="px-4 py-3 text-right">
                             <div class="flex items-center justify-end gap-1">
-                                <UButton icon="i-lucide-pencil" size="xs" color="neutral" variant="ghost" @click="openEdit(bundle)" />
-                                <UButton icon="i-lucide-trash-2" size="xs" color="error" variant="ghost" @click="confirmDelete(bundle)" />
+                                <UButton v-if="can('combos.update')" icon="i-lucide-pencil" size="xs" color="neutral" variant="ghost" @click="openEdit(bundle)" />
+                                <UButton v-if="can('combos.delete')" icon="i-lucide-trash-2" size="xs" color="error" variant="ghost" @click="confirmDelete(bundle)" />
                             </div>
                         </td>
                     </tr>
@@ -385,8 +387,8 @@ function destroy() {
                         </div>
                         <p class="text-lg font-bold rk-text-strong">{{ formatPrice(bundle.price) }}</p>
                         <div class="absolute right-2 top-2 flex gap-1 opacity-0 transition-opacity group-hover:opacity-100">
-                            <UButton icon="i-lucide-pencil" size="xs" color="neutral" variant="solid" @click="openEdit(bundle)" />
-                            <UButton icon="i-lucide-trash-2" size="xs" color="error" variant="solid" @click="confirmDelete(bundle)" />
+                            <UButton v-if="can('combos.update')" icon="i-lucide-pencil" size="xs" color="neutral" variant="solid" @click="openEdit(bundle)" />
+                            <UButton v-if="can('combos.delete')" icon="i-lucide-trash-2" size="xs" color="error" variant="solid" @click="confirmDelete(bundle)" />
                         </div>
                     </div>
                     <!-- Productos -->
@@ -641,7 +643,7 @@ function destroy() {
             <template #footer>
                 <div class="flex justify-end gap-2">
                     <UButton color="neutral" variant="ghost" @click="deleteOpen = false">Cancelar</UButton>
-                    <UButton color="error" variant="solid" @click="destroy">Eliminar</UButton>
+                    <UButton v-if="can('combos.delete')" color="error" variant="solid" @click="destroy">Eliminar</UButton>
                 </div>
             </template>
         </UModal>

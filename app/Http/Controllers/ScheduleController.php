@@ -19,7 +19,12 @@ class ScheduleController extends Controller
     {
         return Inertia::render('schedules/Index', [
             'schedules' => ScheduleResource::collection(Schedule::orderBy('day_of_week')->get())->resolve(),
-            'closedPeriods' => ClosedPeriodResource::collection(ClosedPeriod::where('date', '>=', today())->orderBy('date')->get())->resolve(),
+            'closedPeriods' => ClosedPeriodResource::collection(
+                ClosedPeriod::where(function ($q) {
+                    $q->where('date', '>=', today())
+                        ->orWhere('repeats_yearly', true);
+                })->orderBy('date')->get()
+            )->resolve(),
         ]);
     }
 
@@ -53,6 +58,7 @@ class ScheduleController extends Controller
             'starts_at' => $data['all_day'] ? null : $data['starts_at'],
             'ends_at' => $data['all_day'] ? null : $data['ends_at'],
             'reason' => $data['reason'] ?? null,
+            'repeats_yearly' => $data['repeats_yearly'] ?? false,
         ]);
 
         return redirect()->route('schedules.index');
@@ -71,6 +77,7 @@ class ScheduleController extends Controller
             'starts_at' => $data['all_day'] ? null : $data['starts_at'],
             'ends_at' => $data['all_day'] ? null : $data['ends_at'],
             'reason' => $data['reason'] ?? null,
+            'repeats_yearly' => $data['repeats_yearly'] ?? false,
         ]);
 
         return redirect()->route('schedules.index');

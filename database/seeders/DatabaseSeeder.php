@@ -12,6 +12,7 @@ class DatabaseSeeder extends Seeder
             PermissionSeeder::class,
             RoleSeeder::class,
             ScheduleSeeder::class,
+            ClosedPeriodSeeder::class,
             ProductTypeSeeder::class,
             CategorySeeder::class,
             ProductSeeder::class,

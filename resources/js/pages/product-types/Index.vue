@@ -6,10 +6,12 @@ import { useBreakpoints, breakpointsTailwind } from '@vueuse/core'
 import AppLayout from '@/layouts/app/AppLayout.vue'
 import StatCard from '@/components/StatCard.vue'
 import type { ProductType } from '@/types'
+import { usePermissions } from '@/composables/usePermissions'
 
 defineOptions({ layout: AppLayout })
 
 const toast = useToast()
+const { can } = usePermissions()
 
 // ─── Props ────────────────────────────────────────────────────────────────────
 
@@ -28,7 +30,7 @@ const stats = computed(() => [
 const STORAGE_KEY = 'restok:product-types:view'
 
 const view = ref<'list' | 'cards'>(
-    (localStorage.getItem(STORAGE_KEY) as 'list' | 'cards') ?? 'list'
+    (localStorage.getItem(STORAGE_KEY) as 'list' | 'cards') ?? 'cards'
 )
 
 function setView(v: 'list' | 'cards') {
@@ -60,7 +62,7 @@ const filtered = computed(() => {
 
 const createOpen = ref(false)
 
-const createForm = useForm({ code: '', icon: '', accepts_orders: true, name: '' })
+const createForm = useForm({ code: '', icon: '', accepts_orders: true, accepts_brand: true, accepts_category: true, name: '' })
 
 function openCreate() {
     createForm.reset()
@@ -83,15 +85,17 @@ function create() {
 const editOpen  = ref(false)
 const editingId = ref<number | null>(null)
 
-const editForm = useForm({ code: '', icon: '', accepts_orders: true, name: '' })
+const editForm = useForm({ code: '', icon: '', accepts_orders: true, accepts_brand: true, accepts_category: true, name: '' })
 
 function openEdit(productType: ProductType) {
-    editingId.value         = productType.id
-    editForm.code           = productType.code
-    editForm.icon           = productType.icon ?? ''
-    editForm.accepts_orders = productType.accepts_orders
-    editForm.name           = productType.name
-    editOpen.value          = true
+    editingId.value              = productType.id
+    editForm.code                = productType.code
+    editForm.icon                = productType.icon ?? ''
+    editForm.accepts_orders      = productType.accepts_orders
+    editForm.accepts_brand       = productType.accepts_brand
+    editForm.accepts_category    = productType.accepts_category
+    editForm.name                = productType.name
+    editOpen.value               = true
 }
 
 function update() {
@@ -154,7 +158,7 @@ function destroy() {
                         <UIcon name="i-lucide-layout-grid" class="h-4 w-4" />
                     </button>
                 </div>
-                <UButton color="neutral" variant="solid" icon="i-lucide-plus" @click="openCreate">
+                <UButton v-if="can('tipos.create')" color="neutral" variant="solid" icon="i-lucide-plus" @click="openCreate">
                     Nuevo tipo
                 </UButton>
             </div>
@@ -182,13 +186,15 @@ function destroy() {
 
         <!-- ── Vista: Lista ───────────────────────────────────────────────── -->
         <div v-if="view === 'list'" class="overflow-x-auto rounded rk-border-card">
-            <table class="w-full min-w-100 text-sm">
+            <table class="w-full min-w-140 text-sm">
                 <thead>
                     <tr class="border-b rk-border-muted">
                         <th class="px-4 py-3 text-left font-normal rk-text-muted">Nombre</th>
                         <th class="w-10 px-4 py-3 text-left font-normal rk-text-muted">Icono</th>
                         <th class="px-4 py-3 text-left font-normal rk-text-muted">Código</th>
                         <th class="px-4 py-3 text-center font-normal rk-text-muted">Pedidos</th>
+                        <th class="px-4 py-3 text-center font-normal rk-text-muted">Marcas</th>
+                        <th class="px-4 py-3 text-center font-normal rk-text-muted">Categorías</th>
                         <th class="px-4 py-3 text-right font-normal rk-text-muted">Acciones</th>
                     </tr>
                 </thead>
@@ -209,15 +215,25 @@ function destroy() {
                                 {{ pt.accepts_orders ? 'Sí' : 'No' }}
                             </UBadge>
                         </td>
+                        <td class="px-4 py-3 text-center">
+                            <UBadge :color="pt.accepts_brand ? 'success' : 'neutral'" variant="subtle" size="sm">
+                                {{ pt.accepts_brand ? 'Sí' : 'No' }}
+                            </UBadge>
+                        </td>
+                        <td class="px-4 py-3 text-center">
+                            <UBadge :color="pt.accepts_category ? 'success' : 'neutral'" variant="subtle" size="sm">
+                                {{ pt.accepts_category ? 'Sí' : 'No' }}
+                            </UBadge>
+                        </td>
                         <td class="px-4 py-3 text-right">
                             <div class="flex items-center justify-end gap-1">
-                                <UButton icon="i-lucide-pencil" size="xs" color="neutral" variant="ghost" @click="openEdit(pt)" />
-                                <UButton icon="i-lucide-trash-2" size="xs" color="error" variant="ghost" @click="confirmDelete(pt)" />
+                                <UButton v-if="can('tipos.update')" icon="i-lucide-pencil" size="xs" color="neutral" variant="ghost" @click="openEdit(pt)" />
+                                <UButton v-if="can('tipos.delete')" icon="i-lucide-trash-2" size="xs" color="error" variant="ghost" @click="confirmDelete(pt)" />
                             </div>
                         </td>
                     </tr>
                     <tr v-if="filtered.length === 0">
-                        <td colspan="5" class="px-4 py-8 text-center rk-text-muted">
+                        <td colspan="7" class="px-4 py-8 text-center rk-text-muted">
                             No se encontraron tipos de producto.
                         </td>
                     </tr>
@@ -241,17 +257,23 @@ function destroy() {
                         <UIcon v-if="pt.icon" :name="`i-${pt.icon}`" class="h-10 w-10 rk-text-muted" />
                         <UIcon v-else name="i-lucide-box" class="h-10 w-10 rk-text-muted" />
                         <div class="absolute right-2 top-2 flex gap-1 opacity-0 transition-opacity group-hover:opacity-100">
-                            <UButton icon="i-lucide-pencil" size="xs" color="neutral" variant="solid" @click="openEdit(pt)" />
-                            <UButton icon="i-lucide-trash-2" size="xs" color="error" variant="solid" @click="confirmDelete(pt)" />
+                            <UButton v-if="can('tipos.update')" icon="i-lucide-pencil" size="xs" color="neutral" variant="solid" @click="openEdit(pt)" />
+                            <UButton v-if="can('tipos.delete')" icon="i-lucide-trash-2" size="xs" color="error" variant="solid" @click="confirmDelete(pt)" />
                         </div>
                     </div>
                     <!-- Info -->
                     <div class="flex flex-1 flex-col gap-1 p-3">
                         <p class="text-sm font-medium leading-snug rk-text-strong">{{ pt.name }}</p>
                         <p class="font-mono text-xs rk-text-muted">{{ pt.code }}</p>
-                        <div class="mt-auto pt-2">
+                        <div class="mt-auto flex flex-wrap gap-1 pt-2">
                             <UBadge :color="pt.accepts_orders ? 'success' : 'neutral'" variant="subtle" size="xs">
-                                {{ pt.accepts_orders ? 'Acepta pedidos' : 'Sin pedidos' }}
+                                {{ pt.accepts_orders ? 'Pedidos' : 'Sin pedidos' }}
+                            </UBadge>
+                            <UBadge :color="pt.accepts_brand ? 'success' : 'neutral'" variant="subtle" size="xs">
+                                {{ pt.accepts_brand ? 'Marcas' : 'Sin marcas' }}
+                            </UBadge>
+                            <UBadge :color="pt.accepts_category ? 'success' : 'neutral'" variant="subtle" size="xs">
+                                {{ pt.accepts_category ? 'Categorías' : 'Sin categorías' }}
                             </UBadge>
                         </div>
                     </div>
@@ -290,6 +312,14 @@ function destroy() {
 
                         <UFormField label="Acepta pedidos">
                             <USwitch v-model="createForm.accepts_orders" />
+                        </UFormField>
+
+                        <UFormField label="Acepta marcas">
+                            <USwitch v-model="createForm.accepts_brand" />
+                        </UFormField>
+
+                        <UFormField label="Acepta categorías">
+                            <USwitch v-model="createForm.accepts_category" />
                         </UFormField>
                     </div>
 
@@ -332,6 +362,14 @@ function destroy() {
                         <UFormField label="Acepta pedidos">
                             <USwitch v-model="editForm.accepts_orders" />
                         </UFormField>
+
+                        <UFormField label="Acepta marcas">
+                            <USwitch v-model="editForm.accepts_brand" />
+                        </UFormField>
+
+                        <UFormField label="Acepta categorías">
+                            <USwitch v-model="editForm.accepts_category" />
+                        </UFormField>
                     </div>
 
                     <div class="flex justify-end gap-2 border-t px-6 py-4 rk-border-muted">
@@ -354,7 +392,7 @@ function destroy() {
             <template #footer>
                 <div class="flex justify-end gap-2">
                     <UButton color="neutral" variant="ghost" @click="deleteOpen = false">Cancelar</UButton>
-                    <UButton color="error" variant="solid" @click="destroy">Eliminar</UButton>
+                    <UButton v-if="can('tipos.delete')" color="error" variant="solid" @click="destroy">Eliminar</UButton>
                 </div>
             </template>
         </UModal>

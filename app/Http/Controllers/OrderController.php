@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\FulfillOrderRequest;
 use App\Http\Requests\OrderRequest;
 use App\Http\Requests\OrderStatusRequest;
 use App\Http\Resources\OrderResource;
@@ -126,6 +127,28 @@ class OrderController extends Controller
         }
 
         $order->update(['status' => $request->status]);
+
+        return redirect()->route('orders.index');
+    }
+
+    public function fulfill(FulfillOrderRequest $request, Order $order): RedirectResponse
+    {
+        if (! $request->user()->can('pedidos.fulfill')) {
+            return back()->with('error', 'No tienes permiso para actualizar este pedido.');
+        }
+
+        $data = [
+            'status' => $request->status,
+            'fulfillment_type' => $request->fulfillment_type,
+        ];
+
+        if ($request->filled('notes')) {
+            $data['notes'] = $order->notes
+                ? $order->notes."\n".$request->notes
+                : $request->notes;
+        }
+
+        $order->update($data);
 
         return redirect()->route('orders.index');
     }

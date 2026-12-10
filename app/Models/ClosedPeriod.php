@@ -11,12 +11,14 @@ class ClosedPeriod extends Model
         'starts_at',
         'ends_at',
         'reason',
+        'repeats_yearly',
     ];
 
     protected function casts(): array
     {
         return [
             'date' => 'date',
+            'repeats_yearly' => 'boolean',
         ];
     }
 

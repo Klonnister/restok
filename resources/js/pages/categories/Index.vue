@@ -5,10 +5,13 @@ import { useToast } from '@nuxt/ui/composables/useToast'
 import { useBreakpoints, breakpointsTailwind } from '@vueuse/core'
 import AppLayout from '@/layouts/app/AppLayout.vue'
 import StatCard from '@/components/StatCard.vue'
+import ImageUpload from '@/components/ImageUpload.vue'
+import { usePermissions } from '@/composables/usePermissions'
 
 defineOptions({ layout: AppLayout })
 
 const toast = useToast()
+const { can } = usePermissions()
 const page  = usePage<{ currentTypeId: number }>()
 
 // ─── Types ───────────────────────────────────────────────────────────────────
@@ -20,6 +23,7 @@ interface Category {
     description: string | null
     is_active: boolean
     products_count: number
+    image_url: string | null
 }
 
 interface PaginationMeta {
@@ -42,7 +46,7 @@ const props = defineProps<{
 const STORAGE_KEY = 'restok:categories:view'
 
 const view = ref<'list' | 'cards'>(
-    (localStorage.getItem(STORAGE_KEY) as 'list' | 'cards') ?? 'list'
+    (localStorage.getItem(STORAGE_KEY) as 'list' | 'cards') ?? 'cards'
 )
 
 function setView(v: 'list' | 'cards') {
@@ -107,6 +111,7 @@ const createForm = useForm({
     name:        '',
     description: '',
     is_active:   true,
+    image:       null as File | null,
 })
 
 function openCreate() {
@@ -134,6 +139,7 @@ const editForm = useForm({
     name:        '',
     description: '',
     is_active:   true,
+    image:       null as File | null,
 })
 
 function openEdit(category: Category) {
@@ -141,18 +147,20 @@ function openEdit(category: Category) {
     editForm.name        = category.name
     editForm.description = category.description ?? ''
     editForm.is_active   = category.is_active
+    editForm.image       = null
     editOpen.value       = true
 }
 
 function update() {
     if (!editingId.value) return
-    editForm.put(`/categorias/${editingId.value}?tipo=${page.props.currentTypeId}`, {
-        preserveScroll: true,
-        onSuccess: () => {
-            editOpen.value = false
-            toast.add({ title: 'Categoría actualizada exitosamente', color: 'success' })
-        },
-    })
+    editForm.transform(data => ({ ...data, _method: 'put' }))
+        .post(`/categorias/${editingId.value}?tipo=${page.props.currentTypeId}`, {
+            preserveScroll: true,
+            onSuccess: () => {
+                editOpen.value = false
+                toast.add({ title: 'Categoría actualizada exitosamente', color: 'success' })
+            },
+        })
 }
 
 // ─── Eliminar ─────────────────────────────────────────────────────────────────
@@ -204,7 +212,7 @@ function destroy() {
                         <UIcon name="i-lucide-layout-grid" class="h-4 w-4" />
                     </button>
                 </div>
-                <UButton color="neutral" variant="solid" icon="i-lucide-plus" @click="openCreate">
+                <UButton v-if="can('categorias.create')" color="neutral" variant="solid" icon="i-lucide-plus" @click="openCreate">
                     Nueva categoría
                 </UButton>
             </div>
@@ -256,7 +264,15 @@ function destroy() {
                         :key="category.id"
                         class="border-b last:border-0 rk-border-muted"
                     >
-                        <td class="px-4 py-3 rk-text-strong">{{ category.name }}</td>
+                        <td class="px-4 py-3">
+                            <div class="flex items-center gap-3">
+                                <div class="h-8 w-8 shrink-0 overflow-hidden rounded rk-border-card flex items-center justify-center rk-bg-elevated">
+                                    <img v-if="category.image_url" :src="category.image_url" :alt="category.name" class="h-full w-full object-cover" />
+                                    <UIcon v-else name="i-lucide-folder" class="h-4 w-4 rk-text-muted" />
+                                </div>
+                                <span class="rk-text-strong">{{ category.name }}</span>
+                            </div>
+                        </td>
                         <td class="px-4 py-3 rk-text-muted">{{ category.description ?? '—' }}</td>
                         <td class="px-4 py-3 text-center rk-text-muted">{{ category.products_count }}</td>
                         <td class="px-4 py-3 text-center">
@@ -266,8 +282,8 @@ function destroy() {
                         </td>
                         <td class="px-4 py-3 text-right">
                             <div class="flex items-center justify-end gap-1">
-                                <UButton icon="i-lucide-pencil" size="xs" color="neutral" variant="ghost" @click="openEdit(category)" />
-                                <UButton icon="i-lucide-trash-2" size="xs" color="error" variant="ghost" @click="confirmDelete(category)" />
+                                <UButton v-if="can('categorias.update')" icon="i-lucide-pencil" size="xs" color="neutral" variant="ghost" @click="openEdit(category)" />
+                                <UButton v-if="can('categorias.delete')" icon="i-lucide-trash-2" size="xs" color="error" variant="ghost" @click="confirmDelete(category)" />
                             </div>
                         </td>
                     </tr>
@@ -289,12 +305,13 @@ function destroy() {
                     :key="category.id"
                     class="group relative flex flex-col overflow-hidden rounded-lg rk-border-card"
                 >
-                    <!-- Cabecera con icono -->
+                    <!-- Cabecera con imagen -->
                     <div class="relative flex items-center justify-center p-5 rk-bg-elevated">
-                        <UIcon name="i-lucide-folder" class="h-10 w-10 rk-text-muted" />
+                        <img v-if="category.image_url" :src="category.image_url" :alt="category.name" class="h-16 w-16 object-contain" />
+                        <UIcon v-else name="i-lucide-folder" class="h-10 w-10 rk-text-muted" />
                         <div class="absolute right-2 top-2 flex gap-1 opacity-0 transition-opacity group-hover:opacity-100">
-                            <UButton icon="i-lucide-pencil" size="xs" color="neutral" variant="solid" @click="openEdit(category)" />
-                            <UButton icon="i-lucide-trash-2" size="xs" color="error" variant="solid" @click="confirmDelete(category)" />
+                            <UButton v-if="can('categorias.update')" icon="i-lucide-pencil" size="xs" color="neutral" variant="solid" @click="openEdit(category)" />
+                            <UButton v-if="can('categorias.delete')" icon="i-lucide-trash-2" size="xs" color="error" variant="solid" @click="confirmDelete(category)" />
                         </div>
                     </div>
                     <!-- Info -->
@@ -333,6 +350,9 @@ function destroy() {
                         <UButton icon="i-lucide-x" variant="ghost" size="sm" @click="createOpen = false" />
                     </div>
                     <div class="flex-1 space-y-4 overflow-y-auto px-6 py-5">
+                        <UFormField label="Imagen" :error="createForm.errors.image">
+                            <ImageUpload v-model="createForm.image" />
+                        </UFormField>
                         <UFormField label="Nombre" :error="createForm.errors.name">
                             <UInput v-model="createForm.name" placeholder="Nombre de la categoría" class="w-full" />
                         </UFormField>
@@ -360,6 +380,9 @@ function destroy() {
                         <UButton icon="i-lucide-x" variant="ghost" size="sm" @click="editOpen = false" />
                     </div>
                     <div class="flex-1 space-y-4 overflow-y-auto px-6 py-5">
+                        <UFormField label="Imagen" :error="editForm.errors.image">
+                            <ImageUpload v-model="editForm.image" :current-url="props.categories.data.find(c => c.id === editingId)?.image_url" />
+                        </UFormField>
                         <UFormField label="Nombre" :error="editForm.errors.name">
                             <UInput v-model="editForm.name" placeholder="Nombre de la categoría" class="w-full" />
                         </UFormField>
@@ -390,7 +413,7 @@ function destroy() {
             <template #footer>
                 <div class="flex justify-end gap-2">
                     <UButton color="neutral" variant="ghost" @click="deleteOpen = false">Cancelar</UButton>
-                    <UButton color="error" variant="solid" @click="destroy">Eliminar</UButton>
+                    <UButton v-if="can('categorias.delete')" color="error" variant="solid" @click="destroy">Eliminar</UButton>
                 </div>
             </template>
         </UModal>

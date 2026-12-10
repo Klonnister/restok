@@ -7,7 +7,6 @@ use App\Http\Resources\ProductResource;
 use App\Models\Brand;
 use App\Models\Category;
 use App\Models\Product;
-use App\Models\ProductType;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -19,10 +18,10 @@ class ProductController extends Controller
 {
     public function index(Request $request): Response
     {
-        $typeId  = (int) $request->query('tipo', 1);
+        $typeId = (int) $request->query('tipo', 1);
         $filters = $request->only(['search', 'category_id', 'is_available']);
 
-        $query = Product::with('category', 'productType', 'media')
+        $query = Product::with('category', 'brand', 'productType', 'media')
             ->where('product_type_id', $typeId)
             ->when($filters['search'] ?? '', fn ($q, $s) => $q->where('name', 'like', "%{$s}%"))
             ->when(
@@ -36,27 +35,27 @@ class ProductController extends Controller
             ->ordered();
 
         $stats = [
-            'total'       => Product::where('product_type_id', $typeId)->count(),
-            'available'   => Product::where('product_type_id', $typeId)->where('is_available', true)->count(),
+            'total' => Product::where('product_type_id', $typeId)->count(),
+            'available' => Product::where('product_type_id', $typeId)->where('is_available', true)->count(),
             'unavailable' => Product::where('product_type_id', $typeId)->where('is_available', false)->count(),
         ];
 
         return Inertia::render('Products/Index', [
-            'products'   => ProductResource::collection($query->paginate(15)),
-            'filters'    => $filters,
-            'stats'      => $stats,
+            'products' => ProductResource::collection($query->paginate(15)),
+            'filters' => $filters,
+            'stats' => $stats,
             'categories' => Category::active()->where('product_type_id', $typeId)->ordered()->get(['id', 'name']),
-            'brands'     => Brand::active()->where('product_type_id', $typeId)->orderBy('name')->get(['id', 'name']),
+            'brands' => Brand::active()->where('product_type_id', $typeId)->orderBy('name')->get(['id', 'name']),
         ]);
     }
 
     public function store(ProductRequest $request): RedirectResponse
     {
-        if (!$request->user()->can('productos.create')) {
+        if (! $request->user()->can('productos.create')) {
             return back()->with('error', 'No tienes permiso para crear productos.');
         }
 
-        $typeId  = (int) $request->query('tipo', 1);
+        $typeId = (int) $request->query('tipo', 1);
         $product = Product::create(array_merge(
             $request->safe()->except('image'),
             ['product_type_id' => $typeId]
@@ -71,7 +70,7 @@ class ProductController extends Controller
 
     public function update(ProductRequest $request, Product $product): RedirectResponse
     {
-        if (!$request->user()->can('productos.update')) {
+        if (! $request->user()->can('productos.update')) {
             return back()->with('error', 'No tienes permiso para editar productos.');
         }
 
@@ -90,7 +89,7 @@ class ProductController extends Controller
 
     public function destroy(Product $product): RedirectResponse
     {
-        if (!auth()->user()->can('productos.delete')) {
+        if (! auth()->user()->can('productos.delete')) {
             return back()->with('error', 'No tienes permiso para eliminar productos.');
         }
 
@@ -117,8 +116,8 @@ class ProductController extends Controller
             ->get();
 
         return response()->json($products->map(fn ($p) => [
-            'id'            => $p->id,
-            'name'          => $p->name,
+            'id' => $p->id,
+            'name' => $p->name,
             'thumbnail_url' => $p->getFirstMediaUrl('cover', 'thumbnail') ?: null,
         ]));
     }

@@ -17,7 +17,7 @@ class CategoryController extends Controller
         $typeId = (int) $request->query('tipo', 1);
         $filters = $request->only(['search', 'is_active']);
 
-        $query = Category::withCount('products')
+        $query = Category::withCount('products')->with('media')
             ->where('product_type_id', $typeId)
             ->when($filters['search'] ?? '', fn ($q, $s) => $q->where('name', 'like', "%{$s}%"))
             ->when(
@@ -46,7 +46,11 @@ class CategoryController extends Controller
         }
 
         $typeId = (int) $request->query('tipo', 1);
-        Category::create(array_merge($request->validated(), ['product_type_id' => $typeId]));
+        $category = Category::create(array_merge($request->safe()->except('image'), ['product_type_id' => $typeId]));
+
+        if ($request->hasFile('image')) {
+            $category->addMediaFromRequest('image')->toMediaCollection('image');
+        }
 
         return redirect()->route('categories.index');
     }
@@ -58,7 +62,11 @@ class CategoryController extends Controller
         }
 
         $typeId = (int) $request->query('tipo', 1);
-        $category->update(array_merge($request->validated(), ['product_type_id' => $typeId]));
+        $category->update(array_merge($request->safe()->except('image'), ['product_type_id' => $typeId]));
+
+        if ($request->hasFile('image')) {
+            $category->addMediaFromRequest('image')->toMediaCollection('image');
+        }
 
         return redirect()->route('categories.index');
     }

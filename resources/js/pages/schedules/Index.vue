@@ -2,13 +2,23 @@
 import { ref, computed } from 'vue'
 import { useForm, router } from '@inertiajs/vue3'
 import { useToast } from '@nuxt/ui/composables/useToast'
+import { useBreakpoints, breakpointsTailwind } from '@vueuse/core'
 import AppLayout from '@/layouts/app/AppLayout.vue'
 import StatCard from '@/components/StatCard.vue'
 import type { Schedule, ClosedPeriod } from '@/types'
+import { usePermissions } from '@/composables/usePermissions'
 
 defineOptions({ layout: AppLayout })
 
 const toast = useToast()
+const { can } = usePermissions()
+
+// ─── Responsive ───────────────────────────────────────────────────────────────
+
+const breakpoints   = useBreakpoints(breakpointsTailwind)
+const isMobile      = breakpoints.smaller('lg')
+const slideoverSide = computed(() => isMobile.value ? 'bottom' as const : 'right' as const)
+const slideoverUi   = computed(() => isMobile.value ? { content: 'rounded-t-2xl' } : {})
 
 // ─── Props ────────────────────────────────────────────────────────────────────
 
@@ -25,8 +35,8 @@ const todayIndex = new Date().getDay() || 7  // JS returns 0 for Sunday; seeder 
 // ─── Stats ────────────────────────────────────────────────────────────────────
 
 const stats = computed(() => [
-    { label: 'Días abiertos',  value: props.schedules.filter(s => !s.is_closed).length },
-    { label: 'Días cerrados',  value: props.schedules.filter(s =>  s.is_closed).length },
+    { label: 'Días abiertos',      value: props.schedules.filter(s => !s.is_closed).length },
+    { label: 'Días cerrados',      value: props.schedules.filter(s =>  s.is_closed).length },
     { label: 'Cierres especiales', value: props.closedPeriods.length },
 ])
 
@@ -61,11 +71,12 @@ function saveSchedule() {
 const createOpen = ref(false)
 
 const createForm = useForm({
-    date:      '',
-    all_day:   true,
-    starts_at: '',
-    ends_at:   '',
-    reason:    '',
+    date:            '',
+    all_day:         true,
+    starts_at:       '',
+    ends_at:         '',
+    reason:          '',
+    repeats_yearly:  false,
 })
 
 function openCreate() {
@@ -87,25 +98,27 @@ function create() {
 
 // ─── Editar cierre ────────────────────────────────────────────────────────────
 
-const editOpen = ref(false)
+const editOpen  = ref(false)
 const editingId = ref<number | null>(null)
 
 const editForm = useForm({
-    date:      '',
-    all_day:   true,
-    starts_at: '',
-    ends_at:   '',
-    reason:    '',
+    date:            '',
+    all_day:         true,
+    starts_at:       '',
+    ends_at:         '',
+    reason:          '',
+    repeats_yearly:  false,
 })
 
 function openEdit(period: ClosedPeriod) {
-    editingId.value    = period.id
-    editForm.date      = period.date
-    editForm.all_day   = period.starts_at === null && period.ends_at === null
-    editForm.starts_at = period.starts_at ?? ''
-    editForm.ends_at   = period.ends_at   ?? ''
-    editForm.reason    = period.reason    ?? ''
-    editOpen.value     = true
+    editingId.value         = period.id
+    editForm.date           = period.date
+    editForm.all_day        = period.starts_at === null && period.ends_at === null
+    editForm.starts_at      = period.starts_at   ?? ''
+    editForm.ends_at        = period.ends_at     ?? ''
+    editForm.reason         = period.reason      ?? ''
+    editForm.repeats_yearly = period.repeats_yearly
+    editOpen.value          = true
 }
 
 function update() {
@@ -130,19 +143,21 @@ function destroy(period: ClosedPeriod) {
 </script>
 
 <template>
-    <div class="p-8 space-y-10">
+    <div class="p-4 lg:p-8 space-y-8 lg:space-y-10">
 
         <!-- ══════════════════════════════════════════════════════════════════
              Sección 1: Horario semanal
         ═══════════════════════════════════════════════════════════════════ -->
 
         <div>
-            <div class="flex items-start justify-between mb-6">
-                <div>
+            <!-- Encabezado -->
+            <div class="mb-6 flex flex-col items-center gap-3 sm:flex-row sm:items-start sm:justify-between">
+                <div class="text-center sm:text-left">
                     <h1 class="text-2xl font-bold rk-text-strong">Horario</h1>
-                    <p class="text-sm rk-text-muted mt-1">Días y horas en que el negocio está abierto</p>
+                    <p class="mt-1 text-sm rk-text-muted">Días y horas en que el negocio está abierto</p>
                 </div>
                 <UButton
+                    v-if="can('horario.update')"
                     color="neutral"
                     variant="solid"
                     icon="i-lucide-save"
@@ -154,7 +169,7 @@ function destroy(period: ClosedPeriod) {
             </div>
 
             <!-- Stats -->
-            <div class="grid grid-cols-3 gap-4 mb-6">
+            <div class="mb-6 hidden grid-cols-3 gap-4 sm:grid">
                 <StatCard
                     v-for="stat in stats"
                     :key="stat.label"
@@ -163,15 +178,61 @@ function destroy(period: ClosedPeriod) {
                 />
             </div>
 
-            <!-- Tabla semanal -->
-            <div class="rk-border-card rounded overflow-hidden">
+            <!-- Mobile: cards por día -->
+            <div class="space-y-3 sm:hidden">
+                <div
+                    v-for="(row, i) in scheduleForm.schedules"
+                    :key="row.id"
+                    class="rounded-lg p-4 rk-border-card"
+                    :class="row.day_of_week === todayIndex ? 'rk-bg-elevated' : ''"
+                >
+                    <div class="mb-3 flex items-center justify-between">
+                        <div class="flex items-center gap-2">
+                            <span class="font-semibold rk-text-strong">{{ dayNames[row.day_of_week] }}</span>
+                            <UBadge
+                                v-if="row.day_of_week === todayIndex"
+                                color="neutral"
+                                variant="subtle"
+                                size="xs"
+                            >
+                                Hoy
+                            </UBadge>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span class="text-xs rk-text-muted">Cerrado</span>
+                            <USwitch v-model="scheduleForm.schedules[i].is_closed" />
+                        </div>
+                    </div>
+                    <div class="flex gap-3" :class="row.is_closed ? 'pointer-events-none opacity-40' : ''">
+                        <UFormField label="Apertura" class="flex-1">
+                            <UInput
+                                v-model="scheduleForm.schedules[i].opens_at"
+                                type="time"
+                                :disabled="row.is_closed"
+                                class="w-full"
+                            />
+                        </UFormField>
+                        <UFormField label="Cierre" class="flex-1">
+                            <UInput
+                                v-model="scheduleForm.schedules[i].closes_at"
+                                type="time"
+                                :disabled="row.is_closed"
+                                class="w-full"
+                            />
+                        </UFormField>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Desktop: tabla semanal -->
+            <div class="hidden overflow-hidden rounded rk-border-card sm:block">
                 <table class="w-full text-sm">
                     <thead>
                         <tr class="border-b rk-border-muted">
-                            <th class="text-left px-4 py-3 rk-text-muted font-normal w-36">Día</th>
-                            <th class="text-center px-4 py-3 rk-text-muted font-normal w-28">Cerrado</th>
-                            <th class="text-left px-4 py-3 rk-text-muted font-normal">Apertura</th>
-                            <th class="text-left px-4 py-3 rk-text-muted font-normal">Cierre</th>
+                            <th class="w-36 px-4 py-3 text-left font-normal rk-text-muted">Día</th>
+                            <th class="w-28 px-4 py-3 text-center font-normal rk-text-muted">Cerrado</th>
+                            <th class="px-4 py-3 text-left font-normal rk-text-muted">Apertura</th>
+                            <th class="px-4 py-3 text-left font-normal rk-text-muted">Cierre</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -183,7 +244,7 @@ function destroy(period: ClosedPeriod) {
                         >
                             <td class="px-4 py-3">
                                 <div class="flex items-center gap-2">
-                                    <span class="rk-text-strong font-medium">{{ dayNames[row.day_of_week] }}</span>
+                                    <span class="font-medium rk-text-strong">{{ dayNames[row.day_of_week] }}</span>
                                     <UBadge
                                         v-if="row.day_of_week === todayIndex"
                                         color="neutral"
@@ -226,24 +287,25 @@ function destroy(period: ClosedPeriod) {
         ═══════════════════════════════════════════════════════════════════ -->
 
         <div>
-            <div class="flex items-start justify-between mb-6">
-                <div>
+            <div class="mb-6 flex flex-col items-center gap-3 sm:flex-row sm:items-start sm:justify-between">
+                <div class="text-center sm:text-left">
                     <h2 class="text-xl font-bold rk-text-strong">Cierres especiales</h2>
-                    <p class="text-sm rk-text-muted mt-1">Fechas puntuales en que el negocio no estará disponible</p>
+                    <p class="mt-1 text-sm rk-text-muted">Fechas puntuales en que el negocio no estará disponible</p>
                 </div>
-                <UButton color="neutral" variant="solid" icon="i-lucide-plus" @click="openCreate">
+                <UButton v-if="can('horario.create')" color="neutral" variant="solid" icon="i-lucide-plus" @click="openCreate">
                     Agregar cierre
                 </UButton>
             </div>
 
-            <div class="rk-border-card rounded overflow-hidden">
-                <table class="w-full text-sm">
+            <div class="overflow-x-auto rounded rk-border-card">
+                <table class="w-full min-w-120 text-sm">
                     <thead>
                         <tr class="border-b rk-border-muted">
-                            <th class="text-left px-4 py-3 rk-text-muted font-normal">Fecha</th>
-                            <th class="text-left px-4 py-3 rk-text-muted font-normal">Horario</th>
-                            <th class="text-left px-4 py-3 rk-text-muted font-normal">Motivo</th>
-                            <th class="text-right px-4 py-3 rk-text-muted font-normal">Acciones</th>
+                            <th class="px-4 py-3 text-left font-normal rk-text-muted">Fecha</th>
+                            <th class="px-4 py-3 text-left font-normal rk-text-muted">Horario</th>
+                            <th class="px-4 py-3 text-left font-normal rk-text-muted">Motivo</th>
+                            <th class="px-4 py-3 text-left font-normal rk-text-muted">Se repite</th>
+                            <th class="px-4 py-3 text-right font-normal rk-text-muted">Acciones</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -252,7 +314,7 @@ function destroy(period: ClosedPeriod) {
                             :key="period.id"
                             class="border-b rk-border-muted last:border-0"
                         >
-                            <td class="px-4 py-3 rk-text-strong font-medium">
+                            <td class="px-4 py-3 font-medium rk-text-strong">
                                 {{ formatDate(period.date) }}
                             </td>
                             <td class="px-4 py-3 rk-text-muted">
@@ -266,9 +328,16 @@ function destroy(period: ClosedPeriod) {
                             <td class="px-4 py-3 rk-text-muted">
                                 {{ period.reason ?? '—' }}
                             </td>
+                            <td class="px-4 py-3">
+                                <UBadge v-if="period.repeats_yearly" color="info" variant="subtle" size="sm">
+                                    Anual
+                                </UBadge>
+                                <span v-else class="rk-text-muted">—</span>
+                            </td>
                             <td class="px-4 py-3 text-right">
                                 <div class="flex items-center justify-end gap-1">
                                     <UButton
+                                        v-if="can('horario.update')"
                                         icon="i-lucide-pencil"
                                         size="xs"
                                         color="neutral"
@@ -276,6 +345,7 @@ function destroy(period: ClosedPeriod) {
                                         @click="openEdit(period)"
                                     />
                                     <UButton
+                                        v-if="can('horario.delete')"
                                         icon="i-lucide-trash-2"
                                         size="xs"
                                         color="error"
@@ -286,7 +356,7 @@ function destroy(period: ClosedPeriod) {
                             </td>
                         </tr>
                         <tr v-if="closedPeriods.length === 0">
-                            <td colspan="4" class="px-4 py-8 text-center rk-text-muted">
+                            <td colspan="5" class="px-4 py-8 text-center rk-text-muted">
                                 No hay cierres especiales registrados.
                             </td>
                         </tr>
@@ -296,15 +366,15 @@ function destroy(period: ClosedPeriod) {
         </div>
 
         <!-- ── Slideover: Agregar cierre ────────────────────────────────── -->
-        <USlideover v-model:open="createOpen">
+        <USlideover v-model:open="createOpen" :side="slideoverSide" :ui="slideoverUi">
             <template #content>
-                <div class="flex flex-col h-full">
-                    <div class="flex items-center justify-between px-6 py-4 border-b rk-border-muted">
+                <div class="flex h-full flex-col">
+                    <div class="flex items-center justify-between border-b px-6 py-4 rk-border-muted">
                         <h2 class="text-base font-semibold rk-text-strong">Agregar cierre especial</h2>
                         <UButton icon="i-lucide-x" variant="ghost" size="sm" @click="createOpen = false" />
                     </div>
 
-                    <div class="flex-1 overflow-y-auto px-6 py-5 space-y-4">
+                    <div class="flex-1 space-y-4 overflow-y-auto px-6 py-5">
                         <UFormField label="Fecha" :error="createForm.errors.date">
                             <UInput v-model="createForm.date" type="date" class="w-full" />
                         </UFormField>
@@ -326,9 +396,13 @@ function destroy(period: ClosedPeriod) {
                         <UFormField label="Motivo" :error="createForm.errors.reason">
                             <UInput v-model="createForm.reason" placeholder="Ej: Día de descanso, Feriado nacional" class="w-full" />
                         </UFormField>
+
+                        <UFormField label="Se repite anualmente" description="Se mostrará cada año aunque la fecha haya pasado">
+                            <USwitch v-model="createForm.repeats_yearly" />
+                        </UFormField>
                     </div>
 
-                    <div class="flex justify-end gap-2 px-6 py-4 border-t rk-border-muted">
+                    <div class="flex justify-end gap-2 border-t px-6 py-4 rk-border-muted">
                         <UButton variant="ghost" color="neutral" @click="createOpen = false">Cancelar</UButton>
                         <UButton color="neutral" variant="solid" :loading="createForm.processing" @click="create">Guardar</UButton>
                     </div>
@@ -337,15 +411,15 @@ function destroy(period: ClosedPeriod) {
         </USlideover>
 
         <!-- ── Slideover: Editar cierre ─────────────────────────────────── -->
-        <USlideover v-model:open="editOpen">
+        <USlideover v-model:open="editOpen" :side="slideoverSide" :ui="slideoverUi">
             <template #content>
-                <div class="flex flex-col h-full">
-                    <div class="flex items-center justify-between px-6 py-4 border-b rk-border-muted">
+                <div class="flex h-full flex-col">
+                    <div class="flex items-center justify-between border-b px-6 py-4 rk-border-muted">
                         <h2 class="text-base font-semibold rk-text-strong">Editar cierre especial</h2>
                         <UButton icon="i-lucide-x" variant="ghost" size="sm" @click="editOpen = false" />
                     </div>
 
-                    <div class="flex-1 overflow-y-auto px-6 py-5 space-y-4">
+                    <div class="flex-1 space-y-4 overflow-y-auto px-6 py-5">
                         <UFormField label="Fecha" :error="editForm.errors.date">
                             <UInput v-model="editForm.date" type="date" class="w-full" />
                         </UFormField>
@@ -367,11 +441,15 @@ function destroy(period: ClosedPeriod) {
                         <UFormField label="Motivo" :error="editForm.errors.reason">
                             <UInput v-model="editForm.reason" placeholder="Ej: Día de descanso, Feriado nacional" class="w-full" />
                         </UFormField>
+
+                        <UFormField label="Se repite anualmente" description="Se mostrará cada año aunque la fecha haya pasado">
+                            <USwitch v-model="editForm.repeats_yearly" />
+                        </UFormField>
                     </div>
 
-                    <div class="flex justify-end gap-2 px-6 py-4 border-t rk-border-muted">
+                    <div class="flex justify-end gap-2 border-t px-6 py-4 rk-border-muted">
                         <UButton variant="ghost" color="neutral" @click="editOpen = false">Cancelar</UButton>
-                        <UButton color="neutral" variant="solid" :loading="editForm.processing" @click="update">Guardar</UButton>
+                        <UButton v-if="can('horario.update')" color="neutral" variant="solid" :loading="editForm.processing" @click="update">Guardar</UButton>
                     </div>
                 </div>
             </template>

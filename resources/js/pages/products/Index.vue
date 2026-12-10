@@ -6,12 +6,20 @@ import { useToast } from '@nuxt/ui/composables/useToast'
 import AppLayout from '@/layouts/app/AppLayout.vue'
 import StatCard from '@/components/StatCard.vue'
 import ImageUpload from '@/components/ImageUpload.vue'
-import type { Category, Brand, Product } from '@/types'
+import type { Category, Brand, Product, ProductType } from '@/types'
+import { usePermissions } from '@/composables/usePermissions'
 
 defineOptions({ layout: AppLayout })
 
 const toast = useToast()
-const page  = usePage<{ currentTypeId: number }>()
+const { can } = usePermissions()
+const page  = usePage<{ currentTypeId: number; productTypes: ProductType[] }>()
+
+// ─── Tipo actual ──────────────────────────────────────────────────────────────
+
+const currentType     = computed(() => page.props.productTypes?.find(t => t.id === page.props.currentTypeId))
+const acceptsBrand    = computed(() => currentType.value?.accepts_brand    ?? true)
+const acceptsCategory = computed(() => currentType.value?.accepts_category ?? true)
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -44,7 +52,7 @@ const slideoverUi   = computed(() => isMobile.value ? { content: 'rounded-t-2xl'
 const STORAGE_KEY = 'restok:products:view'
 
 const view = ref<'list' | 'cards'>(
-    (localStorage.getItem(STORAGE_KEY) as 'list' | 'cards') ?? 'list'
+    (localStorage.getItem(STORAGE_KEY) as 'list' | 'cards') ?? 'cards'
 )
 
 function setView(v: 'list' | 'cards') {
@@ -176,8 +184,8 @@ function openEdit(product: Product) {
     editForm.name         = product.name
     editForm.description  = product.description ?? ''
     editForm.price        = product.price
-    editForm.category_id  = product.category.id
-    editForm.brand_id     = (product as any).brand_id ?? null
+    editForm.category_id  = product.category?.id ?? null
+    editForm.brand_id     = product.brand?.id ?? null
     editForm.is_available = product.is_available
     editForm.image        = null
     editOpen.value        = true
@@ -250,7 +258,7 @@ function availabilityColor(available: boolean) {
                         <UIcon name="i-lucide-layout-grid" class="w-4 h-4" />
                     </button>
                 </div>
-                <UButton color="neutral" variant="solid" icon="i-lucide-plus" @click="openCreate">
+                <UButton v-if="can('productos.create')" color="neutral" variant="solid" icon="i-lucide-plus" @click="openCreate">
                     Nuevo producto
                 </UButton>
             </div>
@@ -275,6 +283,7 @@ function availabilityColor(available: boolean) {
                 class="w-full sm:max-w-sm"
             />
             <USelect
+                v-if="acceptsCategory"
                 v-model="categoryId"
                 :items="categoryFilterItems"
                 class="w-full sm:w-52"
@@ -301,7 +310,8 @@ function availabilityColor(available: boolean) {
                 <thead>
                     <tr class="border-b rk-border-muted">
                         <th class="text-left px-4 py-3 rk-text-muted font-normal">Producto</th>
-                        <th class="text-left px-4 py-3 rk-text-muted font-normal">Categoría</th>
+                        <th v-if="acceptsCategory" class="text-left px-4 py-3 rk-text-muted font-normal">Categoría</th>
+                        <th v-if="acceptsBrand"    class="text-left px-4 py-3 rk-text-muted font-normal">Marca</th>
                         <th class="text-right px-4 py-3 rk-text-muted font-normal">Precio</th>
                         <th class="text-center px-4 py-3 rk-text-muted font-normal">Disponible</th>
                         <th class="text-right px-4 py-3 rk-text-muted font-normal">Acciones</th>
@@ -327,7 +337,8 @@ function availabilityColor(available: boolean) {
                                 <span class="rk-text-strong">{{ product.name }}</span>
                             </div>
                         </td>
-                        <td class="px-4 py-3 rk-text-muted">{{ product.category.name }}</td>
+                        <td v-if="acceptsCategory" class="px-4 py-3 rk-text-muted">{{ product.category?.name ?? '—' }}</td>
+                        <td v-if="acceptsBrand"    class="px-4 py-3 rk-text-muted">{{ product.brand?.name    ?? '—' }}</td>
                         <td class="px-4 py-3 text-right rk-text-strong">
                             Q{{ product.price.toFixed(2) }}
                         </td>
@@ -338,13 +349,13 @@ function availabilityColor(available: boolean) {
                         </td>
                         <td class="px-4 py-3 text-right">
                             <div class="flex items-center justify-end gap-1">
-                                <UButton icon="i-lucide-pencil" size="xs" color="neutral" variant="ghost" @click="openEdit(product)" />
-                                <UButton icon="i-lucide-trash-2" size="xs" color="error" variant="ghost" @click="confirmDelete(product)" />
+                                <UButton v-if="can('productos.update')" icon="i-lucide-pencil" size="xs" color="neutral" variant="ghost" @click="openEdit(product)" />
+                                <UButton v-if="can('productos.delete')" icon="i-lucide-trash-2" size="xs" color="error" variant="ghost" @click="confirmDelete(product)" />
                             </div>
                         </td>
                     </tr>
                     <tr v-if="props.products.data.length === 0">
-                        <td colspan="5" class="px-4 py-8 text-center rk-text-muted">
+                        <td :colspan="3 + (acceptsCategory ? 1 : 0) + (acceptsBrand ? 1 : 0)" class="px-4 py-8 text-center rk-text-muted">
                             No se encontraron productos.
                         </td>
                     </tr>
@@ -385,15 +396,16 @@ function availabilityColor(available: boolean) {
                         <UIcon v-else name="i-lucide-package" class="w-10 h-10 rk-text-muted" />
 
                         <div class="absolute top-2 right-2 flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                            <UButton icon="i-lucide-pencil" size="xs" color="neutral" variant="solid" @click="openEdit(product)" />
-                            <UButton icon="i-lucide-trash-2" size="xs" color="error" variant="solid" @click="confirmDelete(product)" />
+                            <UButton v-if="can('productos.update')" icon="i-lucide-pencil" size="xs" color="neutral" variant="solid" @click="openEdit(product)" />
+                            <UButton v-if="can('productos.delete')" icon="i-lucide-trash-2" size="xs" color="error" variant="solid" @click="confirmDelete(product)" />
                         </div>
                     </div>
 
                     <!-- Info -->
                     <div class="p-3 flex flex-col gap-1 flex-1">
                         <p class="text-sm font-medium rk-text-strong leading-snug">{{ product.name }}</p>
-                        <p class="text-xs rk-text-muted">{{ product.category.name }}</p>
+                        <p v-if="acceptsCategory && product.category" class="text-xs rk-text-muted">{{ product.category.name }}</p>
+                        <p v-if="acceptsBrand    && product.brand"    class="text-xs rk-text-muted">{{ product.brand.name }}</p>
 
                         <div class="flex items-center justify-between mt-auto pt-2">
                             <span class="text-sm font-semibold rk-text-strong">Q{{ product.price.toFixed(2) }}</span>
@@ -443,11 +455,11 @@ function availabilityColor(available: boolean) {
                             <UInput v-model.number="createForm.price" type="number" step="0.01" min="0" class="w-full" />
                         </UFormField>
 
-                        <UFormField label="Categoría" :error="createForm.errors.category_id">
+                        <UFormField v-if="acceptsCategory" label="Categoría" :error="createForm.errors.category_id">
                             <USelect v-model="createForm.category_id" :items="categoryItems" placeholder="Selecciona una categoría" class="w-full" />
                         </UFormField>
 
-                        <UFormField label="Marca" :error="(createForm.errors as any).brand_id">
+                        <UFormField v-if="acceptsBrand" label="Marca" :error="createForm.errors.brand_id">
                             <USelect v-model="createForm.brand_id" :items="brandItems" placeholder="Selecciona una marca (opcional)" class="w-full" />
                         </UFormField>
 
@@ -490,11 +502,11 @@ function availabilityColor(available: boolean) {
                             <UInput v-model.number="editForm.price" type="number" step="0.01" min="0" class="w-full" />
                         </UFormField>
 
-                        <UFormField label="Categoría" :error="editForm.errors.category_id">
+                        <UFormField v-if="acceptsCategory" label="Categoría" :error="editForm.errors.category_id">
                             <USelect v-model="editForm.category_id" :items="categoryItems" class="w-full" />
                         </UFormField>
 
-                        <UFormField label="Marca" :error="(editForm.errors as any).brand_id">
+                        <UFormField v-if="acceptsBrand" label="Marca" :error="editForm.errors.brand_id">
                             <USelect v-model="editForm.brand_id" :items="brandItems" placeholder="Selecciona una marca (opcional)" class="w-full" />
                         </UFormField>
 
@@ -530,7 +542,7 @@ function availabilityColor(available: boolean) {
             <template #footer>
                 <div class="flex justify-end gap-2">
                     <UButton color="neutral" variant="ghost" @click="deleteOpen = false">Cancelar</UButton>
-                    <UButton color="error" variant="solid" @click="destroy">Eliminar</UButton>
+                    <UButton v-if="can('productos.delete')" color="error" variant="solid" @click="destroy">Eliminar</UButton>
                 </div>
             </template>
         </UModal>

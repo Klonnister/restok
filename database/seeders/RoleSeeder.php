@@ -42,7 +42,7 @@ class RoleSeeder extends Seeder
                 'marcas.read', 'marcas.create', 'marcas.update', 'marcas.delete',
                 'categorias.read', 'categorias.create', 'categorias.update', 'categorias.delete',
                 'combos.read', 'combos.create', 'combos.update', 'combos.delete',
-                'pedidos.read', 'pedidos.update',
+                'pedidos.read', 'pedidos.update', 'pedidos.fulfill',
                 'clientes.read', 'clientes.update',
                 'horario.read', 'horario.update',
             ])->get()

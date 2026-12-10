@@ -25,8 +25,10 @@ class ProductTypeRequest extends FormRequest
                 'required', 'string', 'min:3', 'max:60',
                 Rule::unique('product_types', 'code')->ignore($productType),
             ],
-            'icon'           => ['nullable', 'string', 'max:80'],
+            'icon' => ['nullable', 'string', 'max:80'],
             'accepts_orders' => ['required', 'boolean'],
+            'accepts_brand' => ['required', 'boolean'],
+            'accepts_category' => ['required', 'boolean'],
             'name' => [
                 'required', 'string', 'min:3', 'max:120',
                 Rule::unique('product_types', 'name')->ignore($productType),
@@ -37,10 +39,12 @@ class ProductTypeRequest extends FormRequest
     public function attributes(): array
     {
         return [
-            'code'           => 'código',
-            'icon'           => 'ícono',
+            'code' => 'código',
+            'icon' => 'ícono',
             'accepts_orders' => 'acepta pedidos',
-            'name'           => 'nombre',
+            'accepts_brand' => 'acepta marcas',
+            'accepts_category' => 'acepta categorías',
+            'name' => 'nombre',
         ];
     }
 

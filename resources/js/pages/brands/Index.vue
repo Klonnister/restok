@@ -7,10 +7,12 @@ import AppLayout from '@/layouts/app/AppLayout.vue'
 import StatCard from '@/components/StatCard.vue'
 import ImageUpload from '@/components/ImageUpload.vue'
 import type { Brand } from '@/types'
+import { usePermissions } from '@/composables/usePermissions'
 
 defineOptions({ layout: AppLayout })
 
 const toast = useToast()
+const { can } = usePermissions()
 const page  = usePage<{ currentTypeId: number }>()
 
 // ─── Types ───────────────────────────────────────────────────────────────────
@@ -35,7 +37,7 @@ const props = defineProps<{
 const STORAGE_KEY = 'restok:brands:view'
 
 const view = ref<'list' | 'cards'>(
-    (localStorage.getItem(STORAGE_KEY) as 'list' | 'cards') ?? 'list'
+    (localStorage.getItem(STORAGE_KEY) as 'list' | 'cards') ?? 'cards'
 )
 
 function setView(v: 'list' | 'cards') {
@@ -198,7 +200,7 @@ function destroy() {
                         <UIcon name="i-lucide-layout-grid" class="h-4 w-4" />
                     </button>
                 </div>
-                <UButton color="neutral" variant="solid" icon="i-lucide-plus" @click="openCreate">
+                <UButton v-if="can('marcas.create')" color="neutral" variant="solid" icon="i-lucide-plus" @click="openCreate">
                     Nueva marca
                 </UButton>
             </div>
@@ -263,8 +265,8 @@ function destroy() {
                         </td>
                         <td class="px-4 py-3 text-right">
                             <div class="flex items-center justify-end gap-1">
-                                <UButton icon="i-lucide-pencil" size="xs" color="neutral" variant="ghost" @click="openEdit(brand)" />
-                                <UButton icon="i-lucide-trash-2" size="xs" color="error" variant="ghost" @click="confirmDelete(brand)" />
+                                <UButton v-if="can('marcas.update')" icon="i-lucide-pencil" size="xs" color="neutral" variant="ghost" @click="openEdit(brand)" />
+                                <UButton v-if="can('marcas.delete')" icon="i-lucide-trash-2" size="xs" color="error" variant="ghost" @click="confirmDelete(brand)" />
                             </div>
                         </td>
                     </tr>
@@ -291,8 +293,8 @@ function destroy() {
                         <img v-if="brand.logo_url" :src="brand.logo_url" :alt="brand.name" class="h-full w-full object-contain" />
                         <UIcon v-else name="i-lucide-image" class="h-10 w-10 rk-text-muted" />
                         <div class="absolute right-2 top-2 flex gap-1 opacity-0 transition-opacity group-hover:opacity-100">
-                            <UButton icon="i-lucide-pencil" size="xs" color="neutral" variant="solid" @click="openEdit(brand)" />
-                            <UButton icon="i-lucide-trash-2" size="xs" color="error" variant="solid" @click="confirmDelete(brand)" />
+                            <UButton v-if="can('marcas.update')" icon="i-lucide-pencil" size="xs" color="neutral" variant="solid" @click="openEdit(brand)" />
+                            <UButton v-if="can('marcas.delete')" icon="i-lucide-trash-2" size="xs" color="error" variant="solid" @click="confirmDelete(brand)" />
                         </div>
                     </div>
                     <!-- Info -->
@@ -384,7 +386,7 @@ function destroy() {
             <template #footer>
                 <div class="flex justify-end gap-2">
                     <UButton color="neutral" variant="ghost" @click="deleteOpen = false">Cancelar</UButton>
-                    <UButton color="error" variant="solid" @click="destroy">Eliminar</UButton>
+                    <UButton v-if="can('marcas.delete')" color="error" variant="solid" @click="destroy">Eliminar</UButton>
                 </div>
             </template>
         </UModal>

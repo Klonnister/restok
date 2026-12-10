@@ -6,10 +6,12 @@ import { useBreakpoints, breakpointsTailwind } from '@vueuse/core'
 import AppLayout from '@/layouts/app/AppLayout.vue'
 import StatCard from '@/components/StatCard.vue'
 import type { Order } from '@/types'
+import { usePermissions } from '@/composables/usePermissions'
 
 defineOptions({ layout: AppLayout })
 
 const toast = useToast()
+const { can } = usePermissions()
 const page  = usePage<{ currentTypeId: number }>()
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -40,7 +42,7 @@ const props = defineProps<{
 const STORAGE_KEY = 'restok:orders:view'
 
 const view = ref<'list' | 'cards'>(
-    (localStorage.getItem(STORAGE_KEY) as 'list' | 'cards') ?? 'list'
+    (localStorage.getItem(STORAGE_KEY) as 'list' | 'cards') ?? 'cards'
 )
 
 function setView(v: 'list' | 'cards') {
@@ -301,6 +303,44 @@ function destroy() {
         },
     })
 }
+
+// ─── Fulfill (actualización parcial) ─────────────────────────────────────────
+
+const fulfillOpen  = ref(false)
+const fulfillOrder = ref<Order | null>(null)
+
+const fulfillForm = useForm({
+    status:           '',
+    fulfillment_type: '',
+    notes:            '',
+})
+
+function openFulfill(order: Order) {
+    fulfillOrder.value           = order
+    fulfillForm.status           = order.status
+    fulfillForm.fulfillment_type = order.fulfillment_type
+    fulfillForm.notes            = ''
+    fulfillOpen.value            = true
+}
+
+function fulfill() {
+    if (!fulfillOrder.value) { return }
+    fulfillForm
+        .transform(data => ({
+            status:           data.status,
+            fulfillment_type: data.fulfillment_type,
+            notes:            data.notes || null,
+        }))
+        .patch(`/pedidos/${fulfillOrder.value.id}/fulfill`, {
+            preserveScroll: true,
+            onSuccess: () => {
+                fulfillOpen.value  = false
+                fulfillOrder.value = null
+                fulfillForm.reset()
+                toast.add({ title: 'Pedido actualizado', color: 'success' })
+            },
+        })
+}
 </script>
 
 <template>
@@ -329,7 +369,7 @@ function destroy() {
                         <UIcon name="i-lucide-layout-grid" class="h-4 w-4" />
                     </button>
                 </div>
-                <UButton color="neutral" variant="solid" icon="i-lucide-plus" @click="openCreate">
+                <UButton v-if="can('pedidos.create')" color="neutral" variant="solid" icon="i-lucide-plus" @click="openCreate">
                     Nuevo pedido
                 </UButton>
             </div>
@@ -406,18 +446,23 @@ function destroy() {
                         <td class="px-4 py-3 rk-text-muted">{{ order.fulfillment_label }}</td>
                         <td class="px-4 py-3">
                             <USelect
+                                v-if="can('pedidos.update')"
                                 :model-value="order.status"
                                 :items="statusOptions"
                                 size="sm"
                                 class="w-40"
                                 @update:model-value="status => updateStatus(order, status)"
                             />
+                            <UBadge v-else :color="(statusColor[order.status] as any)" variant="subtle" size="sm">
+                                {{ order.status_label }}
+                            </UBadge>
                         </td>
                         <td class="px-4 py-3 text-xs rk-text-muted">{{ formatDate(order.created_at) }}</td>
                         <td class="px-4 py-3 text-right">
                             <div class="flex items-center justify-end gap-1">
                                 <UButton icon="i-lucide-eye" size="xs" color="neutral" variant="ghost" @click="openDetail(order)" />
-                                <UButton icon="i-lucide-trash-2" size="xs" color="error" variant="ghost" @click="confirmDelete(order)" />
+                                <UButton v-if="can('pedidos.fulfill')" icon="i-lucide-clipboard-check" size="xs" color="info" variant="ghost" @click="openFulfill(order)" />
+                                <UButton v-if="can('pedidos.delete')" icon="i-lucide-trash-2" size="xs" color="error" variant="ghost" @click="confirmDelete(order)" />
                             </div>
                         </td>
                     </tr>
@@ -452,7 +497,7 @@ function destroy() {
                 >
                     <!-- Cabecera -->
                     <div class="relative p-4 rk-bg-elevated">
-                        <div class="mb-2 flex items-center justify-between">
+                        <div class="mb-2 flex items-center gap-2">
                             <span class="font-mono text-xs rk-text-muted">#{{ order.id }}</span>
                             <UBadge :color="(statusColor[order.status] as any)" variant="subtle" size="xs">
                                 {{ order.status_label }}
@@ -461,7 +506,8 @@ function destroy() {
                         <p class="truncate text-sm font-medium leading-snug rk-text-strong">{{ order.customer?.name ?? '—' }}</p>
                         <div class="absolute right-2 top-2 flex gap-1 opacity-0 transition-opacity group-hover:opacity-100">
                             <UButton icon="i-lucide-eye" size="xs" color="neutral" variant="solid" @click="openDetail(order)" />
-                            <UButton icon="i-lucide-trash-2" size="xs" color="error" variant="solid" @click="confirmDelete(order)" />
+                            <UButton v-if="can('pedidos.fulfill')" icon="i-lucide-clipboard-check" size="xs" color="info" variant="solid" @click="openFulfill(order)" />
+                            <UButton v-if="can('pedidos.delete')" icon="i-lucide-trash-2" size="xs" color="error" variant="solid" @click="confirmDelete(order)" />
                         </div>
                     </div>
                     <!-- Info -->
@@ -726,6 +772,61 @@ function destroy() {
             </template>
         </USlideover>
 
+        <!-- ── Slideover: Fulfill ───────────────────────────────────────── -->
+        <USlideover v-model:open="fulfillOpen" :side="slideoverSide" :ui="slideoverUi">
+            <template #content>
+                <div class="flex h-full flex-col">
+                    <div class="flex items-center justify-between border-b px-6 py-4 rk-border-muted">
+                        <div>
+                            <h2 class="text-base font-semibold rk-text-strong">Actualizar pedido</h2>
+                            <p class="mt-0.5 text-xs rk-text-muted">#{{ fulfillOrder?.id }}</p>
+                        </div>
+                        <UButton icon="i-lucide-x" variant="ghost" size="sm" @click="fulfillOpen = false" />
+                    </div>
+
+                    <div class="flex-1 space-y-4 overflow-y-auto px-6 py-5">
+                        <UFormField label="Estado" :error="fulfillForm.errors.status">
+                            <USelect
+                                v-model="fulfillForm.status"
+                                :items="statusOptions"
+                                class="w-full"
+                            />
+                        </UFormField>
+
+                        <UFormField label="Tipo de entrega" :error="fulfillForm.errors.fulfillment_type">
+                            <USelect
+                                v-model="fulfillForm.fulfillment_type"
+                                :items="fulfillmentOptions"
+                                class="w-full"
+                            />
+                        </UFormField>
+
+                        <UFormField label="Agregar nota" description="Se añadirá a las notas existentes del pedido." :error="fulfillForm.errors.notes">
+                            <UTextarea
+                                v-model="fulfillForm.notes"
+                                placeholder="Instrucciones adicionales..."
+                                :rows="3"
+                                class="w-full"
+                            />
+                        </UFormField>
+
+                        <div v-if="fulfillOrder?.notes" class="flex gap-3 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 dark:border-amber-700 dark:bg-amber-950/40">
+                            <UIcon name="i-lucide-message-square-warning" class="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
+                            <div>
+                                <p class="mb-0.5 text-xs font-semibold uppercase tracking-wider text-amber-700 dark:text-amber-400">Notas actuales</p>
+                                <p class="text-sm text-amber-900 dark:text-amber-200">{{ fulfillOrder.notes }}</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="flex justify-end gap-2 border-t px-6 py-4 rk-border-muted">
+                        <UButton variant="ghost" color="neutral" @click="fulfillOpen = false">Cancelar</UButton>
+                        <UButton color="neutral" variant="solid" :loading="fulfillForm.processing" @click="fulfill">Guardar</UButton>
+                    </div>
+                </div>
+            </template>
+        </USlideover>
+
         <!-- ── Modal: Eliminar ───────────────────────────────────────────── -->
         <UModal v-model:open="deleteOpen" title="Eliminar pedido">
             <template #body>
@@ -738,7 +839,7 @@ function destroy() {
             <template #footer>
                 <div class="flex justify-end gap-2">
                     <UButton color="neutral" variant="ghost" @click="deleteOpen = false">Cancelar</UButton>
-                    <UButton color="error" variant="solid" @click="destroy">Eliminar</UButton>
+                    <UButton v-if="can('pedidos.delete')" color="error" variant="solid" @click="destroy">Eliminar</UButton>
                 </div>
             </template>
         </UModal>

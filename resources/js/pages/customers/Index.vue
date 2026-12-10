@@ -8,10 +8,12 @@ import StatCard from '@/components/StatCard.vue'
 import PhoneInput from '@/components/PhoneInput.vue'
 import { parsePhoneNumber } from 'libphonenumber-js'
 import type { Customer } from '@/types'
+import { usePermissions } from '@/composables/usePermissions'
 
 defineOptions({ layout: AppLayout })
 
 const toast = useToast()
+const { can } = usePermissions()
 
 function formatPhone(phone: string | null): string {
     if (!phone) return '—'
@@ -53,6 +55,17 @@ const breakpoints   = useBreakpoints(breakpointsTailwind)
 const isMobile      = breakpoints.smaller('lg')
 const slideoverSide = computed(() => isMobile.value ? 'bottom' as const : 'right' as const)
 const slideoverUi   = computed(() => isMobile.value ? { content: 'rounded-t-2xl' } : {})
+
+// ─── Vista ────────────────────────────────────────────────────────────────────
+
+const STORAGE_KEY = 'restok:customers:view'
+const view = ref<'table' | 'cards'>(
+    (localStorage.getItem(STORAGE_KEY) as 'table' | 'cards') ?? 'cards'
+)
+function setView(v: 'table' | 'cards') {
+    view.value = v
+    localStorage.setItem(STORAGE_KEY, v)
+}
 
 // ─── Filtros server-side ─────────────────────────────────────────────────────
 
@@ -163,7 +176,7 @@ function update() {
 
 // ─── Eliminar ─────────────────────────────────────────────────────────────────
 
-const deleteOpen      = ref(false)
+const deleteOpen       = ref(false)
 const deletingCustomer = ref<Customer | null>(null)
 
 function confirmDelete(customer: Customer) {
@@ -193,9 +206,27 @@ function destroy() {
                 <h1 class="text-2xl font-bold rk-text-strong">Clientes</h1>
                 <p class="mt-1 text-sm rk-text-muted">Gestión de clientes registrados</p>
             </div>
-            <UButton color="neutral" variant="solid" icon="i-lucide-plus" @click="openCreate">
-                Nuevo cliente
-            </UButton>
+            <div class="flex items-center gap-2">
+                <div class="flex overflow-hidden rounded rk-border-card">
+                    <button
+                        class="px-2.5 py-2 transition-colors"
+                        :class="view === 'table' ? 'rk-bg-elevated rk-text-strong' : 'rk-text-muted hover:rk-text-strong'"
+                        @click="setView('table')"
+                    >
+                        <UIcon name="i-lucide-list" class="h-4 w-4" />
+                    </button>
+                    <button
+                        class="border-l px-2.5 py-2 transition-colors rk-border-muted"
+                        :class="view === 'cards' ? 'rk-bg-elevated rk-text-strong' : 'rk-text-muted hover:rk-text-strong'"
+                        @click="setView('cards')"
+                    >
+                        <UIcon name="i-lucide-layout-grid" class="h-4 w-4" />
+                    </button>
+                </div>
+                <UButton v-if="can('clientes.create')" color="neutral" variant="solid" icon="i-lucide-plus" @click="openCreate">
+                    Nuevo cliente
+                </UButton>
+            </div>
         </div>
 
         <!-- Stats -->
@@ -218,10 +249,7 @@ function destroy() {
             />
             <USelect
                 v-model="statusFilter"
-                :items="[
-                    { label: 'Activos',    value: 'active' },
-                    { label: 'Bloqueados', value: 'blocked' },
-                ]"
+                :items="statusOptions"
                 placeholder="Por estado"
                 class="w-full sm:w-44"
             />
@@ -234,51 +262,98 @@ function destroy() {
             />
         </div>
 
-        <!-- Tabla -->
-        <div class="overflow-x-auto rounded rk-border-card">
-            <table class="w-full min-w-140 text-sm">
-                <thead>
-                    <tr class="border-b rk-border-muted">
-                        <th class="px-4 py-3 text-left font-normal rk-text-muted">Nombre</th>
-                        <th class="px-4 py-3 text-left font-normal rk-text-muted">Teléfono</th>
-                        <th class="px-4 py-3 text-left font-normal rk-text-muted">Email</th>
-                        <th class="px-4 py-3 text-center font-normal rk-text-muted">Estado</th>
-                        <th class="px-4 py-3 text-right font-normal rk-text-muted">Acciones</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr
-                        v-for="customer in props.customers.data"
-                        :key="customer.id"
-                        class="border-b last:border-0 rk-border-muted"
-                    >
-                        <td class="px-4 py-3 rk-text-strong">{{ customer.name }}</td>
-                        <td class="px-4 py-3 rk-text-muted">{{ formatPhone(customer.phone) }}</td>
-                        <td class="px-4 py-3 rk-text-muted">{{ customer.email ?? '—' }}</td>
-                        <td class="px-4 py-3 text-center">
+        <!-- Vista: tabla -->
+        <template v-if="view === 'table'">
+            <div class="overflow-x-auto rounded rk-border-card">
+                <table class="w-full min-w-140 text-sm">
+                    <thead>
+                        <tr class="border-b rk-border-muted">
+                            <th class="px-4 py-3 text-left font-normal rk-text-muted">Nombre</th>
+                            <th class="px-4 py-3 text-left font-normal rk-text-muted">Teléfono</th>
+                            <th class="px-4 py-3 text-left font-normal rk-text-muted">Email</th>
+                            <th class="px-4 py-3 text-center font-normal rk-text-muted">Estado</th>
+                            <th class="px-4 py-3 text-right font-normal rk-text-muted">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr
+                            v-for="customer in props.customers.data"
+                            :key="customer.id"
+                            class="border-b last:border-0 rk-border-muted"
+                        >
+                            <td class="px-4 py-3 rk-text-strong">{{ customer.name }}</td>
+                            <td class="px-4 py-3 rk-text-muted">{{ formatPhone(customer.phone) }}</td>
+                            <td class="px-4 py-3 rk-text-muted">{{ customer.email ?? '—' }}</td>
+                            <td class="px-4 py-3 text-center">
+                                <UBadge
+                                    :color="customer.status === 'active' ? 'success' : 'error'"
+                                    variant="subtle"
+                                    size="sm"
+                                >
+                                    {{ customer.status === 'active' ? 'Activo' : 'Bloqueado' }}
+                                </UBadge>
+                            </td>
+                            <td class="px-4 py-3 text-right">
+                                <div class="flex items-center justify-end gap-1">
+                                    <UButton v-if="can('clientes.update')" icon="i-lucide-pencil" size="xs" color="neutral" variant="ghost" @click="openEdit(customer)" />
+                                    <UButton v-if="can('clientes.delete')" icon="i-lucide-trash-2" size="xs" color="error" variant="ghost" @click="confirmDelete(customer)" />
+                                </div>
+                            </td>
+                        </tr>
+                        <tr v-if="props.customers.data.length === 0">
+                            <td colspan="5" class="px-4 py-8 text-center rk-text-muted">
+                                No se encontraron clientes.
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </template>
+
+        <!-- Vista: cards -->
+        <template v-else>
+            <div
+                v-if="props.customers.data.length > 0"
+                class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
+            >
+                <div
+                    v-for="customer in props.customers.data"
+                    :key="customer.id"
+                    class="flex flex-col gap-3 rounded-lg p-4 rk-border-card"
+                >
+                    <div class="flex items-start justify-between gap-2">
+                        <div class="min-w-0">
+                            <p class="truncate font-semibold rk-text-strong">{{ customer.name }}</p>
                             <UBadge
                                 :color="customer.status === 'active' ? 'success' : 'error'"
                                 variant="subtle"
                                 size="sm"
+                                class="mt-1"
                             >
                                 {{ customer.status === 'active' ? 'Activo' : 'Bloqueado' }}
                             </UBadge>
-                        </td>
-                        <td class="px-4 py-3 text-right">
-                            <div class="flex items-center justify-end gap-1">
-                                <UButton icon="i-lucide-pencil" size="xs" color="neutral" variant="ghost" @click="openEdit(customer)" />
-                                <UButton icon="i-lucide-trash-2" size="xs" color="error" variant="ghost" @click="confirmDelete(customer)" />
-                            </div>
-                        </td>
-                    </tr>
-                    <tr v-if="props.customers.data.length === 0">
-                        <td colspan="5" class="px-4 py-8 text-center rk-text-muted">
-                            No se encontraron clientes.
-                        </td>
-                    </tr>
-                </tbody>
-            </table>
-        </div>
+                        </div>
+                        <div class="flex shrink-0 gap-1">
+                            <UButton v-if="can('clientes.update')" icon="i-lucide-pencil" size="xs" color="neutral" variant="ghost" @click="openEdit(customer)" />
+                            <UButton v-if="can('clientes.delete')" icon="i-lucide-trash-2" size="xs" color="error" variant="ghost" @click="confirmDelete(customer)" />
+                        </div>
+                    </div>
+                    <div class="space-y-1 text-sm rk-text-muted">
+                        <div class="flex items-center gap-2">
+                            <UIcon name="i-lucide-phone" class="h-3.5 w-3.5 shrink-0" />
+                            <span>{{ formatPhone(customer.phone) }}</span>
+                        </div>
+                        <div v-if="customer.email" class="flex items-center gap-2">
+                            <UIcon name="i-lucide-mail" class="h-3.5 w-3.5 shrink-0" />
+                            <span class="truncate">{{ customer.email }}</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <p v-else class="py-8 text-center text-sm rk-text-muted">
+                No se encontraron clientes.
+            </p>
+        </template>
 
         <!-- Paginación -->
         <div v-if="props.customers.meta.last_page > 1" class="mt-4 flex justify-center">
@@ -381,7 +456,7 @@ function destroy() {
             <template #footer>
                 <div class="flex justify-end gap-2">
                     <UButton color="neutral" variant="ghost" @click="deleteOpen = false">Cancelar</UButton>
-                    <UButton color="error" variant="solid" @click="destroy">Eliminar</UButton>
+                    <UButton v-if="can('clientes.delete')" color="error" variant="solid" @click="destroy">Eliminar</UButton>
                 </div>
             </template>
         </UModal>

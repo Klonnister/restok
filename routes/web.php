@@ -90,6 +90,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/pedidos', [OrderController::class, 'index'])->name('orders.index');
         Route::post('/pedidos', [OrderController::class, 'store'])->name('orders.store');
         Route::patch('/pedidos/{order}/status', [OrderController::class, 'updateStatus'])->name('orders.updateStatus');
+        Route::patch('/pedidos/{order}/fulfill', [OrderController::class, 'fulfill'])->name('orders.fulfill');
         Route::delete('/pedidos/{order}', [OrderController::class, 'destroy'])->name('orders.destroy');
     });
 

@@ -17,6 +17,8 @@ export type ProductType = {
     code: string
     icon: string | null
     accepts_orders: boolean
+    accepts_brand: boolean
+    accepts_category: boolean
     name: string
 }
 
@@ -26,6 +28,7 @@ export type ClosedPeriod = {
     starts_at: string | null
     ends_at: string | null
     reason: string | null
+    repeats_yearly: boolean
 }
 
 export type Schedule = {
@@ -108,6 +111,7 @@ export type Product = {
     price: number
     is_available: boolean
     image_url: string | null
-    category: Category
-    product_type: ProductType
+    category: { id: number; name: string } | null
+    brand:    { id: number; name: string } | null
+    product_type: { id: number; name: string }
 }
