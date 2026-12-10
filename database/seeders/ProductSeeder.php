@@ -45,6 +45,17 @@ class ProductSeeder extends Seeder
             'is_available' => true,
         ]);
 
+        Product::create([
+            'category_id' => $comida->id,
+            'product_type_id' => $dish->id,
+            'name' => 'Churrasco con papas',
+            'description' => 'Corte de res a la parrilla con papas fritas',
+            'price' => 75.00,
+            'sale_price' => 60.00,
+            'sale_percentage' => 20.00,
+            'is_available' => true,
+        ]);
+
         // --- Shampoos ---
         Product::create([
             'category_id' => $utiles->id,

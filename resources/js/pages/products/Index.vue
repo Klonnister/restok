@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, watch } from 'vue'
+import { ref, computed, watch, nextTick } from 'vue'
 import { useBreakpoints, breakpointsTailwind } from '@vueuse/core'
 import { useForm, usePage, router } from '@inertiajs/vue3'
 import { useToast } from '@nuxt/ui/composables/useToast'
@@ -139,13 +139,30 @@ function goToPage(n: number) {
 const createOpen = ref(false)
 
 const createForm = useForm({
-    name:         '',
-    description:  '',
-    price:        0,
-    category_id:  null as number | null,
-    brand_id:     null as number | null,
-    is_available: true,
-    image:        null as File | null,
+    name:            '',
+    description:     '',
+    price:           0,
+    sale_price:      null as number | null,
+    sale_percentage: null as number | null,
+    category_id:     null as number | null,
+    brand_id:        null as number | null,
+    is_available:    true,
+    image:           null as File | null,
+})
+
+let _createPctTrigger = false
+
+watch(() => createForm.sale_percentage, (pct) => {
+    _createPctTrigger = true
+    const v = typeof pct === 'number' && !isNaN(pct) && pct > 0 ? pct : null
+    createForm.sale_price = v && createForm.price > 0
+        ? Math.round(createForm.price * (1 - v / 100) * 100) / 100
+        : null
+    nextTick(() => { _createPctTrigger = false })
+})
+
+watch(() => createForm.sale_price, () => {
+    if (!_createPctTrigger) { createForm.sale_percentage = null }
 })
 
 function openCreate() {
@@ -170,25 +187,44 @@ const editOpen   = ref(false)
 const editingId  = ref<number | null>(null)
 
 const editForm = useForm({
-    name:         '',
-    description:  '',
-    price:        0,
-    category_id:  null as number | null,
-    brand_id:     null as number | null,
-    is_available: true,
-    image:        null as File | null,
+    name:            '',
+    description:     '',
+    price:           0,
+    sale_price:      null as number | null,
+    sale_percentage: null as number | null,
+    category_id:     null as number | null,
+    brand_id:        null as number | null,
+    is_available:    true,
+    image:           null as File | null,
+})
+
+let _editPctTrigger = false
+
+watch(() => editForm.sale_percentage, (pct) => {
+    _editPctTrigger = true
+    const v = typeof pct === 'number' && !isNaN(pct) && pct > 0 ? pct : null
+    editForm.sale_price = v && editForm.price > 0
+        ? Math.round(editForm.price * (1 - v / 100) * 100) / 100
+        : null
+    nextTick(() => { _editPctTrigger = false })
+})
+
+watch(() => editForm.sale_price, () => {
+    if (!_editPctTrigger) { editForm.sale_percentage = null }
 })
 
 function openEdit(product: Product) {
-    editingId.value       = product.id
-    editForm.name         = product.name
-    editForm.description  = product.description ?? ''
-    editForm.price        = product.price
-    editForm.category_id  = product.category?.id ?? null
-    editForm.brand_id     = product.brand?.id ?? null
-    editForm.is_available = product.is_available
-    editForm.image        = null
-    editOpen.value        = true
+    editingId.value          = product.id
+    editForm.name            = product.name
+    editForm.description     = product.description ?? ''
+    editForm.price           = product.price
+    editForm.sale_price      = product.sale_price
+    editForm.sale_percentage = product.sale_percentage
+    editForm.category_id     = product.category?.id ?? null
+    editForm.brand_id        = product.brand?.id ?? null
+    editForm.is_available    = product.is_available
+    editForm.image           = null
+    editOpen.value           = true
 }
 
 function update() {
@@ -339,8 +375,12 @@ function availabilityColor(available: boolean) {
                         </td>
                         <td v-if="acceptsCategory" class="px-4 py-3 rk-text-muted">{{ product.category?.name ?? '—' }}</td>
                         <td v-if="acceptsBrand"    class="px-4 py-3 rk-text-muted">{{ product.brand?.name    ?? '—' }}</td>
-                        <td class="px-4 py-3 text-right rk-text-strong">
-                            Q{{ product.price.toFixed(2) }}
+                        <td class="px-4 py-3 text-right">
+                            <div v-if="product.sale_price">
+                                <p class="text-sm font-semibold text-red-500 dark:text-red-400">Q{{ product.sale_price.toFixed(2) }}</p>
+                                <p class="text-xs line-through rk-text-muted">Q{{ product.price.toFixed(2) }}</p>
+                            </div>
+                            <span v-else class="rk-text-strong">Q{{ product.price.toFixed(2) }}</span>
                         </td>
                         <td class="px-4 py-3 text-center">
                             <UBadge :color="availabilityColor(product.is_available)" variant="subtle" size="sm">
@@ -395,6 +435,13 @@ function availabilityColor(available: boolean) {
                         />
                         <UIcon v-else name="i-lucide-package" class="w-10 h-10 rk-text-muted" />
 
+                        <!-- Badge de oferta -->
+                        <div v-if="product.sale_price" class="absolute top-2 left-2">
+                            <UBadge color="error" variant="solid" size="xs">
+                                {{ product.sale_percentage ? `-${Math.round(product.sale_percentage)}%` : 'Oferta' }}
+                            </UBadge>
+                        </div>
+
                         <div class="absolute top-2 right-2 flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
                             <UButton v-if="can('productos.update')" icon="i-lucide-pencil" size="xs" color="neutral" variant="solid" @click="openEdit(product)" />
                             <UButton v-if="can('productos.delete')" icon="i-lucide-trash-2" size="xs" color="error" variant="solid" @click="confirmDelete(product)" />
@@ -408,7 +455,12 @@ function availabilityColor(available: boolean) {
                         <p v-if="acceptsBrand    && product.brand"    class="text-xs rk-text-muted">{{ product.brand.name }}</p>
 
                         <div class="flex items-center justify-between mt-auto pt-2">
-                            <span class="text-sm font-semibold rk-text-strong">Q{{ product.price.toFixed(2) }}</span>
+                            <div>
+                                <span v-if="product.sale_price" class="text-sm font-semibold text-red-500 dark:text-red-400">Q{{ product.sale_price.toFixed(2) }}</span>
+                                <span :class="product.sale_price ? 'ml-1 text-xs line-through rk-text-muted' : 'text-sm font-semibold rk-text-strong'">
+                                    Q{{ product.price.toFixed(2) }}
+                                </span>
+                            </div>
                             <UBadge :color="availabilityColor(product.is_available)" variant="subtle" size="xs">
                                 {{ product.is_available ? 'Disponible' : 'No disponible' }}
                             </UBadge>
@@ -454,6 +506,15 @@ function availabilityColor(available: boolean) {
                         <UFormField label="Precio (Q)" :error="createForm.errors.price">
                             <UInput v-model.number="createForm.price" type="number" step="0.01" min="0" class="w-full" />
                         </UFormField>
+
+                        <div class="flex gap-3">
+                            <UFormField label="Precio oferta (Q)" :error="createForm.errors.sale_price" class="flex-1">
+                                <UInput v-model.number="createForm.sale_price" type="number" step="0.01" min="0" placeholder="Opcional" class="w-full" />
+                            </UFormField>
+                            <UFormField label="Descuento (%)" :error="createForm.errors.sale_percentage" class="flex-1">
+                                <UInput v-model.number="createForm.sale_percentage" type="number" step="0.01" min="0" max="99.99" placeholder="Opcional" class="w-full" />
+                            </UFormField>
+                        </div>
 
                         <UFormField v-if="acceptsCategory" label="Categoría" :error="createForm.errors.category_id">
                             <USelect v-model="createForm.category_id" :items="categoryItems" placeholder="Selecciona una categoría" class="w-full" />
@@ -501,6 +562,15 @@ function availabilityColor(available: boolean) {
                         <UFormField label="Precio (Q)" :error="editForm.errors.price">
                             <UInput v-model.number="editForm.price" type="number" step="0.01" min="0" class="w-full" />
                         </UFormField>
+
+                        <div class="flex gap-3">
+                            <UFormField label="Precio oferta (Q)" :error="editForm.errors.sale_price" class="flex-1">
+                                <UInput v-model.number="editForm.sale_price" type="number" step="0.01" min="0" placeholder="Opcional" class="w-full" />
+                            </UFormField>
+                            <UFormField label="Descuento (%)" :error="editForm.errors.sale_percentage" class="flex-1">
+                                <UInput v-model.number="editForm.sale_percentage" type="number" step="0.01" min="0" max="99.99" placeholder="Opcional" class="w-full" />
+                            </UFormField>
+                        </div>
 
                         <UFormField v-if="acceptsCategory" label="Categoría" :error="editForm.errors.category_id">
                             <USelect v-model="editForm.category_id" :items="categoryItems" class="w-full" />

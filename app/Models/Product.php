@@ -31,6 +31,8 @@ class Product extends Model implements HasMedia
         'name',
         'description',
         'price',
+        'sale_price',
+        'sale_percentage',
         'is_available',
     ];
 
@@ -38,6 +40,8 @@ class Product extends Model implements HasMedia
     {
         return [
             'price' => 'decimal:2',
+            'sale_price' => 'decimal:2',
+            'sale_percentage' => 'decimal:2',
             'is_available' => 'boolean',
         ];
     }
