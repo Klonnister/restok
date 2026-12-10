@@ -19,6 +19,7 @@ class ProductTypeResource extends JsonResource
             'accepts_orders' => $this->accepts_orders,
             'accepts_brand' => $this->accepts_brand,
             'accepts_category' => $this->accepts_category,
+            'accepts_dine_in' => $this->accepts_dine_in,
             'name' => $this->name,
         ];
     }

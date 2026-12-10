@@ -4,7 +4,7 @@ import { useColorMode } from '@vueuse/core'
 import { useToast } from '@nuxt/ui/composables/useToast'
 import { computed, ref, watch } from 'vue'
 
-type ProductType = { id: number; code: string; icon: string | null; accepts_orders: boolean; accepts_brand: boolean; accepts_category: boolean; name: string }
+type ProductType = { id: number; code: string; icon: string | null; accepts_orders: boolean; accepts_brand: boolean; accepts_category: boolean; accepts_dine_in: boolean; name: string }
 
 const page = usePage<{
     auth:          { user: { name: string; email: string }; permissions: string[] }

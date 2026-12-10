@@ -29,6 +29,7 @@ class ProductTypeRequest extends FormRequest
             'accepts_orders' => ['required', 'boolean'],
             'accepts_brand' => ['required', 'boolean'],
             'accepts_category' => ['required', 'boolean'],
+            'accepts_dine_in' => ['required', 'boolean'],
             'name' => [
                 'required', 'string', 'min:3', 'max:120',
                 Rule::unique('product_types', 'name')->ignore($productType),
@@ -44,6 +45,7 @@ class ProductTypeRequest extends FormRequest
             'accepts_orders' => 'acepta pedidos',
             'accepts_brand' => 'acepta marcas',
             'accepts_category' => 'acepta categorías',
+            'accepts_dine_in' => 'acepta consumo en el lugar',
             'name' => 'nombre',
         ];
     }
