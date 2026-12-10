@@ -7,7 +7,6 @@ use App\Http\Requests\OrderRequest;
 use App\Http\Requests\OrderStatusRequest;
 use App\Http\Resources\OrderResource;
 use App\Models\Bundle;
-use App\Models\Customer;
 use App\Models\Order;
 use App\Models\Product;
 use App\Models\ProductType;
@@ -50,7 +49,6 @@ class OrderController extends Controller
             'orders' => OrderResource::collection($query->paginate(15)),
             'filters' => $filters,
             'stats' => $stats,
-            'customers' => Customer::orderBy('name')->get(['id', 'name'])->toArray(),
             'bundles' => Bundle::where('is_active', true)->with('media')->orderBy('name')->get()->map(fn ($b) => [
                 'id' => $b->id,
                 'name' => $b->name,
@@ -83,11 +81,15 @@ class OrderController extends Controller
             if ($rawItem['type'] === 'product') {
                 $product = Product::findOrFail($rawItem['product_id']);
                 $unitPrice = (float) $product->price;
+                $salePrice = $product->sale_price ? (float) $product->sale_price : null;
+                $salePercentage = $product->sale_percentage ? (float) $product->sale_percentage : null;
                 $name = $product->name;
                 $lines = [];
             } else {
                 $bundle = Bundle::with('products')->findOrFail($rawItem['bundle_id']);
                 $unitPrice = (float) $bundle->price;
+                $salePrice = null;
+                $salePercentage = null;
                 $name = $bundle->name;
                 $lines = $bundle->products->map(fn ($p) => [
                     'product_id' => $p->id,
@@ -96,7 +98,7 @@ class OrderController extends Controller
                 ])->toArray();
             }
 
-            $subtotal = $unitPrice * $rawItem['quantity'];
+            $subtotal = ($salePrice ?? $unitPrice) * $rawItem['quantity'];
             $total += $subtotal;
 
             $orderItem = $order->items()->create([
@@ -105,6 +107,72 @@ class OrderController extends Controller
                 'bundle_id' => $rawItem['bundle_id'] ?? null,
                 'name' => $name,
                 'unit_price' => $unitPrice,
+                'sale_price' => $salePrice,
+                'sale_percentage' => $salePercentage,
+                'quantity' => $rawItem['quantity'],
+                'subtotal' => $subtotal,
+                'notes' => $rawItem['notes'] ?? null,
+            ]);
+
+            foreach ($lines as $line) {
+                $orderItem->lines()->create($line);
+            }
+        }
+
+        $order->update(['total' => $total]);
+
+        return redirect()->route('orders.index');
+    }
+
+    public function update(OrderRequest $request, Order $order): RedirectResponse
+    {
+        if (! $request->user()->can('pedidos.update')) {
+            return back()->with('error', 'No tienes permiso para editar pedidos.');
+        }
+
+        $order->update([
+            'customer_id' => $request->customer_id,
+            'fulfillment_type' => $request->fulfillment_type,
+            'notes' => $request->notes,
+        ]);
+
+        $order->items()->each(fn ($item) => $item->lines()->delete());
+        $order->items()->delete();
+
+        $total = 0;
+
+        foreach ($request->items as $rawItem) {
+            if ($rawItem['type'] === 'product') {
+                $product = Product::findOrFail($rawItem['product_id']);
+                $unitPrice = (float) $product->price;
+                $salePrice = $product->sale_price ? (float) $product->sale_price : null;
+                $salePercentage = $product->sale_percentage ? (float) $product->sale_percentage : null;
+                $name = $product->name;
+                $lines = [];
+            } else {
+                $bundle = Bundle::with('products')->findOrFail($rawItem['bundle_id']);
+                $unitPrice = (float) $bundle->price;
+                $salePrice = null;
+                $salePercentage = null;
+                $name = $bundle->name;
+                $lines = $bundle->products->map(fn ($p) => [
+                    'product_id' => $p->id,
+                    'product_name' => $p->name,
+                    'quantity' => $p->pivot->quantity,
+                ])->toArray();
+            }
+
+            $subtotal = ($salePrice ?? $unitPrice) * $rawItem['quantity'];
+            $total += $subtotal;
+
+            $orderItem = $order->items()->create([
+                'type' => $rawItem['type'],
+                'product_id' => $rawItem['product_id'] ?? null,
+                'bundle_id' => $rawItem['bundle_id'] ?? null,
+                'name' => $name,
+                'unit_price' => $unitPrice,
+                'sale_price' => $salePrice,
+                'sale_percentage' => $salePercentage,
                 'quantity' => $rawItem['quantity'],
                 'subtotal' => $subtotal,
                 'notes' => $rawItem['notes'] ?? null,

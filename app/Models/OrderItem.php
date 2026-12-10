@@ -19,6 +19,8 @@ class OrderItem extends Model
         'bundle_id',
         'name',
         'unit_price',
+        'sale_price',
+        'sale_percentage',
         'quantity',
         'subtotal',
         'notes',
@@ -27,9 +29,11 @@ class OrderItem extends Model
     protected function casts(): array
     {
         return [
-            'type'       => OrderItemType::class,
+            'type' => OrderItemType::class,
             'unit_price' => 'decimal:2',
-            'subtotal'   => 'decimal:2',
+            'sale_price' => 'decimal:2',
+            'sale_percentage' => 'decimal:2',
+            'subtotal' => 'decimal:2',
         ];
     }
 
