@@ -297,7 +297,52 @@ function destroy(period: ClosedPeriod) {
                 </UButton>
             </div>
 
-            <div class="overflow-x-auto rounded rk-border-card">
+            <!-- Mobile: cards -->
+            <div class="space-y-3 md:hidden">
+                <div
+                    v-for="period in closedPeriods"
+                    :key="period.id"
+                    class="rounded-lg p-4 rk-border-card"
+                >
+                    <div class="flex items-start justify-between gap-2">
+                        <div>
+                            <p class="font-semibold rk-text-strong">{{ period.reason ?? formatDate(period.date) }}</p>
+                            <p class="mt-0.5 text-xs rk-text-muted">{{ formatDate(period.date) }}</p>
+                            <div class="mt-1.5 flex flex-wrap items-center gap-1.5">
+                                <span v-if="period.starts_at && period.ends_at" class="text-xs rk-text-muted">
+                                    {{ period.starts_at }} – {{ period.ends_at }}
+                                </span>
+                                <UBadge v-else color="neutral" variant="subtle" size="xs">Todo el día</UBadge>
+                                <UBadge v-if="period.repeats_yearly" color="info" variant="subtle" size="xs">Anual</UBadge>
+                            </div>
+                        </div>
+                        <div class="flex shrink-0 items-center gap-1">
+                            <UButton
+                                v-if="can('horario.update')"
+                                icon="i-lucide-pencil"
+                                size="xs"
+                                color="neutral"
+                                variant="ghost"
+                                @click="openEdit(period)"
+                            />
+                            <UButton
+                                v-if="can('horario.delete')"
+                                icon="i-lucide-trash-2"
+                                size="xs"
+                                color="error"
+                                variant="ghost"
+                                @click="destroy(period)"
+                            />
+                        </div>
+                    </div>
+                </div>
+                <p v-if="closedPeriods.length === 0" class="py-6 text-center text-sm rk-text-muted">
+                    No hay cierres especiales registrados.
+                </p>
+            </div>
+
+            <!-- Desktop: tabla -->
+            <div class="hidden overflow-x-auto rounded md:block rk-border-card">
                 <table class="w-full min-w-120 text-sm">
                     <thead>
                         <tr class="border-b rk-border-muted">
