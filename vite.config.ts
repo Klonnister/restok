@@ -37,6 +37,16 @@ export default defineConfig({
                         content: 'fixed bg-default divide-y divide-default sm:ring ring-default sm:shadow-lg flex flex-col focus:outline-none z-50',
                     },
                 },
+                select: {
+                    slots: {
+                        content: 'z-[55]',
+                    },
+                },
+                selectMenu: {
+                    slots: {
+                        content: 'z-[55]',
+                    },
+                },
             },
         }),
         wayfinder({

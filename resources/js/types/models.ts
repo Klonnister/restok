@@ -19,6 +19,7 @@ export type ProductType = {
     accepts_orders: boolean
     accepts_brand: boolean
     accepts_category: boolean
+    accepts_dine_in: boolean
     name: string
 }
 
@@ -82,8 +83,12 @@ export type OrderItemLine = {
 export type OrderItem = {
     id: number
     type: 'product' | 'bundle'
+    product_id: number | null
+    bundle_id: number | null
     name: string
     unit_price: number
+    sale_price: number | null
+    sale_percentage: number | null
     quantity: number
     subtotal: number
     notes: string | null
@@ -93,7 +98,7 @@ export type OrderItem = {
 
 export type Order = {
     id: number
-    customer: { id: number; name: string } | null
+    customer: { id: number; name: string; phone: string } | null
     status: string
     status_label: string
     fulfillment_type: string
@@ -109,6 +114,8 @@ export type Product = {
     name: string
     description: string | null
     price: number
+    sale_price: number | null
+    sale_percentage: number | null
     is_available: boolean
     image_url: string | null
     category: { id: number; name: string } | null

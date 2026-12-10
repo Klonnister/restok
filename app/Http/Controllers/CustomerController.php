@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\CustomerRequest;
 use App\Http\Resources\CustomerResource;
 use App\Models\Customer;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -70,6 +71,25 @@ class CustomerController extends Controller
         $customer->delete();
 
         return redirect()->route('customers.index');
+    }
+
+    public function search(Request $request): JsonResponse
+    {
+        $q = $request->query('q', '');
+
+        if (strlen($q) < 4) {
+            return response()->json([]);
+        }
+
+        return response()->json(
+            Customer::where('status', 'active')
+                ->where(fn ($inner) => $inner->where('name', 'like', "%{$q}%")
+                    ->orWhere('phone', 'like', "%{$q}%"))
+                ->select('id', 'name', 'phone')
+                ->orderBy('name')
+                ->limit(10)
+                ->get()
+        );
     }
 
     private function normalizePhone(array $data): array

@@ -5,14 +5,17 @@ import { useToast } from '@nuxt/ui/composables/useToast'
 import { useBreakpoints, breakpointsTailwind } from '@vueuse/core'
 import AppLayout from '@/layouts/app/AppLayout.vue'
 import StatCard from '@/components/StatCard.vue'
-import type { Order } from '@/types'
+import type { Order, ProductType } from '@/types'
 import { usePermissions } from '@/composables/usePermissions'
 
 defineOptions({ layout: AppLayout })
 
 const toast = useToast()
 const { can } = usePermissions()
-const page  = usePage<{ currentTypeId: number }>()
+const page  = usePage<{ productTypes: ProductType[]; currentTypeId: number }>()
+
+const currentType   = computed(() => page.props.productTypes?.find(t => t.id === page.props.currentTypeId))
+const acceptsDineIn = computed(() => currentType.value?.accepts_dine_in ?? true)
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -23,18 +26,17 @@ interface PaginationMeta {
     total:        number
 }
 
-type SimpleCustomer = { id: number; name: string }
+type SimpleCustomer = { id: number; name: string; phone: string }
 type SimpleBundle   = { id: number; name: string; price: number; thumbnail_url: string | null }
 type ProductOption  = { id: number; name: string; thumbnail_url: string | null }
 
 // ─── Props ────────────────────────────────────────────────────────────────────
 
 const props = defineProps<{
-    orders:    { data: Order[], meta: PaginationMeta }
-    customers: SimpleCustomer[]
-    bundles:   SimpleBundle[]
-    filters:   { search?: string; status?: string; fulfillment_type?: string }
-    stats:     { total: number; pending: number; preparing: number; ready: number }
+    orders:  { data: Order[], meta: PaginationMeta }
+    bundles: SimpleBundle[]
+    filters: { search?: string; status?: string; fulfillment_type?: string }
+    stats:   { total: number; pending: number; preparing: number; ready: number }
 }>()
 
 // ─── Vista ────────────────────────────────────────────────────────────────────
@@ -217,9 +219,60 @@ const createForm = useForm({
     items:            [] as FormItem[],
 })
 
-const customerOptions = computed(() =>
-    props.customers.map(c => ({ label: c.name, value: c.id }))
-)
+// ─── Búsqueda asíncrona de clientes ──────────────────────────────────────────
+
+const customerSearchQuery    = ref('')
+const customerResults        = ref<SimpleCustomer[]>([])
+const isCustomerSearching    = ref(false)
+let   customerSearchDebounce: ReturnType<typeof setTimeout> | undefined
+
+function scheduleCustomerSearch() {
+    clearTimeout(customerSearchDebounce)
+    customerResults.value = []
+    if (customerSearchQuery.value.length < 4) { isCustomerSearching.value = false; return }
+    isCustomerSearching.value = true
+    customerSearchDebounce = setTimeout(async () => {
+        try {
+            const res  = await fetch(`/api/clientes/buscar?q=${encodeURIComponent(customerSearchQuery.value)}`)
+            const data = await res.json() as SimpleCustomer[]
+            customerResults.value = data
+        } finally { isCustomerSearching.value = false }
+    }, 350)
+}
+
+function clearCustomerSearch() {
+    clearTimeout(customerSearchDebounce)
+    customerSearchQuery.value = ''
+    customerResults.value     = []
+    isCustomerSearching.value = false
+}
+
+const createSelectedCustomer = ref<SimpleCustomer | null>(null)
+const editSelectedCustomer   = ref<SimpleCustomer | null>(null)
+
+function selectCreateCustomer(c: SimpleCustomer) {
+    createSelectedCustomer.value = c
+    createForm.customer_id       = c.id
+    clearCustomerSearch()
+}
+
+function clearCreateCustomer() {
+    createSelectedCustomer.value = null
+    createForm.customer_id       = null
+    clearCustomerSearch()
+}
+
+function selectEditCustomer(c: SimpleCustomer) {
+    editSelectedCustomer.value = c
+    editForm.customer_id       = c.id
+    clearCustomerSearch()
+}
+
+function clearEditCustomer() {
+    editSelectedCustomer.value = null
+    editForm.customer_id       = null
+    clearCustomerSearch()
+}
 
 const fulfillmentOptions = [
     { label: 'Para comer aquí', value: 'dine_in' },
@@ -232,6 +285,9 @@ const createTotal = computed(() =>
 
 function openCreate() {
     createForm.reset()
+    createForm.fulfillment_type  = acceptsDineIn.value ? 'dine_in' : 'takeout'
+    createSelectedCustomer.value = null
+    clearCustomerSearch()
     clearSearch()
     bundleQuery.value = ''
     addType.value     = 'product'
@@ -302,6 +358,93 @@ function destroy() {
             toast.add({ title: 'Pedido eliminado', color: 'neutral' })
         },
     })
+}
+
+// ─── Edición completa ─────────────────────────────────────────────────────────
+
+const editOpen     = ref(false)
+const editingOrder = ref<Order | null>(null)
+const editAddType  = ref<'product' | 'bundle'>('product')
+
+const editForm = useForm({
+    customer_id:      null as number | null,
+    fulfillment_type: 'dine_in',
+    notes:            '',
+    items:            [] as FormItem[],
+})
+
+const editTotal = computed(() =>
+    editForm.items.reduce((sum, i) => sum + i.unit_price * i.quantity, 0)
+)
+
+function openEdit(order: Order) {
+    editingOrder.value        = order
+    editForm.customer_id      = order.customer?.id ?? null
+    editForm.fulfillment_type = order.fulfillment_type
+    editForm.notes            = order.notes ?? ''
+    editForm.items            = order.items.map(i => ({
+        type:          i.type as 'product' | 'bundle',
+        product_id:    i.product_id,
+        bundle_id:     i.bundle_id,
+        name:          i.name,
+        unit_price:    i.unit_price,
+        quantity:      i.quantity,
+        thumbnail_url: i.thumbnail_url,
+    }))
+    editSelectedCustomer.value = order.customer
+        ? { id: order.customer.id, name: order.customer.name, phone: order.customer.phone }
+        : null
+    clearCustomerSearch()
+    clearSearch()
+    bundleQuery.value = ''
+    editAddType.value = 'product'
+    editOpen.value    = true
+}
+
+function addProductItemToEdit(p: ProductOption) {
+    editForm.items.push({
+        type: 'product', product_id: p.id, bundle_id: null,
+        name: p.name, unit_price: 0, quantity: 1, thumbnail_url: p.thumbnail_url,
+    })
+    clearSearch()
+}
+
+function addBundleItemToEdit(b: SimpleBundle) {
+    if (editForm.items.some(i => i.type === 'bundle' && i.bundle_id === b.id)) return
+    editForm.items.push({
+        type: 'bundle', product_id: null, bundle_id: b.id,
+        name: b.name, unit_price: b.price, quantity: 1, thumbnail_url: b.thumbnail_url,
+    })
+    bundleQuery.value = ''
+}
+
+function removeEditItem(index: number) {
+    editForm.items.splice(index, 1)
+}
+
+function update() {
+    if (! editingOrder.value) { return }
+    editForm
+        .transform(data => ({
+            customer_id:      data.customer_id,
+            fulfillment_type: data.fulfillment_type,
+            notes:            data.notes || null,
+            items: data.items.map(i => ({
+                type:       i.type,
+                product_id: i.product_id,
+                bundle_id:  i.bundle_id,
+                quantity:   i.quantity,
+            })),
+        }))
+        .put(`/pedidos/${editingOrder.value.id}`, {
+            preserveScroll: true,
+            onSuccess: () => {
+                editOpen.value    = false
+                editingOrder.value = null
+                editForm.reset()
+                toast.add({ title: 'Pedido actualizado exitosamente', color: 'success' })
+            },
+        })
 }
 
 // ─── Fulfill (actualización parcial) ─────────────────────────────────────────
@@ -401,6 +544,7 @@ function fulfill() {
                 class="w-full sm:w-48"
             />
             <USelect
+                v-if="acceptsDineIn"
                 v-model="filterFulfillment"
                 :items="[
                     { label: 'Para comer aquí', value: 'dine_in' },
@@ -440,13 +584,18 @@ function fulfill() {
                         class="border-b last:border-0 rk-border-muted"
                     >
                         <td class="px-4 py-3 font-mono text-xs rk-text-muted">#{{ order.id }}</td>
-                        <td class="px-4 py-3 rk-text-strong">{{ order.customer?.name ?? '—' }}</td>
+                        <td class="px-4 py-3">
+                            <p class="rk-text-strong">{{ order.customer?.name ?? '—' }}</p>
+                            <p v-if="order.customer?.phone" class="text-xs rk-text-muted">{{ order.customer.phone }}</p>
+                        </td>
                         <td class="px-4 py-3 rk-text-muted">{{ order.items.length }} item{{ order.items.length !== 1 ? 's' : '' }}</td>
                         <td class="px-4 py-3 font-medium rk-text-strong">{{ formatPrice(order.total) }}</td>
-                        <td class="px-4 py-3 rk-text-muted">{{ order.fulfillment_label }}</td>
+                        <td class="px-4 py-3 rk-text-muted">
+                            <span v-if="acceptsDineIn">{{ order.fulfillment_label }}</span>
+                        </td>
                         <td class="px-4 py-3">
                             <USelect
-                                v-if="can('pedidos.update')"
+                                v-if="can('pedidos.update') || can('pedidos.fulfill')"
                                 :model-value="order.status"
                                 :items="statusOptions"
                                 size="sm"
@@ -461,7 +610,8 @@ function fulfill() {
                         <td class="px-4 py-3 text-right">
                             <div class="flex items-center justify-end gap-1">
                                 <UButton icon="i-lucide-eye" size="xs" color="neutral" variant="ghost" @click="openDetail(order)" />
-                                <UButton v-if="can('pedidos.fulfill')" icon="i-lucide-clipboard-check" size="xs" color="info" variant="ghost" @click="openFulfill(order)" />
+                                <UButton v-if="can('pedidos.update')" icon="i-lucide-pencil" size="xs" color="neutral" variant="ghost" @click="openEdit(order)" />
+                                <UButton v-else-if="can('pedidos.fulfill')" icon="i-lucide-pencil" size="xs" color="neutral" variant="ghost" @click="openFulfill(order)" />
                                 <UButton v-if="can('pedidos.delete')" icon="i-lucide-trash-2" size="xs" color="error" variant="ghost" @click="confirmDelete(order)" />
                             </div>
                         </td>
@@ -503,17 +653,31 @@ function fulfill() {
                                 {{ order.status_label }}
                             </UBadge>
                         </div>
-                        <p class="truncate text-sm font-medium leading-snug rk-text-strong">{{ order.customer?.name ?? '—' }}</p>
+                        <div class="flex items-end justify-between gap-2">
+                            <div class="min-w-0 flex-1">
+                                <p class="truncate text-sm font-medium leading-snug rk-text-strong">{{ order.customer?.name ?? '—' }}</p>
+                                <p v-if="order.customer?.phone" class="truncate text-xs rk-text-muted">{{ order.customer.phone }}</p>
+                            </div>
+                            <USelect
+                                v-if="can('pedidos.update') || can('pedidos.fulfill')"
+                                :model-value="order.status"
+                                :items="statusOptions"
+                                size="xs"
+                                class="shrink-0"
+                                @update:model-value="(status: string) => updateStatus(order, status)"
+                            />
+                        </div>
                         <div class="absolute right-2 top-2 flex gap-1 opacity-0 transition-opacity group-hover:opacity-100">
                             <UButton icon="i-lucide-eye" size="xs" color="neutral" variant="solid" @click="openDetail(order)" />
-                            <UButton v-if="can('pedidos.fulfill')" icon="i-lucide-clipboard-check" size="xs" color="info" variant="solid" @click="openFulfill(order)" />
+                            <UButton v-if="can('pedidos.update')" icon="i-lucide-pencil" size="xs" color="neutral" variant="solid" @click="openEdit(order)" />
+                            <UButton v-else-if="can('pedidos.fulfill')" icon="i-lucide-pencil" size="xs" color="neutral" variant="solid" @click="openFulfill(order)" />
                             <UButton v-if="can('pedidos.delete')" icon="i-lucide-trash-2" size="xs" color="error" variant="solid" @click="confirmDelete(order)" />
                         </div>
                     </div>
                     <!-- Info -->
                     <div class="flex flex-1 flex-col gap-1 p-3 text-xs">
                         <div class="flex items-center justify-between rk-text-muted">
-                            <span>{{ order.fulfillment_label }}</span>
+                            <span v-if="acceptsDineIn">{{ order.fulfillment_label }}</span>
                             <span>{{ order.items.length }} item{{ order.items.length !== 1 ? 's' : '' }}</span>
                         </div>
                         <div class="mt-auto flex items-center justify-between border-t pt-2 rk-border-muted">
@@ -556,8 +720,9 @@ function fulfill() {
                             <div>
                                 <p class="mb-0.5 text-xs rk-text-muted">Cliente</p>
                                 <p class="rk-text-strong">{{ detailOrder.customer?.name ?? '—' }}</p>
+                                <p v-if="detailOrder.customer?.phone" class="text-xs rk-text-muted">{{ detailOrder.customer.phone }}</p>
                             </div>
-                            <div>
+                            <div v-if="acceptsDineIn">
                                 <p class="mb-0.5 text-xs rk-text-muted">Tipo de entrega</p>
                                 <p class="rk-text-strong">{{ detailOrder.fulfillment_label }}</p>
                             </div>
@@ -641,18 +806,50 @@ function fulfill() {
                     <div class="flex-1 space-y-4 overflow-y-auto px-6 py-5">
 
                         <UFormField label="Cliente" :error="createForm.errors.customer_id">
-                            <USelect
-                                v-model="createForm.customer_id"
-                                :items="customerOptions"
-                                placeholder="Seleccionar cliente..."
-                                class="w-full"
-                            />
+                            <div v-if="createSelectedCustomer" class="flex items-center gap-2 rounded border px-3 py-2 rk-border-card">
+                                <UIcon name="i-lucide-user" class="h-4 w-4 shrink-0 rk-text-muted" />
+                                <div class="min-w-0 flex-1">
+                                    <p class="text-sm rk-text-strong">{{ createSelectedCustomer.name }}</p>
+                                    <p class="text-xs rk-text-muted">{{ createSelectedCustomer.phone }}</p>
+                                </div>
+                                <UButton icon="i-lucide-x" size="xs" color="neutral" variant="ghost" @click="clearCreateCustomer" />
+                            </div>
+                            <div v-else>
+                                <UInput
+                                    v-model="customerSearchQuery"
+                                    placeholder="Buscar por nombre o teléfono (mín. 4 caracteres)..."
+                                    icon="i-lucide-search"
+                                    class="w-full"
+                                    @update:model-value="scheduleCustomerSearch"
+                                />
+                                <div v-if="customerSearchQuery.length >= 4" class="mt-1 overflow-hidden rounded border rk-border-card">
+                                    <div v-if="isCustomerSearching" class="px-3 py-2 text-center text-sm rk-text-muted">Buscando...</div>
+                                    <template v-else-if="customerResults.length > 0">
+                                        <button
+                                            v-for="c in customerResults"
+                                            :key="c.id"
+                                            type="button"
+                                            class="flex w-full items-center gap-2 border-b px-3 py-2 text-left text-sm last:border-0 hover:bg-zinc-100 dark:hover:bg-zinc-800 rk-border-muted"
+                                            @click="selectCreateCustomer(c)"
+                                        >
+                                            <UIcon name="i-lucide-user" class="h-4 w-4 shrink-0 rk-text-muted" />
+                                            <div class="min-w-0 flex-1">
+                                                <p class="rk-text-strong">{{ c.name }}</p>
+                                                <p class="text-xs rk-text-muted">{{ c.phone }}</p>
+                                            </div>
+                                            <UIcon name="i-lucide-plus" class="h-3 w-3 shrink-0 rk-text-muted" />
+                                        </button>
+                                    </template>
+                                    <div v-else class="px-3 py-2 text-center text-sm rk-text-muted">Sin resultados</div>
+                                </div>
+                            </div>
                         </UFormField>
 
-                        <UFormField label="Tipo de entrega" :error="createForm.errors.fulfillment_type">
+                        <UFormField v-if="acceptsDineIn" label="Tipo de entrega" :error="createForm.errors.fulfillment_type">
                             <USelect
                                 v-model="createForm.fulfillment_type"
                                 :items="fulfillmentOptions"
+                                value-key="value"
                                 class="w-full"
                             />
                         </UFormField>
@@ -772,6 +969,180 @@ function fulfill() {
             </template>
         </USlideover>
 
+        <!-- ── Slideover: Editar ────────────────────────────────────────── -->
+        <USlideover v-model:open="editOpen" :side="slideoverSide" :ui="slideoverUi">
+            <template #content>
+                <div class="flex h-full flex-col">
+                    <div class="flex items-center justify-between border-b px-6 py-4 rk-border-muted">
+                        <h2 class="text-base font-semibold rk-text-strong">Editar pedido #{{ editingOrder?.id }}</h2>
+                        <UButton icon="i-lucide-x" variant="ghost" size="sm" @click="editOpen = false" />
+                    </div>
+
+                    <div class="flex-1 space-y-4 overflow-y-auto px-6 py-5">
+
+                        <UFormField label="Cliente" :error="editForm.errors.customer_id">
+                            <div v-if="editSelectedCustomer" class="flex items-center gap-2 rounded border px-3 py-2 rk-border-card">
+                                <UIcon name="i-lucide-user" class="h-4 w-4 shrink-0 rk-text-muted" />
+                                <div class="min-w-0 flex-1">
+                                    <p class="text-sm rk-text-strong">{{ editSelectedCustomer.name }}</p>
+                                    <p class="text-xs rk-text-muted">{{ editSelectedCustomer.phone }}</p>
+                                </div>
+                                <UButton icon="i-lucide-x" size="xs" color="neutral" variant="ghost" @click="clearEditCustomer" />
+                            </div>
+                            <div v-else>
+                                <UInput
+                                    v-model="customerSearchQuery"
+                                    placeholder="Buscar por nombre o teléfono (mín. 4 caracteres)..."
+                                    icon="i-lucide-search"
+                                    class="w-full"
+                                    @update:model-value="scheduleCustomerSearch"
+                                />
+                                <div v-if="customerSearchQuery.length >= 4" class="mt-1 overflow-hidden rounded border rk-border-card">
+                                    <div v-if="isCustomerSearching" class="px-3 py-2 text-center text-sm rk-text-muted">Buscando...</div>
+                                    <template v-else-if="customerResults.length > 0">
+                                        <button
+                                            v-for="c in customerResults"
+                                            :key="c.id"
+                                            type="button"
+                                            class="flex w-full items-center gap-2 border-b px-3 py-2 text-left text-sm last:border-0 hover:bg-zinc-100 dark:hover:bg-zinc-800 rk-border-muted"
+                                            @click="selectEditCustomer(c)"
+                                        >
+                                            <UIcon name="i-lucide-user" class="h-4 w-4 shrink-0 rk-text-muted" />
+                                            <div class="min-w-0 flex-1">
+                                                <p class="rk-text-strong">{{ c.name }}</p>
+                                                <p class="text-xs rk-text-muted">{{ c.phone }}</p>
+                                            </div>
+                                            <UIcon name="i-lucide-plus" class="h-3 w-3 shrink-0 rk-text-muted" />
+                                        </button>
+                                    </template>
+                                    <div v-else class="px-3 py-2 text-center text-sm rk-text-muted">Sin resultados</div>
+                                </div>
+                            </div>
+                        </UFormField>
+
+                        <UFormField v-if="acceptsDineIn" label="Tipo de entrega" :error="editForm.errors.fulfillment_type">
+                            <USelect
+                                v-model="editForm.fulfillment_type"
+                                :items="fulfillmentOptions"
+                                class="w-full"
+                            />
+                        </UFormField>
+
+                        <UFormField label="Notas" :error="editForm.errors.notes">
+                            <UTextarea v-model="editForm.notes" placeholder="Instrucciones especiales..." :rows="2" class="w-full" />
+                        </UFormField>
+
+                        <UFormField label="Items" :error="(editForm.errors as any).items">
+                            <div class="space-y-3">
+
+                                <div class="flex gap-1 rounded p-1 rk-border-card">
+                                    <button
+                                        v-for="t in (['product', 'bundle'] as const)"
+                                        :key="t"
+                                        type="button"
+                                        class="flex-1 rounded px-3 py-1.5 text-sm transition-colors"
+                                        :class="editAddType === t
+                                            ? 'bg-zinc-900 text-white dark:bg-white dark:text-zinc-900'
+                                            : 'rk-text-muted hover:rk-text-strong'"
+                                        @click="editAddType = t; clearSearch(); bundleQuery = ''"
+                                    >
+                                        {{ t === 'product' ? 'Producto' : 'Combo' }}
+                                    </button>
+                                </div>
+
+                                <div v-if="editAddType === 'product'">
+                                    <UInput
+                                        v-model="searchQuery"
+                                        placeholder="Buscar producto por nombre..."
+                                        icon="i-lucide-search"
+                                        class="w-full"
+                                        @update:model-value="scheduleSearch(editForm.items.filter(i => i.type === 'product').map(i => i.product_id!))"
+                                    />
+                                    <div v-if="searchQuery.length >= 3" class="mt-1 overflow-hidden rounded border rk-border-card">
+                                        <div v-if="isSearching" class="px-3 py-2 text-center text-sm rk-text-muted">Buscando...</div>
+                                        <template v-else-if="searchResults.length > 0">
+                                            <button
+                                                v-for="p in searchResults"
+                                                :key="p.id"
+                                                type="button"
+                                                class="flex w-full items-center gap-2 border-b px-3 py-2 text-left text-sm last:border-0 hover:bg-zinc-100 dark:hover:bg-zinc-800 rk-border-muted rk-text-strong"
+                                                @click="addProductItemToEdit(p)"
+                                            >
+                                                <div class="flex h-6 w-6 shrink-0 items-center justify-center overflow-hidden rounded rk-border-card">
+                                                    <img v-if="p.thumbnail_url" :src="p.thumbnail_url" class="h-full w-full object-cover" />
+                                                    <UIcon v-else name="i-lucide-image" class="h-3 w-3 rk-text-muted" />
+                                                </div>
+                                                <span class="flex-1 truncate">{{ p.name }}</span>
+                                                <UIcon name="i-lucide-plus" class="h-3 w-3 shrink-0 rk-text-muted" />
+                                            </button>
+                                        </template>
+                                        <div v-else class="px-3 py-2 text-center text-sm rk-text-muted">Sin resultados</div>
+                                    </div>
+                                </div>
+
+                                <div v-else>
+                                    <UInput
+                                        v-model="bundleQuery"
+                                        placeholder="Filtrar combo..."
+                                        icon="i-lucide-search"
+                                        class="w-full"
+                                    />
+                                    <div class="mt-1 max-h-48 overflow-hidden overflow-y-auto rounded border rk-border-card">
+                                        <button
+                                            v-for="b in filteredBundles"
+                                            :key="b.id"
+                                            type="button"
+                                            class="flex w-full items-center gap-2 border-b px-3 py-2 text-left text-sm last:border-0 hover:bg-zinc-100 dark:hover:bg-zinc-800 rk-border-muted"
+                                            @click="addBundleItemToEdit(b)"
+                                        >
+                                            <div class="flex h-6 w-6 shrink-0 items-center justify-center overflow-hidden rounded rk-border-card">
+                                                <img v-if="b.thumbnail_url" :src="b.thumbnail_url" class="h-full w-full object-cover" />
+                                                <UIcon v-else name="i-lucide-boxes" class="h-3 w-3 rk-text-muted" />
+                                            </div>
+                                            <span class="flex-1 truncate rk-text-strong">{{ b.name }}</span>
+                                            <span class="shrink-0 text-xs rk-text-muted">{{ formatPrice(b.price) }}</span>
+                                            <UIcon name="i-lucide-plus" class="h-3 w-3 shrink-0 rk-text-muted" />
+                                        </button>
+                                        <div v-if="filteredBundles.length === 0" class="px-3 py-2 text-center text-sm rk-text-muted">Sin combos activos</div>
+                                    </div>
+                                </div>
+
+                                <div v-if="editForm.items.length > 0" class="space-y-1.5 pt-1">
+                                    <div
+                                        v-for="(item, i) in editForm.items"
+                                        :key="i"
+                                        class="flex items-center gap-2 rounded px-3 py-2 rk-border-card"
+                                    >
+                                        <div class="flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded rk-border-card">
+                                            <img v-if="item.thumbnail_url" :src="item.thumbnail_url" class="h-full w-full object-cover" />
+                                            <UIcon v-else :name="item.type === 'bundle' ? 'i-lucide-boxes' : 'i-lucide-package'" class="h-3 w-3 rk-text-muted" />
+                                        </div>
+                                        <div class="min-w-0 flex-1">
+                                            <p class="truncate text-sm rk-text-strong">{{ item.name }}</p>
+                                            <p v-if="item.type === 'product'" class="text-xs rk-text-muted">precio al guardar</p>
+                                            <p v-else class="text-xs rk-text-muted">{{ formatPrice(item.unit_price) }} c/u</p>
+                                        </div>
+                                        <UInput v-model.number="item.quantity" type="number" min="1" max="99" class="w-20" />
+                                        <UButton icon="i-lucide-x" size="xs" color="error" variant="ghost" @click="removeEditItem(i)" />
+                                    </div>
+                                </div>
+
+                                <div v-if="editForm.items.some(i => i.type === 'bundle')" class="flex items-center justify-between border-t pt-1 rk-border-muted">
+                                    <span class="text-sm rk-text-muted">Total estimado (combos)</span>
+                                    <span class="font-semibold rk-text-strong">{{ formatPrice(editTotal) }}</span>
+                                </div>
+                            </div>
+                        </UFormField>
+                    </div>
+
+                    <div class="flex justify-end gap-2 border-t px-6 py-4 rk-border-muted">
+                        <UButton variant="ghost" color="neutral" @click="editOpen = false">Cancelar</UButton>
+                        <UButton color="neutral" variant="solid" :loading="editForm.processing" @click="update">Guardar</UButton>
+                    </div>
+                </div>
+            </template>
+        </USlideover>
+
         <!-- ── Slideover: Fulfill ───────────────────────────────────────── -->
         <USlideover v-model:open="fulfillOpen" :side="slideoverSide" :ui="slideoverUi">
             <template #content>
@@ -793,7 +1164,7 @@ function fulfill() {
                             />
                         </UFormField>
 
-                        <UFormField label="Tipo de entrega" :error="fulfillForm.errors.fulfillment_type">
+                        <UFormField v-if="acceptsDineIn" label="Tipo de entrega" :error="fulfillForm.errors.fulfillment_type">
                             <USelect
                                 v-model="fulfillForm.fulfillment_type"
                                 :items="fulfillmentOptions"

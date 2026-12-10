@@ -89,6 +89,7 @@ Route::middleware('auth')->group(function () {
     Route::middleware('can:pedidos.read')->group(function () {
         Route::get('/pedidos', [OrderController::class, 'index'])->name('orders.index');
         Route::post('/pedidos', [OrderController::class, 'store'])->name('orders.store');
+        Route::put('/pedidos/{order}', [OrderController::class, 'update'])->name('orders.update');
         Route::patch('/pedidos/{order}/status', [OrderController::class, 'updateStatus'])->name('orders.updateStatus');
         Route::patch('/pedidos/{order}/fulfill', [OrderController::class, 'fulfill'])->name('orders.fulfill');
         Route::delete('/pedidos/{order}', [OrderController::class, 'destroy'])->name('orders.destroy');
@@ -105,6 +106,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/productos', [ProductController::class, 'list'])->name('products.list');
         Route::get('/productos/buscar', [ProductController::class, 'search'])->name('products.search');
         Route::get('/productos/{product}', [ProductController::class, 'show'])->name('products.show');
+        Route::get('/clientes/buscar', [CustomerController::class, 'search'])->name('customers.search');
     });
 });
 
