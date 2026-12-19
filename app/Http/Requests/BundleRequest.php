@@ -18,34 +18,38 @@ class BundleRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'name'                  => ['required', 'string', 'min:3', 'max:120'],
-            'price'                 => ['required', 'numeric', 'min:0.01', 'max:999999.99'],
-            'is_active'             => ['required', 'boolean'],
-            'disabled_at'           => ['nullable', 'date'],
-            'products'              => ['required', 'array', 'min:1'],
+            'name' => ['required', 'string', 'min:3', 'max:120'],
+            'price' => ['required', 'numeric', 'min:0.01', 'max:999999.99'],
+            'sale_price' => ['nullable', 'numeric', 'min:0.01', 'lt:price'],
+            'sale_percentage' => ['nullable', 'numeric', 'min:0.01', 'max:99.99'],
+            'is_active' => ['required', 'boolean'],
+            'disabled_at' => ['nullable', 'date'],
+            'products' => ['required', 'array', 'min:1'],
             'products.*.product_id' => ['required', 'integer', 'exists:products,id'],
-            'products.*.quantity'   => ['required', 'integer', 'min:1', 'max:99'],
+            'products.*.quantity' => ['required', 'integer', 'min:1', 'max:99'],
         ];
     }
 
     public function attributes(): array
     {
         return [
-            'name'                  => 'nombre',
-            'price'                 => 'precio',
-            'is_active'             => 'estado',
-            'disabled_at'           => 'fecha de desactivación',
-            'products'              => 'productos',
+            'name' => 'nombre',
+            'price' => 'precio',
+            'sale_price' => 'precio de oferta',
+            'sale_percentage' => 'porcentaje de descuento',
+            'is_active' => 'estado',
+            'disabled_at' => 'fecha de desactivación',
+            'products' => 'productos',
             'products.*.product_id' => 'producto',
-            'products.*.quantity'   => 'cantidad',
+            'products.*.quantity' => 'cantidad',
         ];
     }
 
     public function messages(): array
     {
         return [
-            'price.min'                    => 'El precio debe ser mayor a Q0.00.',
-            'products.min'                 => 'El combo debe tener al menos un producto.',
+            'price.min' => 'El precio debe ser mayor a Q0.00.',
+            'products.min' => 'El combo debe tener al menos un producto.',
             'products.*.product_id.exists' => 'El producto seleccionado no existe.',
         ];
     }

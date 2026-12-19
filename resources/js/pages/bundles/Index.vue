@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, watch } from 'vue'
+import { ref, computed, watch, nextTick } from 'vue'
 import { useForm, router } from '@inertiajs/vue3'
 import { useToast } from '@nuxt/ui/composables/useToast'
 import { useBreakpoints, breakpointsTailwind } from '@vueuse/core'
@@ -155,11 +155,26 @@ function toDatetimeLocal(iso: string | null): string {
 const createOpen = ref(false)
 
 const createForm = useForm({
-    name:        '',
-    price:       null as number | null,
-    is_active:   true,
-    disabled_at: '' as string,
-    products:    [] as { product_id: number; quantity: number }[],
+    name:             '',
+    price:            null as number | null,
+    sale_price:       null as number | null,
+    sale_percentage:  null as number | null,
+    is_active:        true,
+    disabled_at:      '' as string,
+    products:         [] as { product_id: number; quantity: number }[],
+})
+
+let _createPctTrigger = false
+watch(() => createForm.sale_percentage, (pct) => {
+    _createPctTrigger = true
+    const v = typeof pct === 'number' && !isNaN(pct) && pct > 0 ? pct : null
+    createForm.sale_price = v && createForm.price && createForm.price > 0
+        ? Math.round(createForm.price * (1 - v / 100) * 100) / 100
+        : null
+    nextTick(() => { _createPctTrigger = false })
+})
+watch(() => createForm.sale_price, () => {
+    if (!_createPctTrigger) { createForm.sale_percentage = null }
 })
 
 function openCreate() {
@@ -194,20 +209,37 @@ const editOpen  = ref(false)
 const editingId = ref<number | null>(null)
 
 const editForm = useForm({
-    name:        '',
-    price:       null as number | null,
-    is_active:   true,
-    disabled_at: '' as string,
-    products:    [] as { product_id: number; quantity: number }[],
+    name:             '',
+    price:            null as number | null,
+    sale_price:       null as number | null,
+    sale_percentage:  null as number | null,
+    is_active:        true,
+    disabled_at:      '' as string,
+    products:         [] as { product_id: number; quantity: number }[],
+})
+
+let _editPctTrigger = false
+watch(() => editForm.sale_percentage, (pct) => {
+    _editPctTrigger = true
+    const v = typeof pct === 'number' && !isNaN(pct) && pct > 0 ? pct : null
+    editForm.sale_price = v && editForm.price && editForm.price > 0
+        ? Math.round(editForm.price * (1 - v / 100) * 100) / 100
+        : null
+    nextTick(() => { _editPctTrigger = false })
+})
+watch(() => editForm.sale_price, () => {
+    if (!_editPctTrigger) { editForm.sale_percentage = null }
 })
 
 function openEdit(bundle: Bundle) {
-    editingId.value      = bundle.id
-    editForm.name        = bundle.name
-    editForm.price       = bundle.price
-    editForm.is_active   = bundle.is_active
-    editForm.disabled_at = toDatetimeLocal(bundle.disabled_at)
-    editForm.products    = bundle.products.map(p => ({ product_id: p.id, quantity: p.quantity }))
+    editingId.value          = bundle.id
+    editForm.name            = bundle.name
+    editForm.price           = bundle.price
+    editForm.sale_price      = bundle.sale_price
+    editForm.sale_percentage = bundle.sale_percentage
+    editForm.is_active       = bundle.is_active
+    editForm.disabled_at     = toDatetimeLocal(bundle.disabled_at)
+    editForm.products        = bundle.products.map(p => ({ product_id: p.id, quantity: p.quantity }))
     bundle.products.forEach(p => { productsCache.value[p.id] = p })
     clearSearch()
     editOpen.value = true
@@ -339,7 +371,14 @@ function destroy() {
                         class="border-b last:border-0 rk-border-muted"
                     >
                         <td class="px-4 py-3 font-medium rk-text-strong">{{ bundle.name }}</td>
-                        <td class="px-4 py-3 rk-text-strong">{{ formatPrice(bundle.price) }}</td>
+                        <td class="px-4 py-3">
+                            <span v-if="bundle.sale_price" class="font-medium text-red-600 dark:text-red-400">
+                                {{ formatPrice(bundle.sale_price) }}
+                            </span>
+                            <span :class="bundle.sale_price ? 'text-xs line-through rk-text-muted' : 'rk-text-strong'">
+                                {{ formatPrice(bundle.price) }}
+                            </span>
+                        </td>
                         <td class="px-4 py-3 rk-text-muted">
                             <span v-if="bundle.products.length === 0">—</span>
                             <span v-else>
@@ -379,13 +418,27 @@ function destroy() {
                 >
                     <!-- Cabecera -->
                     <div class="relative flex flex-col gap-1 p-4 rk-bg-elevated">
-                        <div class="flex items-start justify-between gap-2">
+                        <UBadge
+                            v-if="bundle.sale_price"
+                            color="error"
+                            variant="subtle"
+                            size="xs"
+                            class="absolute left-2 top-2 z-10"
+                        >
+                            {{ bundle.sale_percentage ? `-${bundle.sale_percentage}%` : 'Oferta' }}
+                        </UBadge>
+                        <div class="flex items-start justify-between gap-2" :class="bundle.sale_price ? 'mt-5' : ''">
                             <p class="font-semibold leading-snug rk-text-strong">{{ bundle.name }}</p>
                             <UBadge :color="bundle.is_active ? 'success' : 'neutral'" variant="subtle" size="xs" class="shrink-0">
                                 {{ bundle.is_active ? 'Activo' : 'Inactivo' }}
                             </UBadge>
                         </div>
-                        <p class="text-lg font-bold rk-text-strong">{{ formatPrice(bundle.price) }}</p>
+                        <div class="flex items-baseline gap-1.5">
+                            <p class="text-lg font-bold" :class="bundle.sale_price ? 'text-red-600 dark:text-red-400' : 'rk-text-strong'">
+                                {{ formatPrice(bundle.sale_price ?? bundle.price) }}
+                            </p>
+                            <p v-if="bundle.sale_price" class="text-xs line-through rk-text-muted">{{ formatPrice(bundle.price) }}</p>
+                        </div>
                         <div class="absolute right-2 top-2 flex gap-1 opacity-0 transition-opacity group-hover:opacity-100">
                             <UButton v-if="can('combos.update')" icon="i-lucide-pencil" size="xs" color="neutral" variant="solid" @click="openEdit(bundle)" />
                             <UButton v-if="can('combos.delete')" icon="i-lucide-trash-2" size="xs" color="error" variant="solid" @click="confirmDelete(bundle)" />
@@ -446,6 +499,15 @@ function destroy() {
                         <UFormField label="Precio" :error="createForm.errors.price">
                             <UInput v-model="createForm.price" type="number" step="0.01" min="0.01" placeholder="0.00" class="w-full" />
                         </UFormField>
+
+                        <div class="flex gap-3">
+                            <UFormField label="Precio de oferta" :error="createForm.errors.sale_price" class="flex-1">
+                                <UInput v-model="createForm.sale_price" type="number" step="0.01" min="0.01" placeholder="0.00" class="w-full" />
+                            </UFormField>
+                            <UFormField label="Descuento %" :error="createForm.errors.sale_percentage" class="w-28">
+                                <UInput v-model="createForm.sale_percentage" type="number" step="0.01" min="0.01" max="99.99" placeholder="0" class="w-full" />
+                            </UFormField>
+                        </div>
 
                         <UFormField label="Activo">
                             <USwitch
@@ -547,6 +609,15 @@ function destroy() {
                         <UFormField label="Precio" :error="editForm.errors.price">
                             <UInput v-model="editForm.price" type="number" step="0.01" min="0.01" placeholder="0.00" class="w-full" />
                         </UFormField>
+
+                        <div class="flex gap-3">
+                            <UFormField label="Precio de oferta" :error="editForm.errors.sale_price" class="flex-1">
+                                <UInput v-model="editForm.sale_price" type="number" step="0.01" min="0.01" placeholder="0.00" class="w-full" />
+                            </UFormField>
+                            <UFormField label="Descuento %" :error="editForm.errors.sale_percentage" class="w-28">
+                                <UInput v-model="editForm.sale_percentage" type="number" step="0.01" min="0.01" max="99.99" placeholder="0" class="w-full" />
+                            </UFormField>
+                        </div>
 
                         <UFormField label="Activo">
                             <USwitch

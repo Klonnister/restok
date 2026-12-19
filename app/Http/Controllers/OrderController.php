@@ -7,11 +7,13 @@ use App\Http\Requests\OrderRequest;
 use App\Http\Requests\OrderStatusRequest;
 use App\Http\Resources\OrderResource;
 use App\Models\Bundle;
+use App\Models\Coupon;
 use App\Models\Order;
 use App\Models\Product;
 use App\Models\ProductType;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -28,7 +30,7 @@ class OrderController extends Controller
 
         $filters = $request->only(['search', 'status', 'fulfillment_type']);
 
-        $query = Order::with(['customer', 'items.lines', 'items.product.media', 'items.bundle.media'])
+        $query = Order::with(['customer', 'coupon', 'items.lines', 'items.product.media', 'items.bundle.media'])
             ->where('product_type_id', $typeId)
             ->when($filters['search'] ?? '', fn ($q, $s) => $q->where(fn ($inner) => $inner->whereHas('customer', fn ($c) => $c->where('name', 'like', "%{$s}%"))
                 ->orWhere('id', 'like', "%{$s}%")
@@ -53,6 +55,8 @@ class OrderController extends Controller
                 'id' => $b->id,
                 'name' => $b->name,
                 'price' => (float) $b->price,
+                'sale_price' => $b->sale_price ? (float) $b->sale_price : null,
+                'sale_percentage' => $b->sale_percentage ? (float) $b->sale_percentage : null,
                 'thumbnail_url' => $b->getFirstMediaUrl('cover', 'thumbnail') ?: null,
             ])->toArray(),
         ]);
@@ -66,6 +70,17 @@ class OrderController extends Controller
 
         $typeId = (int) $request->query('tipo', 1);
 
+        $coupon = null;
+        $couponCode = $request->coupon_code ? Str::upper(trim($request->coupon_code)) : null;
+
+        if ($couponCode) {
+            $coupon = Coupon::where('code', $couponCode)->whereNull('used_at')->first();
+
+            if (! $coupon) {
+                return back()->withErrors(['coupon_code' => 'El cupón no existe o ya fue utilizado.']);
+            }
+        }
+
         $order = Order::create([
             'product_type_id' => $typeId,
             'customer_id' => $request->customer_id,
@@ -73,9 +88,10 @@ class OrderController extends Controller
             'notes' => $request->notes,
             'status' => 'pending',
             'total' => 0,
+            'discount_amount' => 0,
         ]);
 
-        $total = 0;
+        $itemsSubtotal = 0;
 
         foreach ($request->items as $rawItem) {
             if ($rawItem['type'] === 'product') {
@@ -88,8 +104,8 @@ class OrderController extends Controller
             } else {
                 $bundle = Bundle::with('products')->findOrFail($rawItem['bundle_id']);
                 $unitPrice = (float) $bundle->price;
-                $salePrice = null;
-                $salePercentage = null;
+                $salePrice = $bundle->sale_price ? (float) $bundle->sale_price : null;
+                $salePercentage = $bundle->sale_percentage ? (float) $bundle->sale_percentage : null;
                 $name = $bundle->name;
                 $lines = $bundle->products->map(fn ($p) => [
                     'product_id' => $p->id,
@@ -99,7 +115,7 @@ class OrderController extends Controller
             }
 
             $subtotal = ($salePrice ?? $unitPrice) * $rawItem['quantity'];
-            $total += $subtotal;
+            $itemsSubtotal += $subtotal;
 
             $orderItem = $order->items()->create([
                 'type' => $rawItem['type'],
@@ -119,7 +135,16 @@ class OrderController extends Controller
             }
         }
 
-        $order->update(['total' => $total]);
+        $discountAmount = $coupon ? round($itemsSubtotal * ($coupon->discount / 100), 2) : 0;
+
+        $order->update([
+            'total' => $itemsSubtotal - $discountAmount,
+            'discount_amount' => $discountAmount,
+            'coupon_id' => $coupon?->id,
+            'coupon_code' => $coupon?->code,
+        ]);
+
+        $coupon?->update(['used_at' => now()]);
 
         return redirect()->route('orders.index');
     }
@@ -128,6 +153,30 @@ class OrderController extends Controller
     {
         if (! $request->user()->can('pedidos.update')) {
             return back()->with('error', 'No tienes permiso para editar pedidos.');
+        }
+
+        $couponCode = $request->coupon_code ? Str::upper(trim($request->coupon_code)) : null;
+        $oldCouponId = $order->coupon_id;
+        $oldCouponCode = $order->coupon_code;
+
+        $coupon = null;
+
+        if ($couponCode) {
+            if ($couponCode === $oldCouponCode && $oldCouponId) {
+                $coupon = Coupon::find($oldCouponId);
+            } else {
+                $coupon = Coupon::where('code', $couponCode)->whereNull('used_at')->first();
+
+                if (! $coupon) {
+                    return back()->withErrors(['coupon_code' => 'El cupón no existe o ya fue utilizado.']);
+                }
+
+                if ($oldCouponId) {
+                    Coupon::find($oldCouponId)?->update(['used_at' => null]);
+                }
+            }
+        } elseif ($oldCouponId) {
+            Coupon::find($oldCouponId)?->update(['used_at' => null]);
         }
 
         $order->update([
@@ -139,7 +188,7 @@ class OrderController extends Controller
         $order->items()->each(fn ($item) => $item->lines()->delete());
         $order->items()->delete();
 
-        $total = 0;
+        $itemsSubtotal = 0;
 
         foreach ($request->items as $rawItem) {
             if ($rawItem['type'] === 'product') {
@@ -152,8 +201,8 @@ class OrderController extends Controller
             } else {
                 $bundle = Bundle::with('products')->findOrFail($rawItem['bundle_id']);
                 $unitPrice = (float) $bundle->price;
-                $salePrice = null;
-                $salePercentage = null;
+                $salePrice = $bundle->sale_price ? (float) $bundle->sale_price : null;
+                $salePercentage = $bundle->sale_percentage ? (float) $bundle->sale_percentage : null;
                 $name = $bundle->name;
                 $lines = $bundle->products->map(fn ($p) => [
                     'product_id' => $p->id,
@@ -163,7 +212,7 @@ class OrderController extends Controller
             }
 
             $subtotal = ($salePrice ?? $unitPrice) * $rawItem['quantity'];
-            $total += $subtotal;
+            $itemsSubtotal += $subtotal;
 
             $orderItem = $order->items()->create([
                 'type' => $rawItem['type'],
@@ -183,7 +232,18 @@ class OrderController extends Controller
             }
         }
 
-        $order->update(['total' => $total]);
+        $discountAmount = $coupon ? round($itemsSubtotal * ($coupon->discount / 100), 2) : 0;
+
+        $order->update([
+            'total' => $itemsSubtotal - $discountAmount,
+            'discount_amount' => $discountAmount,
+            'coupon_id' => $coupon?->id,
+            'coupon_code' => $coupon?->code,
+        ]);
+
+        if ($coupon && $coupon->id !== $oldCouponId) {
+            $coupon->update(['used_at' => now()]);
+        }
 
         return redirect()->route('orders.index');
     }
