@@ -15,9 +15,15 @@ class RoleController extends Controller
     public function index(): Response
     {
         $allPermissions = Permission::orderBy('name')->get(['name']);
-        $modules = $allPermissions
-            ->map(fn ($p) => explode('.', $p->name)[0])
-            ->unique()->sort()->values();
+
+        $permissionGroups = $allPermissions
+            ->groupBy(fn ($p) => explode('.', $p->name)[0])
+            ->map(fn ($perms, $module) => [
+                'module' => $module,
+                'permissions' => $perms->pluck('name')->values(),
+            ])
+            ->sortBy('module')
+            ->values();
 
         return Inertia::render('users/Roles', [
             'roles' => Role::with('permissions')
@@ -30,8 +36,7 @@ class RoleController extends Controller
                     'alias' => $role->alias,
                     'permissions' => $role->permissions->pluck('name')->toArray(),
                 ]),
-            'modules' => $modules,
-            'actions' => ['read', 'create', 'update', 'delete'],
+            'permissionGroups' => $permissionGroups,
         ]);
     }
 

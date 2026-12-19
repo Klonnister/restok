@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { useForm, usePage, router } from '@inertiajs/vue3'
 import AppLayout from '@/layouts/app/AppLayout.vue'
 import PermissionMatrix from '@/components/PermissionMatrix.vue'
@@ -13,10 +13,14 @@ interface RoleData {
     permissions: string[]
 }
 
+interface PermissionGroup {
+    module:      string
+    permissions: string[]
+}
+
 const props = defineProps<{
-    roles:   RoleData[]
-    modules: string[]
-    actions: string[]
+    roles:            RoleData[]
+    permissionGroups: PermissionGroup[]
 }>()
 
 const page = usePage<{ auth: { permissions: string[] } }>()
@@ -40,15 +44,14 @@ function openCreate() {
     createOpen.value = true
 }
 
-function isCreateChecked(module: string, action: string) {
-    return createForm.permissions.includes(`${module}.${action}`)
+function isCreateChecked(permKey: string) {
+    return createForm.permissions.includes(permKey)
 }
 
-function toggleCreate(module: string, action: string) {
-    const key = `${module}.${action}`
-    createForm.permissions = createForm.permissions.includes(key)
-        ? createForm.permissions.filter(p => p !== key)
-        : [...createForm.permissions, key]
+function toggleCreate(permKey: string) {
+    createForm.permissions = createForm.permissions.includes(permKey)
+        ? createForm.permissions.filter(p => p !== permKey)
+        : [...createForm.permissions, permKey]
 }
 
 function create() {
@@ -70,22 +73,21 @@ const editForm = useForm({
 })
 
 function openEdit(role: RoleData) {
-    editingRole.value  = role
-    editForm.name      = role.name
-    editForm.alias     = role.alias ?? ''
+    editingRole.value    = role
+    editForm.name        = role.name
+    editForm.alias       = role.alias ?? ''
     editForm.permissions = [...role.permissions]
-    editOpen.value     = true
+    editOpen.value       = true
 }
 
-function isEditChecked(module: string, action: string) {
-    return editForm.permissions.includes(`${module}.${action}`)
+function isEditChecked(permKey: string) {
+    return editForm.permissions.includes(permKey)
 }
 
-function toggleEdit(module: string, action: string) {
-    const key = `${module}.${action}`
-    editForm.permissions = editForm.permissions.includes(key)
-        ? editForm.permissions.filter(p => p !== key)
-        : [...editForm.permissions, key]
+function toggleEdit(permKey: string) {
+    editForm.permissions = editForm.permissions.includes(permKey)
+        ? editForm.permissions.filter(p => p !== permKey)
+        : [...editForm.permissions, permKey]
 }
 
 function save() {
@@ -105,17 +107,17 @@ function destroy(role: RoleData) {
 // ─── Labels ───────────────────────────────────────────────────────────────────
 
 const moduleLabels: Record<string, string> = {
-    categorias: 'Categorías',
-    clientes:   'Clientes',
-    combos:     'Combos',
-    horario:    'Horario',
-    marcas:     'Marcas',
-    pedidos:    'Pedidos',
     productos:  'Productos',
-    roles:      'Roles',
+    categorias: 'Categorías',
+    marcas:     'Marcas',
     tipos:      'Tipos',
-    usuarios:   'Usuarios',
+    combos:     'Combos',
+    pedidos:    'Pedidos',
+    clientes:   'Clientes',
     web:        'Web',
+    horario:    'Horario',
+    usuarios:   'Usuarios',
+    roles:      'Roles',
 }
 
 const actionLabels: Record<string, string> = {
@@ -124,6 +126,26 @@ const actionLabels: Record<string, string> = {
     update: 'Editar',
     delete: 'Eliminar',
 }
+
+const specialPermissionLabels: Record<string, string> = {
+    'pedidos.fulfill': 'Gestionar estado',
+}
+
+const permissionLabels = computed<Record<string, string>>(() => {
+    const labels: Record<string, string> = { ...specialPermissionLabels }
+
+    for (const group of props.permissionGroups) {
+        const modLabel = (moduleLabels[group.module] ?? group.module).toLowerCase()
+        for (const permKey of group.permissions) {
+            if (labels[permKey]) continue
+            const action = permKey.split('.')[1]
+            const actionLabel = actionLabels[action]
+            labels[permKey] = actionLabel ? `${actionLabel} ${modLabel}` : permKey
+        }
+    }
+
+    return labels
+})
 </script>
 
 <template>
@@ -210,10 +232,9 @@ const actionLabels: Record<string, string> = {
                         <div>
                             <p class="text-sm font-semibold rk-text-strong mb-3">Permisos</p>
                             <PermissionMatrix
-                                :modules="props.modules"
-                                :actions="props.actions"
+                                :permission-groups="props.permissionGroups"
                                 :module-labels="moduleLabels"
-                                :action-labels="actionLabels"
+                                :permission-labels="permissionLabels"
                                 :is-checked="isCreateChecked"
                                 :toggle="toggleCreate"
                             />
@@ -247,10 +268,9 @@ const actionLabels: Record<string, string> = {
                         <div>
                             <p class="text-sm font-semibold rk-text-strong mb-3">Permisos</p>
                             <PermissionMatrix
-                                :modules="props.modules"
-                                :actions="props.actions"
+                                :permission-groups="props.permissionGroups"
                                 :module-labels="moduleLabels"
-                                :action-labels="actionLabels"
+                                :permission-labels="permissionLabels"
                                 :is-checked="isEditChecked"
                                 :toggle="toggleEdit"
                             />
