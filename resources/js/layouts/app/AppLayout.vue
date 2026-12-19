@@ -82,6 +82,7 @@ const staticGroups = computed(() => [
                 ? [{ label: 'Pedidos', path: '/pedidos', href: '/pedidos', icon: 'i-lucide-shopping-cart' }]
                 : []),
             ...(can('clientes.read') ? [{ label: 'Clientes', path: '/clientes', href: '/clientes', icon: 'i-lucide-users' }] : []),
+            ...(can('cupones.read') ? [{ label: 'Cupones', path: '/cupones', href: '/cupones', icon: 'i-lucide-ticket-percent' }] : []),
         ],
     },
 ])

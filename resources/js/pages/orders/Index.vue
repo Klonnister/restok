@@ -160,6 +160,82 @@ function formatPrice(n: number) {
     return `Q ${n.toFixed(2)}`
 }
 
+// ─── Cupón ────────────────────────────────────────────────────────────────────
+
+type VerifiedCoupon = { code: string; discount: number }
+
+const createCouponInput    = ref('')
+const createCouponVerified = ref<VerifiedCoupon | null>(null)
+const createCouponError    = ref('')
+const isVerifyingCreate    = ref(false)
+let   createCouponDebounce: ReturnType<typeof setTimeout> | undefined
+
+const editCouponInput    = ref('')
+const editCouponVerified = ref<VerifiedCoupon | null>(null)
+const editCouponError    = ref('')
+const isVerifyingEdit    = ref(false)
+let   editCouponDebounce: ReturnType<typeof setTimeout> | undefined
+
+async function checkCoupon(
+    code: string,
+    setVerified: (c: VerifiedCoupon | null) => void,
+    setError: (e: string) => void,
+    setLoading: (v: boolean) => void,
+) {
+    if (code.length < 4) { setVerified(null); setError(''); return }
+    setLoading(true)
+    setError('')
+    try {
+        const res  = await fetch(`/api/cupones/verificar?code=${encodeURIComponent(code)}`)
+        const data = await res.json() as { valid: boolean; message?: string; code?: string; discount?: number }
+        if (data.valid) {
+            setVerified({ code: data.code!, discount: data.discount! })
+            setError('')
+        } else {
+            setVerified(null)
+            setError(data.message ?? 'Cupón inválido.')
+        }
+    } catch {
+        setLoading(false)
+    } finally {
+        setLoading(false)
+    }
+}
+
+watch(createCouponInput, (v) => {
+    clearTimeout(createCouponDebounce)
+    createCouponVerified.value = null
+    if (v.length < 4) { createCouponError.value = ''; return }
+    createCouponDebounce = setTimeout(() => {
+        checkCoupon(v, c => { createCouponVerified.value = c }, e => { createCouponError.value = e }, l => { isVerifyingCreate.value = l })
+    }, 450)
+})
+
+watch(editCouponInput, (v) => {
+    clearTimeout(editCouponDebounce)
+    editCouponVerified.value = null
+    if (v.length < 4) { editCouponError.value = ''; return }
+    editCouponDebounce = setTimeout(() => {
+        checkCoupon(v, c => { editCouponVerified.value = c }, e => { editCouponError.value = e }, l => { isVerifyingEdit.value = l })
+    }, 450)
+})
+
+function clearCreateCoupon() {
+    clearTimeout(createCouponDebounce)
+    createCouponInput.value    = ''
+    createCouponVerified.value = null
+    createCouponError.value    = ''
+    isVerifyingCreate.value    = false
+}
+
+function clearEditCoupon() {
+    clearTimeout(editCouponDebounce)
+    editCouponInput.value    = ''
+    editCouponVerified.value = null
+    editCouponError.value    = ''
+    isVerifyingEdit.value    = false
+}
+
 // ─── Búsqueda asíncrona de productos ─────────────────────────────────────────
 
 const searchQuery   = ref('')
@@ -216,6 +292,7 @@ const createForm = useForm({
     customer_id:      null as number | null,
     fulfillment_type: 'dine_in',
     notes:            '',
+    coupon_code:      null as string | null,
     items:            [] as FormItem[],
 })
 
@@ -289,6 +366,7 @@ function openCreate() {
     createSelectedCustomer.value = null
     clearCustomerSearch()
     clearSearch()
+    clearCreateCoupon()
     bundleQuery.value = ''
     addType.value     = 'product'
     createOpen.value  = true
@@ -321,6 +399,7 @@ function create() {
             customer_id:      data.customer_id,
             fulfillment_type: data.fulfillment_type,
             notes:            data.notes || null,
+            coupon_code:      createCouponVerified.value?.code ?? null,
             items: data.items.map(i => ({
                 type:       i.type,
                 product_id: i.product_id,
@@ -370,6 +449,7 @@ const editForm = useForm({
     customer_id:      null as number | null,
     fulfillment_type: 'dine_in',
     notes:            '',
+    coupon_code:      null as string | null,
     items:            [] as FormItem[],
 })
 
@@ -382,6 +462,7 @@ function openEdit(order: Order) {
     editForm.customer_id      = order.customer?.id ?? null
     editForm.fulfillment_type = order.fulfillment_type
     editForm.notes            = order.notes ?? ''
+    editForm.coupon_code      = order.coupon_code
     editForm.items            = order.items.map(i => ({
         type:          i.type as 'product' | 'bundle',
         product_id:    i.product_id,
@@ -396,6 +477,11 @@ function openEdit(order: Order) {
         : null
     clearCustomerSearch()
     clearSearch()
+    clearEditCoupon()
+    if (order.coupon_code && order.coupon_discount !== null) {
+        editCouponInput.value    = order.coupon_code
+        editCouponVerified.value = { code: order.coupon_code, discount: order.coupon_discount! }
+    }
     bundleQuery.value = ''
     editAddType.value = 'product'
     editOpen.value    = true
@@ -429,6 +515,7 @@ function update() {
             customer_id:      data.customer_id,
             fulfillment_type: data.fulfillment_type,
             notes:            data.notes || null,
+            coupon_code:      editCouponVerified.value?.code ?? null,
             items: data.items.map(i => ({
                 type:       i.type,
                 product_id: i.product_id,
@@ -589,7 +676,10 @@ function fulfill() {
                             <p v-if="order.customer?.phone" class="text-xs rk-text-muted">{{ order.customer.phone }}</p>
                         </td>
                         <td class="px-4 py-3 rk-text-muted">{{ order.items.length }} item{{ order.items.length !== 1 ? 's' : '' }}</td>
-                        <td class="px-4 py-3 font-medium rk-text-strong">{{ formatPrice(order.total) }}</td>
+                        <td class="px-4 py-3">
+                            <p class="font-medium rk-text-strong">{{ formatPrice(order.total) }}</p>
+                            <p v-if="order.coupon_code" class="text-xs text-green-600 dark:text-green-400">Cupón {{ order.coupon_code }}</p>
+                        </td>
                         <td class="px-4 py-3 rk-text-muted">
                             <span v-if="acceptsDineIn">{{ order.fulfillment_label }}</span>
                         </td>
@@ -600,7 +690,7 @@ function fulfill() {
                                 :items="statusOptions"
                                 size="sm"
                                 class="w-40"
-                                @update:model-value="status => updateStatus(order, status)"
+                                @update:model-value="(status: string) => updateStatus(order, status)"
                             />
                             <UBadge v-else :color="(statusColor[order.status] as any)" variant="subtle" size="sm">
                                 {{ order.status_label }}
@@ -681,7 +771,10 @@ function fulfill() {
                             <span>{{ order.items.length }} item{{ order.items.length !== 1 ? 's' : '' }}</span>
                         </div>
                         <div class="mt-auto flex items-center justify-between border-t pt-2 rk-border-muted">
-                            <span class="text-sm font-semibold rk-text-strong">{{ formatPrice(order.total) }}</span>
+                            <div>
+                                <span class="text-sm font-semibold rk-text-strong">{{ formatPrice(order.total) }}</span>
+                                <UBadge v-if="order.coupon_code" :label="order.coupon_code" icon="i-lucide-ticket-percent" color="success" variant="subtle" size="xs" class="ml-1" />
+                            </div>
                             <span class="rk-text-muted">{{ formatDate(order.created_at) }}</span>
                         </div>
                     </div>
@@ -776,9 +869,19 @@ function fulfill() {
                         </div>
 
                         <!-- Total -->
-                        <div class="flex items-center justify-between border-t pt-1 rk-border-muted">
-                            <span class="text-sm rk-text-muted">Total</span>
-                            <span class="text-base font-semibold rk-text-strong">{{ formatPrice(detailOrder.total) }}</span>
+                        <div class="space-y-1 border-t pt-2 rk-border-muted">
+                            <div v-if="detailOrder.coupon_code" class="flex items-center justify-between text-sm">
+                                <span class="flex items-center gap-1 rk-text-muted">
+                                    <UIcon name="i-lucide-ticket-percent" class="h-3.5 w-3.5" />
+                                    Cupón {{ detailOrder.coupon_code }}
+                                    <span v-if="detailOrder.coupon_discount" class="text-xs">({{ detailOrder.coupon_discount }}%)</span>
+                                </span>
+                                <span class="text-green-600 dark:text-green-400">-{{ formatPrice(detailOrder.discount_amount) }}</span>
+                            </div>
+                            <div class="flex items-center justify-between">
+                                <span class="text-sm rk-text-muted">Total</span>
+                                <span class="text-base font-semibold rk-text-strong">{{ formatPrice(detailOrder.total) }}</span>
+                            </div>
                         </div>
 
                         <!-- Notas -->
@@ -856,6 +959,26 @@ function fulfill() {
 
                         <UFormField label="Notas" :error="createForm.errors.notes">
                             <UTextarea v-model="createForm.notes" placeholder="Instrucciones especiales..." :rows="2" class="w-full" />
+                        </UFormField>
+
+                        <UFormField label="Cupón de descuento" :error="createCouponError || createForm.errors.coupon_code">
+                            <div v-if="createCouponVerified" class="flex items-center gap-2 rounded border px-3 py-2 rk-border-card">
+                                <UIcon name="i-lucide-ticket-percent" class="h-4 w-4 shrink-0 text-green-600 dark:text-green-400" />
+                                <div class="min-w-0 flex-1">
+                                    <p class="font-mono text-sm font-semibold tracking-widest rk-text-strong">{{ createCouponVerified.code }}</p>
+                                    <p class="text-xs text-green-600 dark:text-green-400">{{ createCouponVerified.discount }}% de descuento aplicado</p>
+                                </div>
+                                <UButton icon="i-lucide-x" size="xs" color="neutral" variant="ghost" @click="clearCreateCoupon" />
+                            </div>
+                            <div v-else>
+                                <UInput
+                                    v-model="createCouponInput"
+                                    class="w-full font-mono uppercase"
+                                    maxlength="10"
+                                    placeholder="Ej. VERANO24"
+                                />
+                                <p v-if="isVerifyingCreate" class="mt-1 text-xs rk-text-muted">Verificando cupón...</p>
+                            </div>
                         </UFormField>
 
                         <UFormField label="Items" :error="(createForm.errors as any).items">
@@ -1030,6 +1153,26 @@ function fulfill() {
 
                         <UFormField label="Notas" :error="editForm.errors.notes">
                             <UTextarea v-model="editForm.notes" placeholder="Instrucciones especiales..." :rows="2" class="w-full" />
+                        </UFormField>
+
+                        <UFormField label="Cupón de descuento" :error="editCouponError || editForm.errors.coupon_code">
+                            <div v-if="editCouponVerified" class="flex items-center gap-2 rounded border px-3 py-2 rk-border-card">
+                                <UIcon name="i-lucide-ticket-percent" class="h-4 w-4 shrink-0 text-green-600 dark:text-green-400" />
+                                <div class="min-w-0 flex-1">
+                                    <p class="font-mono text-sm font-semibold tracking-widest rk-text-strong">{{ editCouponVerified.code }}</p>
+                                    <p class="text-xs text-green-600 dark:text-green-400">{{ editCouponVerified.discount }}% de descuento aplicado</p>
+                                </div>
+                                <UButton icon="i-lucide-x" size="xs" color="neutral" variant="ghost" @click="clearEditCoupon" />
+                            </div>
+                            <div v-else>
+                                <UInput
+                                    v-model="editCouponInput"
+                                    class="w-full font-mono uppercase"
+                                    maxlength="10"
+                                    placeholder="Ej. VERANO24"
+                                />
+                                <p v-if="isVerifyingEdit" class="mt-1 text-xs rk-text-muted">Verificando cupón...</p>
+                            </div>
                         </UFormField>
 
                         <UFormField label="Items" :error="(editForm.errors as any).items">

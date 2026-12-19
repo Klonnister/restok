@@ -33,6 +33,8 @@ class RoleSeeder extends Seeder
                 ->get()
         );
 
+        // staff: no access to cupones management
+
         // staff: full access to productos/marcas/categorias/combos,
         //        read+update only for pedidos/clientes/horario,
         //        no access to usuarios/roles/tipos

@@ -22,6 +22,9 @@ class OrderResource extends JsonResource
             'fulfillment_type' => $this->fulfillment_type->value,
             'fulfillment_label' => $this->fulfillment_type->label(),
             'notes' => $this->notes,
+            'coupon_code' => $this->coupon_code,
+            'coupon_discount' => $this->coupon ? (float) $this->coupon->discount : null,
+            'discount_amount' => (float) $this->discount_amount,
             'total' => (float) $this->total,
             'created_at' => $this->created_at->toIso8601String(),
             'items' => $this->items->map(fn ($item) => [

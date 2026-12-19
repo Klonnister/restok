@@ -69,6 +69,8 @@ export type Bundle = {
     id: number
     name: string
     price: number
+    sale_price: number | null
+    sale_percentage: number | null
     disabled_at: string | null
     is_active: boolean
     products: BundleProduct[]
@@ -96,6 +98,13 @@ export type OrderItem = {
     lines: OrderItemLine[]
 }
 
+export type Coupon = {
+    id: number
+    code: string
+    discount: number
+    used_at: string | null
+}
+
 export type Order = {
     id: number
     customer: { id: number; name: string; phone: string } | null
@@ -104,6 +113,9 @@ export type Order = {
     fulfillment_type: string
     fulfillment_label: string
     notes: string | null
+    coupon_code: string | null
+    coupon_discount: number | null
+    discount_amount: number
     total: number
     created_at: string
     items: OrderItem[]

@@ -16,6 +16,7 @@ class PermissionSeeder extends Seeder
             'tipos',
             'combos',
             'pedidos',
+            'cupones',
             'clientes',
             'usuarios',
             'roles',

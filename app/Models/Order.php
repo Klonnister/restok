@@ -19,11 +19,14 @@ class Order extends Model
     protected $fillable = [
         'product_type_id',
         'customer_id',
+        'coupon_id',
+        'coupon_code',
         'status',
         'fulfillment_type',
         'order_type',
         'notes',
         'total',
+        'discount_amount',
         'scheduled_at',
     ];
 
@@ -34,6 +37,7 @@ class Order extends Model
             'fulfillment_type' => FulfillmentType::class,
             'order_type' => OrderType::class,
             'total' => 'decimal:2',
+            'discount_amount' => 'decimal:2',
             'scheduled_at' => 'datetime',
         ];
     }
@@ -41,6 +45,11 @@ class Order extends Model
     public function customer(): BelongsTo
     {
         return $this->belongsTo(Customer::class);
+    }
+
+    public function coupon(): BelongsTo
+    {
+        return $this->belongsTo(Coupon::class);
     }
 
     public function items(): HasMany

@@ -5,6 +5,7 @@ use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\BrandController;
 use App\Http\Controllers\BundleController;
 use App\Http\Controllers\CategoryController;
+use App\Http\Controllers\CouponController;
 use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\ProductController;
@@ -102,11 +103,19 @@ Route::middleware('auth')->group(function () {
         Route::delete('/combos/{bundle}', [BundleController::class, 'destroy'])->name('bundles.destroy');
     });
 
+    Route::middleware('can:cupones.read')->group(function () {
+        Route::get('/cupones', [CouponController::class, 'index'])->name('coupons.index');
+        Route::post('/cupones', [CouponController::class, 'store'])->name('coupons.store');
+        Route::put('/cupones/{coupon}', [CouponController::class, 'update'])->name('coupons.update');
+        Route::delete('/cupones/{coupon}', [CouponController::class, 'destroy'])->name('coupons.destroy');
+    });
+
     Route::prefix('api')->name('api.')->group(function () {
         Route::get('/productos', [ProductController::class, 'list'])->name('products.list');
         Route::get('/productos/buscar', [ProductController::class, 'search'])->name('products.search');
         Route::get('/productos/{product}', [ProductController::class, 'show'])->name('products.show');
         Route::get('/clientes/buscar', [CustomerController::class, 'search'])->name('customers.search');
+        Route::get('/cupones/verificar', [CouponController::class, 'check'])->name('coupons.check');
     });
 });
 
