@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Controllers\AI\AiController;
+use App\Http\Controllers\AI\TextController;
 use App\Http\Controllers\Auth\AuthController;
 use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\BrandController;
@@ -109,6 +111,9 @@ Route::middleware('auth')->group(function () {
         Route::put('/cupones/{coupon}', [CouponController::class, 'update'])->name('coupons.update');
         Route::delete('/cupones/{coupon}', [CouponController::class, 'destroy'])->name('coupons.destroy');
     });
+
+    Route::get('/ia', [AiController::class, 'index'])->name('ai.index');
+    Route::post('/ia/texto', [TextController::class, 'generate'])->name('ai.text.generate');
 
     Route::prefix('api')->name('api.')->group(function () {
         Route::get('/productos', [ProductController::class, 'list'])->name('products.list');

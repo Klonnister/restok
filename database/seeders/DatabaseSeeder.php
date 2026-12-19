@@ -21,6 +21,7 @@ class DatabaseSeeder extends Seeder
             OrderSeeder::class,
             OrderItemSeeder::class,
             CouponSeeder::class,
+            AiModelSeeder::class,
             UserSeeder::class,
         ]);
     }
