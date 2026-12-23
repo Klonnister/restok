@@ -1,5 +1,6 @@
 import { createInertiaApp } from '@inertiajs/vue3';
 import ui from '@nuxt/ui/vue-plugin';
+import { createPinia } from 'pinia';
 import { createMemoryHistory, createRouter } from 'vue-router';
 
 const appName = import.meta.env.VITE_APP_NAME || 'Restok';
@@ -22,6 +23,7 @@ void createInertiaApp({
             history: createMemoryHistory(),
             routes: [{ path: '/:pathMatch(.*)*', component: {} }],
         });
+        app.use(createPinia());
         app.use(router);
         app.use(ui);
     },
