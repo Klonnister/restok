@@ -130,12 +130,12 @@ async function generate() {
 
                         <!-- Cargando -->
                         <div v-if="store.loading" key="loading" class="flex flex-col items-center gap-5 py-10">
-                            <div class="relative flex items-center justify-center h-16 w-16">
+                            <div class="relative flex items-center justify-center h-20 w-20">
                                 <div class="ai-spinner absolute animate-spin [animation-duration:2s]" />
-                                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"
+                                <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24"
                                     fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
                                     stroke="url(#sparkles-grad)"
-                                    class="relative z-10 size-6 animate-pulse">
+                                    class="relative z-10 size-8 ai-pulse">
                                     <defs>
                                         <linearGradient id="sparkles-grad" x1="0%" y1="0%" x2="100%" y2="100%">
                                             <stop offset="0%" stop-color="#60a5fa" />
@@ -143,20 +143,18 @@ async function generate() {
                                             <stop offset="100%" stop-color="#ec4899" />
                                         </linearGradient>
                                     </defs>
-                                    <path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z" />
-                                    <path d="M20 3v4" />
-                                    <path d="M22 5h-4" />
-                                    <path d="M4 17v2" />
-                                    <path d="M5 18H3" />
+                                    <path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z" />
+                                    <path d="M20 2v4m2-2h-4" />
+                                    <circle cx="4" cy="20" r="2" />
                                 </svg>
                             </div>
-                            <div class="text-center space-y-1">
-                                <p class="text-sm font-semibold rk-text-strong">Generando respuesta</p>
-                                <p class="text-xs rk-text-muted">Esto puede tomar algunos segundos...</p>
-                                <div class="flex justify-center gap-1 pt-1">
-                                    <span class="h-1 w-1 rounded-full animate-bounce [animation-delay:-0.3s] bg-blue-400" />
-                                    <span class="h-1 w-1 rounded-full animate-bounce [animation-delay:-0.15s] bg-violet-400" />
-                                    <span class="h-1 w-1 rounded-full animate-bounce bg-pink-400" />
+                            <div class="text-center space-y-1.5">
+                                <p class="text-base font-semibold rk-text-strong">Generando respuesta</p>
+                                <p class="text-sm rk-text-muted">Esto puede tomar algunos segundos...</p>
+                                <div class="flex justify-center gap-1.5 pt-1">
+                                    <span class="h-1.5 w-1.5 rounded-full animate-bounce [animation-delay:-0.3s] bg-blue-400" />
+                                    <span class="h-1.5 w-1.5 rounded-full animate-bounce [animation-delay:-0.15s] bg-violet-400" />
+                                    <span class="h-1.5 w-1.5 rounded-full animate-bounce bg-pink-400" />
                                 </div>
                             </div>
                         </div>
@@ -215,9 +213,17 @@ async function generate() {
 
 <style scoped>
 /* Anillo giratorio con gradiente — usa conic-gradient + mask para centro transparente */
+@keyframes ai-pulse {
+    0%, 100% { opacity: 1; }
+    50%       { opacity: 0.65; }
+}
+.ai-pulse {
+    animation: ai-pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
 .ai-spinner {
-    width: 64px;
-    height: 64px;
+    width: 80px;
+    height: 80px;
     border-radius: 50%;
     border: 3px solid transparent;
     background: conic-gradient(from 0deg, #60a5fa, #8b5cf6, #ec4899, #60a5fa) border-box;

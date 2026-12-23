@@ -40,8 +40,8 @@ onMounted(() => {
         <div class="max-w-xl mx-auto">
 
             <!-- Encabezado -->
-            <div class="flex items-center justify-between mb-6">
-                <div>
+            <div class="flex flex-col items-center sm:flex-row sm:items-center sm:justify-between gap-3 mb-6">
+                <div class="text-center sm:text-left">
                     <h1 class="text-xl font-bold rk-text-strong">Inteligencia Artificial</h1>
                     <p class="mt-0.5 text-sm rk-text-muted">Genera textos e imágenes con ayuda de IA</p>
                 </div>
@@ -53,7 +53,7 @@ onMounted(() => {
                         :key="tab.key"
                         class="flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium rounded-md transition-all"
                         :class="activeTab === tab.key
-                            ? 'bg-white text-zinc-900 shadow-sm'
+                            ? 'bg-white text-zinc-900 shadow-sm dark:bg-zinc-950 dark:text-white'
                             : 'rk-text-muted hover:rk-text-strong'"
                         @click="activeTab = tab.key as Tab"
                     >

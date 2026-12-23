@@ -117,7 +117,7 @@ async function generate() {
                 <div v-else-if="store.currentStep === 1" key="step-1" class="space-y-4">
 
                     <!-- Imagen de referencia (opcional) -->
-                    <UFormField label="Imagen de referencia" hint="Opcional · JPG, PNG, WebP · máx. 2 MB">
+                    <UFormField label="Imagen de referencia" hint="Opcional · JPG, PNG, WebP · máx. 2 MB" :ui="{ hint: 'text-[10px] sm:text-xs' }">
                         <label
                             v-if="!store.referenceImagePreview"
                             class="flex items-center gap-2 w-full cursor-pointer rounded-lg border border-dashed rk-border-card px-4 py-3 hover:bg-zinc-50 dark:hover:bg-zinc-800/50 transition-colors"
@@ -189,13 +189,13 @@ async function generate() {
                     <Transition name="fade" mode="out-in">
 
                         <!-- Cargando -->
-                        <div v-if="store.loading" key="loading" class="flex flex-col items-center gap-5 py-10">
-                            <div class="relative flex items-center justify-center h-16 w-16">
+                        <div v-if="store.loading" key="loading" class="flex flex-col items-center gap-6 py-10">
+                            <div class="relative flex items-center justify-center h-20 w-20">
                                 <div class="ai-spinner absolute animate-spin [animation-duration:2s]" />
-                                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"
+                                <svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 24 24"
                                     fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
                                     stroke="url(#image-grad)"
-                                    class="relative z-10 size-6 animate-pulse">
+                                    class="relative z-10 size-8 ai-pulse">
                                     <defs>
                                         <linearGradient id="image-grad" x1="0%" y1="0%" x2="100%" y2="100%">
                                             <stop offset="0%" stop-color="#60a5fa" />
@@ -203,18 +203,18 @@ async function generate() {
                                             <stop offset="100%" stop-color="#ec4899" />
                                         </linearGradient>
                                     </defs>
-                                    <rect width="18" height="18" x="3" y="3" rx="2" ry="2" />
-                                    <circle cx="9" cy="9" r="2" />
-                                    <path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21" />
+                                    <path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z" />
+                                    <path d="M20 2v4m2-2h-4" />
+                                    <circle cx="4" cy="20" r="2" />
                                 </svg>
                             </div>
-                            <div class="text-center space-y-1">
-                                <p class="text-sm font-semibold rk-text-strong">Generando imagen</p>
-                                <p class="text-xs rk-text-muted">Esto puede tomar algunos segundos...</p>
-                                <div class="flex justify-center gap-1 pt-1">
-                                    <span class="h-1 w-1 rounded-full animate-bounce [animation-delay:-0.3s] bg-blue-400" />
-                                    <span class="h-1 w-1 rounded-full animate-bounce [animation-delay:-0.15s] bg-violet-400" />
-                                    <span class="h-1 w-1 rounded-full animate-bounce bg-pink-400" />
+                            <div class="text-center space-y-1.5">
+                                <p class="text-base font-semibold rk-text-strong">Generando imagen</p>
+                                <p class="text-sm rk-text-muted">Esto puede tomar algunos segundos...</p>
+                                <div class="flex justify-center gap-1.5 pt-1">
+                                    <span class="h-1.5 w-1.5 rounded-full animate-bounce [animation-delay:-0.3s] bg-white" />
+                                    <span class="h-1.5 w-1.5 rounded-full animate-bounce [animation-delay:-0.15s] bg-white" />
+                                    <span class="h-1.5 w-1.5 rounded-full animate-bounce bg-white" />
                                 </div>
                             </div>
                         </div>
@@ -273,8 +273,8 @@ async function generate() {
 
 <style scoped>
 .ai-spinner {
-    width: 64px;
-    height: 64px;
+    width: 80px;
+    height: 80px;
     border-radius: 50%;
     border: 3px solid transparent;
     background: conic-gradient(from 0deg, #60a5fa, #8b5cf6, #ec4899, #60a5fa) border-box;
@@ -299,6 +299,14 @@ async function generate() {
     background: linear-gradient(135deg, #60a5fa, #8b5cf6, #ec4899) !important;
     border: none !important;
     color: white !important;
+}
+
+@keyframes ai-pulse {
+    0%, 100% { opacity: 1; }
+    50%       { opacity: 0.65; }
+}
+.ai-pulse {
+    animation: ai-pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
 }
 
 .fade-enter-active,
