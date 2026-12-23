@@ -49,6 +49,7 @@ async function generate() {
             :linear="false"
             :disabled="store.loading"
             class="w-full"
+            size="xs"
         />
 
         <div class="mt-6">
@@ -61,18 +62,19 @@ async function generate() {
                             v-model="store.selectedTemplateId"
                             :items="store.templateItems"
                             placeholder="Selecciona un template..."
+                            :ui="{ content: 'z-[70]' }"
                             class="w-full"
                             @update:model-value="store.loadTemplate"
                         />
                     </UFormField>
 
                     <UFormField label="Modelo">
-                        <USelect v-model="store.selectedModelId" :items="store.modelItems" class="w-full" />
+                        <USelect v-model="store.selectedModelId" :items="store.modelItems" :ui="{ content: 'z-[70]' }" class="w-full" />
                     </UFormField>
 
                     <template v-for="(def, key) in store.step1ParamDefs" :key="key">
                         <UFormField :label="def.label">
-                            <USelect v-model="store.paramValues[key]" :items="paramItems(def)" class="w-full" />
+                            <USelect v-model="store.paramValues[key]" :items="paramItems(def)" :ui="{ content: 'z-[70]' }" class="w-full" />
                         </UFormField>
                     </template>
 
@@ -91,7 +93,7 @@ async function generate() {
                 <div v-else-if="store.currentStep === 1" key="step-1" class="space-y-4">
                     <template v-for="(def, key) in store.step2ParamDefs" :key="key">
                         <UFormField :label="def.label">
-                            <USelect v-model="store.paramValues[key]" :items="paramItems(def)" class="w-full" />
+                            <USelect v-model="store.paramValues[key]" :items="paramItems(def)" :ui="{ content: 'z-[70]' }" class="w-full" />
                         </UFormField>
                     </template>
 

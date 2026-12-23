@@ -8,12 +8,53 @@ import StatCard from '@/components/StatCard.vue'
 import ImageUpload from '@/components/ImageUpload.vue'
 import type { Category, Brand, Product, ProductType } from '@/types'
 import { usePermissions } from '@/composables/usePermissions'
+import { useAiImageStore } from '@/stores/aiImage'
+import { useAiStore } from '@/stores/ai'
+import AiImageModal from '@/components/AiImageModal.vue'
+import AiTextModal from '@/components/AiTextModal.vue'
 
 defineOptions({ layout: AppLayout })
 
-const toast = useToast()
-const { can } = usePermissions()
-const page  = usePage<{ currentTypeId: number; productTypes: ProductType[] }>()
+const toast        = useToast()
+const { can }      = usePermissions()
+const page         = usePage<{ currentTypeId: number; productTypes: ProductType[] }>()
+const aiImageStore = useAiImageStore()
+const aiTextStore  = useAiStore()
+
+function openAiTextForCreate() {
+    aiTextStore.openModal({
+        onSelect: (text: string) => { createForm.description = text },
+    })
+}
+
+function openAiTextForEdit() {
+    aiTextStore.openModal({
+        onSelect: (text: string) => { editForm.description = text },
+    })
+}
+
+async function urlToFile(url: string): Promise<File> {
+    const res  = await fetch(url)
+    const blob = await res.blob()
+    const ext  = blob.type.split('/')[1] ?? 'png'
+    return new File([blob], `imagen-ia.${ext}`, { type: blob.type })
+}
+
+function openAiImageForCreate() {
+    aiImageStore.openModal({
+        onSelect: (url: string) => {
+            urlToFile(url).then(file => { createForm.image = file })
+        },
+    })
+}
+
+function openAiImageForEdit() {
+    aiImageStore.openModal({
+        onSelect: (url: string) => {
+            urlToFile(url).then(file => { editForm.image = file })
+        },
+    })
+}
 
 // ─── Tipo actual ──────────────────────────────────────────────────────────────
 
@@ -134,9 +175,17 @@ function goToPage(n: number) {
     }, { preserveState: true, preserveScroll: false })
 }
 
+// ─── Steps ────────────────────────────────────────────────────────────────────
+
+const productStepItems = [
+    { title: 'General',     value: 0 },
+    { title: 'Descripción', value: 1 },
+]
+
 // ─── Crear ────────────────────────────────────────────────────────────────────
 
 const createOpen = ref(false)
+const createStep = ref(0)
 
 const createForm = useForm({
     name:            '',
@@ -167,6 +216,7 @@ watch(() => createForm.sale_price, () => {
 
 function openCreate() {
     createForm.reset()
+    createStep.value = 0
     createOpen.value = true
 }
 
@@ -184,6 +234,7 @@ function create() {
 // ─── Editar ───────────────────────────────────────────────────────────────────
 
 const editOpen   = ref(false)
+const editStep   = ref(0)
 const editingId  = ref<number | null>(null)
 
 const editForm = useForm({
@@ -224,6 +275,7 @@ function openEdit(product: Product) {
     editForm.brand_id        = product.brand?.id ?? null
     editForm.is_available    = product.is_available
     editForm.image           = null
+    editStep.value           = 0
     editOpen.value           = true
 }
 
@@ -494,48 +546,75 @@ function availabilityColor(available: boolean) {
                         <UButton icon="i-lucide-x" variant="ghost" size="sm" @click="createOpen = false" />
                     </div>
 
-                    <div class="flex-1 overflow-y-auto px-6 py-5 space-y-4">
-                        <UFormField label="Nombre" :error="createForm.errors.name">
-                            <UInput v-model="createForm.name" placeholder="Nombre del producto" class="w-full" />
-                        </UFormField>
+                    <div class="flex-1 overflow-y-auto px-6 py-5">
+                        <UStepper v-model="createStep" :items="productStepItems" color="neutral" :linear="false" size="xs" class="w-full mb-6" />
 
-                        <UFormField label="Descripción" :error="createForm.errors.description">
-                            <UTextarea v-model="createForm.description" placeholder="Descripción opcional" :rows="2" class="w-full" />
-                        </UFormField>
-
-                        <UFormField label="Precio (Q)" :error="createForm.errors.price">
-                            <UInput v-model.number="createForm.price" type="number" step="0.01" min="0" class="w-full" />
-                        </UFormField>
-
-                        <div class="flex gap-3">
-                            <UFormField label="Precio oferta (Q)" :error="createForm.errors.sale_price" class="flex-1">
-                                <UInput v-model.number="createForm.sale_price" type="number" step="0.01" min="0" placeholder="Opcional" class="w-full" />
+                        <!-- Step 0: General -->
+                        <div v-if="createStep === 0" class="space-y-4">
+                            <UFormField label="Nombre" :error="createForm.errors.name">
+                                <UInput v-model="createForm.name" placeholder="Nombre del producto" class="w-full" />
                             </UFormField>
-                            <UFormField label="Descuento (%)" :error="createForm.errors.sale_percentage" class="flex-1">
-                                <UInput v-model.number="createForm.sale_percentage" type="number" step="0.01" min="0" max="99.99" placeholder="Opcional" class="w-full" />
+
+                            <UFormField v-if="acceptsCategory" label="Categoría" :error="createForm.errors.category_id">
+                                <USelect v-model="createForm.category_id" :items="categoryItems" placeholder="Selecciona una categoría" class="w-full" />
+                            </UFormField>
+
+                            <UFormField v-if="acceptsBrand" label="Marca" :error="createForm.errors.brand_id">
+                                <USelect v-model="createForm.brand_id" :items="brandItems" placeholder="Selecciona una marca (opcional)" class="w-full" />
+                            </UFormField>
+
+                            <UFormField label="Precio (Q)" :error="createForm.errors.price">
+                                <UInput v-model.number="createForm.price" type="number" step="0.01" min="0" class="w-full" />
+                            </UFormField>
+
+                            <div class="flex gap-3">
+                                <UFormField label="Precio oferta (Q)" :error="createForm.errors.sale_price" class="flex-1">
+                                    <UInput v-model.number="createForm.sale_price" type="number" step="0.01" min="0" placeholder="Opcional" class="w-full" />
+                                </UFormField>
+                                <UFormField label="Descuento (%)" :error="createForm.errors.sale_percentage" class="flex-1">
+                                    <UInput v-model.number="createForm.sale_percentage" type="number" step="0.01" min="0" max="99.99" placeholder="Opcional" class="w-full" />
+                                </UFormField>
+                            </div>
+
+                            <UFormField label="Disponible">
+                                <USwitch v-model="createForm.is_available" />
                             </UFormField>
                         </div>
 
-                        <UFormField v-if="acceptsCategory" label="Categoría" :error="createForm.errors.category_id">
-                            <USelect v-model="createForm.category_id" :items="categoryItems" placeholder="Selecciona una categoría" class="w-full" />
-                        </UFormField>
+                        <!-- Step 1: Descripción -->
+                        <div v-else class="space-y-4">
+                            <div>
+                                <div class="flex items-center justify-between mb-1.5">
+                                    <span class="text-sm font-medium rk-text-strong">Imagen</span>
+                                    <button type="button" class="btn-ai-gradient inline-flex items-center gap-1 rounded px-2 py-1 text-xs font-medium" @click="openAiImageForCreate">
+                                        <UIcon name="i-lucide-sparkles" class="h-3.5 w-3.5" />
+                                        Generar
+                                    </button>
+                                </div>
+                                <ImageUpload v-model="createForm.image" />
+                                <p v-if="createForm.errors.image" class="text-sm text-red-500 mt-1">{{ createForm.errors.image }}</p>
+                            </div>
 
-                        <UFormField v-if="acceptsBrand" label="Marca" :error="createForm.errors.brand_id">
-                            <USelect v-model="createForm.brand_id" :items="brandItems" placeholder="Selecciona una marca (opcional)" class="w-full" />
-                        </UFormField>
-
-                        <UFormField label="Disponible">
-                            <USwitch v-model="createForm.is_available" />
-                        </UFormField>
-
-                        <UFormField label="Imagen" :error="createForm.errors.image">
-                            <ImageUpload v-model="createForm.image" />
-                        </UFormField>
+                            <div>
+                                <div class="flex items-center justify-between mb-1.5">
+                                    <span class="text-sm font-medium rk-text-strong">Descripción</span>
+                                    <button type="button" class="btn-ai-gradient inline-flex items-center gap-1 rounded px-2 py-1 text-xs font-medium" @click="openAiTextForCreate">
+                                        <UIcon name="i-lucide-sparkles" class="h-3.5 w-3.5" />
+                                        Generar
+                                    </button>
+                                </div>
+                                <UTextarea v-model="createForm.description" placeholder="Descripción opcional" :rows="4" class="w-full" />
+                                <p v-if="createForm.errors.description" class="text-sm text-red-500 mt-1">{{ createForm.errors.description }}</p>
+                            </div>
+                        </div>
                     </div>
 
-                    <div class="flex justify-end gap-2 px-6 py-4 border-t rk-border-muted">
-                        <UButton variant="ghost" color="neutral" @click="createOpen = false">Cancelar</UButton>
-                        <UButton color="neutral" variant="solid" :loading="createForm.processing" @click="create">Guardar</UButton>
+                    <div class="flex justify-between gap-2 px-6 py-4 border-t rk-border-muted">
+                        <UButton v-if="createStep === 0" variant="ghost" color="neutral" @click="createOpen = false">Cancelar</UButton>
+                        <UButton v-else icon="i-lucide-arrow-left" color="neutral" variant="outline" @click="createStep = 0">Regresar</UButton>
+
+                        <UButton v-if="createStep === 0" icon="i-lucide-arrow-right" trailing color="neutral" variant="solid" :disabled="!createForm.name" @click="createStep = 1">Continuar</UButton>
+                        <UButton v-else color="neutral" variant="solid" :loading="createForm.processing" @click="create">Guardar</UButton>
                     </div>
                 </div>
             </template>
@@ -550,51 +629,78 @@ function availabilityColor(available: boolean) {
                         <UButton icon="i-lucide-x" variant="ghost" size="sm" @click="editOpen = false" />
                     </div>
 
-                    <div class="flex-1 overflow-y-auto px-6 py-5 space-y-4">
-                        <UFormField label="Nombre" :error="editForm.errors.name">
-                            <UInput v-model="editForm.name" placeholder="Nombre del producto" class="w-full" />
-                        </UFormField>
+                    <div class="flex-1 overflow-y-auto px-6 py-5">
+                        <UStepper v-model="editStep" :items="productStepItems" color="neutral" :linear="false" size="xs" class="w-full mb-6" />
 
-                        <UFormField label="Descripción" :error="editForm.errors.description">
-                            <UTextarea v-model="editForm.description" placeholder="Descripción opcional" :rows="2" class="w-full" />
-                        </UFormField>
-
-                        <UFormField label="Precio (Q)" :error="editForm.errors.price">
-                            <UInput v-model.number="editForm.price" type="number" step="0.01" min="0" class="w-full" />
-                        </UFormField>
-
-                        <div class="flex gap-3">
-                            <UFormField label="Precio oferta (Q)" :error="editForm.errors.sale_price" class="flex-1">
-                                <UInput v-model.number="editForm.sale_price" type="number" step="0.01" min="0" placeholder="Opcional" class="w-full" />
+                        <!-- Step 0: General -->
+                        <div v-if="editStep === 0" class="space-y-4">
+                            <UFormField label="Nombre" :error="editForm.errors.name">
+                                <UInput v-model="editForm.name" placeholder="Nombre del producto" class="w-full" />
                             </UFormField>
-                            <UFormField label="Descuento (%)" :error="editForm.errors.sale_percentage" class="flex-1">
-                                <UInput v-model.number="editForm.sale_percentage" type="number" step="0.01" min="0" max="99.99" placeholder="Opcional" class="w-full" />
+
+                            <UFormField v-if="acceptsCategory" label="Categoría" :error="editForm.errors.category_id">
+                                <USelect v-model="editForm.category_id" :items="categoryItems" class="w-full" />
+                            </UFormField>
+
+                            <UFormField v-if="acceptsBrand" label="Marca" :error="editForm.errors.brand_id">
+                                <USelect v-model="editForm.brand_id" :items="brandItems" placeholder="Selecciona una marca (opcional)" class="w-full" />
+                            </UFormField>
+
+                            <UFormField label="Precio (Q)" :error="editForm.errors.price">
+                                <UInput v-model.number="editForm.price" type="number" step="0.01" min="0" class="w-full" />
+                            </UFormField>
+
+                            <div class="flex gap-3">
+                                <UFormField label="Precio oferta (Q)" :error="editForm.errors.sale_price" class="flex-1">
+                                    <UInput v-model.number="editForm.sale_price" type="number" step="0.01" min="0" placeholder="Opcional" class="w-full" />
+                                </UFormField>
+                                <UFormField label="Descuento (%)" :error="editForm.errors.sale_percentage" class="flex-1">
+                                    <UInput v-model.number="editForm.sale_percentage" type="number" step="0.01" min="0" max="99.99" placeholder="Opcional" class="w-full" />
+                                </UFormField>
+                            </div>
+
+                            <UFormField label="Disponible">
+                                <USwitch v-model="editForm.is_available" />
                             </UFormField>
                         </div>
 
-                        <UFormField v-if="acceptsCategory" label="Categoría" :error="editForm.errors.category_id">
-                            <USelect v-model="editForm.category_id" :items="categoryItems" class="w-full" />
-                        </UFormField>
+                        <!-- Step 1: Descripción -->
+                        <div v-else class="space-y-4">
+                            <div>
+                                <div class="flex items-center justify-between mb-1.5">
+                                    <span class="text-sm font-medium rk-text-strong">Imagen</span>
+                                    <button type="button" class="btn-ai-gradient inline-flex items-center gap-1 rounded px-2 py-1 text-xs font-medium" @click="openAiImageForEdit">
+                                        <UIcon name="i-lucide-sparkles" class="h-3.5 w-3.5" />
+                                        Generar
+                                    </button>
+                                </div>
+                                <ImageUpload
+                                    v-model="editForm.image"
+                                    :current-url="props.products.data.find(p => p.id === editingId)?.image_url"
+                                />
+                                <p v-if="editForm.errors.image" class="text-sm text-red-500 mt-1">{{ editForm.errors.image }}</p>
+                            </div>
 
-                        <UFormField v-if="acceptsBrand" label="Marca" :error="editForm.errors.brand_id">
-                            <USelect v-model="editForm.brand_id" :items="brandItems" placeholder="Selecciona una marca (opcional)" class="w-full" />
-                        </UFormField>
-
-                        <UFormField label="Disponible">
-                            <USwitch v-model="editForm.is_available" />
-                        </UFormField>
-
-                        <UFormField label="Imagen" :error="editForm.errors.image">
-                            <ImageUpload
-                                v-model="editForm.image"
-                                :current-url="props.products.data.find(p => p.id === editingId)?.image_url"
-                            />
-                        </UFormField>
+                            <div>
+                                <div class="flex items-center justify-between mb-1.5">
+                                    <span class="text-sm font-medium rk-text-strong">Descripción</span>
+                                    <button type="button" class="btn-ai-gradient inline-flex items-center gap-1 rounded px-2 py-1 text-xs font-medium" @click="openAiTextForEdit">
+                                        <UIcon name="i-lucide-sparkles" class="h-3.5 w-3.5" />
+                                        Generar
+                                    </button>
+                                </div>
+                                <UTextarea v-model="editForm.description" placeholder="Descripción opcional" :rows="4" class="w-full" />
+                                <p v-if="editForm.errors.description" class="text-sm text-red-500 mt-1">{{ editForm.errors.description }}</p>
+                            </div>
+                        </div>
                     </div>
 
-                    <div class="flex justify-end gap-2 px-6 py-4 border-t rk-border-muted">
-                        <UButton variant="ghost" color="neutral" @click="editOpen = false">Cancelar</UButton>
-                        <UButton color="neutral" variant="solid" :loading="editForm.processing" @click="update">Guardar</UButton>
+                    <div class="flex justify-between gap-2 px-6 py-4 border-t rk-border-muted">
+                        <UButton v-if="editStep === 0" variant="ghost" color="neutral" @click="editOpen = false">Cancelar</UButton>
+                        <UButton v-else icon="i-lucide-arrow-left" color="neutral" variant="outline" @click="editStep = 0">Regresar</UButton>
+
+                        <UButton v-if="editStep === 0" icon="i-lucide-arrow-right" trailing color="neutral" variant="solid" :disabled="!editForm.name" @click="editStep = 1">Continuar</UButton>
+                        <UButton v-else color="neutral" variant="solid" :loading="editForm.processing" @click="update">Guardar</UButton>
                     </div>
                 </div>
             </template>
@@ -618,4 +724,14 @@ function availabilityColor(available: boolean) {
         </UModal>
 
     </div>
+
+    <AiImageModal />
+    <AiTextModal />
 </template>
+
+<style scoped>
+.btn-ai-gradient {
+    background: linear-gradient(135deg, #60a5fa, #8b5cf6, #ec4899);
+    color: white;
+}
+</style>

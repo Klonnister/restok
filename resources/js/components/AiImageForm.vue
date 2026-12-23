@@ -74,6 +74,7 @@ async function generate() {
             :linear="false"
             :disabled="store.loading"
             class="w-full"
+            size="xs"
         />
 
         <div class="mt-6">
@@ -82,12 +83,12 @@ async function generate() {
                 <!-- ── Step 1: Configuración ───────────────────────────────────── -->
                 <div v-if="store.currentStep === 0" key="step-0" class="space-y-4">
                     <UFormField label="Modelo">
-                        <USelect v-model="store.selectedModelId" :items="store.modelItems" class="w-full" />
+                        <USelect v-model="store.selectedModelId" :items="store.modelItems" :ui="{ content: 'z-[70]' }" class="w-full" />
                     </UFormField>
 
                     <template v-for="(def, key) in store.paramDefs" :key="key">
                         <UFormField :label="def.label">
-                            <USelect v-model="store.paramValues[key]" :items="paramItems(def)" class="w-full" />
+                            <USelect v-model="store.paramValues[key]" :items="paramItems(def)" :ui="{ content: 'z-[70]' }" class="w-full" />
                         </UFormField>
                     </template>
 

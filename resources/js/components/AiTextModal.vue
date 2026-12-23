@@ -9,7 +9,7 @@ const store = useAiStore()
     <UModal
         :open="store.modalOpen"
         title="Generar texto con IA"
-        :ui="{ content: 'max-w-lg' }"
+        :ui="{ overlay: 'z-[60]', content: 'z-[60] max-w-lg' }"
         @update:open="(v: boolean) => !v && store.closeModal()"
     >
         <template #body>
