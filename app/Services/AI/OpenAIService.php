@@ -3,6 +3,7 @@
 namespace App\Services\AI;
 
 use App\Models\AiModel;
+use Illuminate\Http\UploadedFile;
 use OpenAI\Client;
 use RuntimeException;
 
@@ -59,6 +60,75 @@ class OpenAIService
         ]);
 
         return $response->choices[0]->message->content ?? '';
+    }
+
+    /**
+     * Generate an image using the given AiModel.
+     * Returns a URL or data URI (base64) depending on the API response.
+     */
+    public function generateImage(AiModel $model, string $prompt, array $overrides = []): string
+    {
+        $params = $this->resolveParams($model, $overrides);
+
+        $response = $this->client->images()->create([
+            'model' => $model->model_id,
+            'prompt' => $prompt,
+            'n' => 1,
+            ...$params,
+        ]);
+
+        $item = $response->data[0];
+
+        if (! empty($item->url)) {
+            return $item->url;
+        }
+
+        $b64 = $item->b64_json ?? null;
+        if (! empty($b64)) {
+            return 'data:image/png;base64,'.$b64;
+        }
+
+        throw new RuntimeException('La IA no devolvió una imagen. Intenta de nuevo.');
+    }
+
+    /**
+     * Edit an existing image using the given AiModel.
+     * Returns a URL or data URI (base64) depending on the API response.
+     */
+    public function editImage(AiModel $model, string $prompt, UploadedFile $image, array $overrides = []): string
+    {
+        $params = $this->resolveParams($model, $overrides);
+
+        // PHP temp files have no extension, so Guzzle cannot detect the MIME type for the
+        // multipart part. Copy to a temp path that includes the original extension first.
+        $ext = $image->clientExtension() ?: 'png';
+        $tmpPath = sys_get_temp_dir().DIRECTORY_SEPARATOR.'ai_edit_'.uniqid().'.'.$ext;
+        copy($image->getRealPath(), $tmpPath);
+
+        try {
+            $response = $this->client->images()->edit([
+                'model' => $model->model_id,
+                'image' => fopen($tmpPath, 'r'),
+                'prompt' => $prompt,
+                'n' => 1,
+                ...$params,
+            ]);
+        } finally {
+            @unlink($tmpPath);
+        }
+
+        $item = $response->data[0];
+
+        if (! empty($item->url)) {
+            return $item->url;
+        }
+
+        $b64 = $item->b64_json ?? null;
+        if (! empty($b64)) {
+            return 'data:image/png;base64,'.$b64;
+        }
+
+        throw new RuntimeException('La IA no devolvió una imagen. Intenta de nuevo.');
     }
 
     /**

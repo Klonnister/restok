@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AI\AiController;
+use App\Http\Controllers\AI\TemplateController;
 use App\Http\Controllers\AI\TextController;
 use App\Http\Controllers\Auth\AuthController;
 use App\Http\Controllers\Auth\RegisterController;
@@ -113,7 +114,12 @@ Route::middleware('auth')->group(function () {
     });
 
     Route::get('/ia', [AiController::class, 'index'])->name('ai.index');
+    Route::get('/ia/config', [AiController::class, 'config'])->name('ai.config');
     Route::post('/ia/texto', [TextController::class, 'generate'])->name('ai.text.generate');
+    Route::get('/ia/templates', [TemplateController::class, 'index'])->name('ai.templates.index');
+    Route::post('/ia/templates', [TemplateController::class, 'store'])->name('ai.templates.store');
+    Route::put('/ia/templates/{template}', [TemplateController::class, 'update'])->name('ai.templates.update');
+    Route::delete('/ia/templates/{template}', [TemplateController::class, 'destroy'])->name('ai.templates.destroy');
 
     Route::prefix('api')->name('api.')->group(function () {
         Route::get('/productos', [ProductController::class, 'list'])->name('products.list');

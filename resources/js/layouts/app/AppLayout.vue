@@ -83,7 +83,6 @@ const staticGroups = computed(() => [
                 : []),
             ...(can('clientes.read') ? [{ label: 'Clientes', path: '/clientes', href: '/clientes', icon: 'i-lucide-users' }] : []),
             ...(can('cupones.read') ? [{ label: 'Cupones', path: '/cupones', href: '/cupones', icon: 'i-lucide-ticket-percent' }] : []),
-            { label: 'IA', path: '/ia', href: '/ia', icon: 'i-lucide-sparkles' },
         ],
     },
 ])
@@ -108,6 +107,11 @@ const isProductChildActive = computed(() =>
 
 const isUserChildActive = computed(() => isActive('/usuarios/roles'))
 const isWebChildActive  = computed(() => isActive('/horario'))
+const isIaActive        = computed(() => isActive('/ia'))
+
+const iaChildren = [
+    { label: 'Templates', path: '/ia/templates', href: '/ia/templates', icon: 'i-lucide-layout-template' },
+]
 
 const productsOpen    = ref(isProductChildActive.value)
 const mobileProdOpen  = ref(isProductChildActive.value)
@@ -115,6 +119,8 @@ const usersOpen       = ref(isUserChildActive.value)
 const mobileUsersOpen = ref(isUserChildActive.value)
 const webOpen         = ref(isWebChildActive.value)
 const mobileWebOpen   = ref(isWebChildActive.value)
+const iaOpen          = ref(isIaActive.value)
+const mobileIaOpen    = ref(isIaActive.value)
 
 function toggleProducts() {
     productsOpen.value = !productsOpen.value
@@ -126,6 +132,10 @@ function toggleUsers() {
 
 function toggleWeb() {
     webOpen.value = !webOpen.value
+}
+
+function toggleIa() {
+    iaOpen.value = !iaOpen.value
 }
 
 const mobileMenuOpen = ref(false)
@@ -249,11 +259,11 @@ watch(() => page.url, () => { mobileMenuOpen.value = false })
                     </div>
 
                     <!-- Operaciones -->
-                    <div v-for="group in visibleStaticGroups" :key="group.label">
-                        <p class="px-2 pb-1.5 text-[10px] font-semibold uppercase tracking-wider rk-text-muted border-b rk-border-muted mb-1.5">{{ group.label }}</p>
+                    <div>
+                        <p class="px-2 pb-1.5 text-[10px] font-semibold uppercase tracking-wider rk-text-muted border-b rk-border-muted mb-1.5">Operaciones</p>
                         <div class="space-y-0.5">
                             <a
-                                v-for="item in group.items"
+                                v-for="item in visibleStaticGroups[0]?.items ?? []"
                                 :key="item.path"
                                 :href="item.href"
                                 class="flex items-center gap-3 px-3 py-2.5 rounded text-sm transition-colors"
@@ -264,6 +274,46 @@ watch(() => page.url, () => { mobileMenuOpen.value = false })
                                 <UIcon :name="item.icon" class="w-5 h-5 shrink-0" />
                                 {{ item.label }}
                             </a>
+
+                            <!-- IA expandible -->
+                            <div>
+                                <div class="relative">
+                                    <a
+                                        href="/ia"
+                                        class="flex items-center gap-3 px-3 py-2.5 pr-10 rounded text-sm transition-colors"
+                                        :class="isIaActive
+                                            ? 'bg-zinc-900 text-white dark:bg-white dark:text-zinc-900'
+                                            : 'rk-text-muted hover:rk-text-strong hover:bg-zinc-100 dark:hover:bg-zinc-800'"
+                                    >
+                                        <UIcon name="i-lucide-sparkles" class="w-5 h-5 shrink-0" />
+                                        IA
+                                    </a>
+                                    <button
+                                        type="button"
+                                        class="absolute right-0 top-0 h-full px-3 flex items-center rounded-r transition-colors"
+                                        :class="isIaActive
+                                            ? 'text-white dark:text-zinc-900 hover:bg-white/10 dark:hover:bg-black/10'
+                                            : 'rk-text-muted hover:rk-text-strong hover:bg-zinc-100 dark:hover:bg-zinc-800'"
+                                        @click="mobileIaOpen = !mobileIaOpen"
+                                    >
+                                        <UIcon :name="mobileIaOpen ? 'i-lucide-chevron-up' : 'i-lucide-chevron-down'" class="w-4 h-4" />
+                                    </button>
+                                </div>
+                                <div v-if="mobileIaOpen" class="mt-0.5 ml-4 pl-3 border-l rk-border-muted space-y-0.5">
+                                    <a
+                                        v-for="child in iaChildren"
+                                        :key="child.path"
+                                        :href="child.href"
+                                        class="flex items-center gap-3 px-2 py-2 rounded text-sm transition-colors"
+                                        :class="page.url.split('?')[0] === child.path
+                                            ? 'bg-zinc-900 text-white dark:bg-white dark:text-zinc-900'
+                                            : 'rk-text-muted hover:rk-text-strong hover:bg-zinc-100 dark:hover:bg-zinc-800'"
+                                    >
+                                        <UIcon :name="child.icon" class="w-4 h-4 shrink-0" />
+                                        {{ child.label }}
+                                    </a>
+                                </div>
+                            </div>
                         </div>
                     </div>
 
@@ -509,13 +559,13 @@ watch(() => page.url, () => { mobileMenuOpen.value = false })
                 </div>
 
                 <!-- Operaciones -->
-                <div v-for="group in visibleStaticGroups" :key="group.label">
+                <div>
                     <p class="px-3 pb-1 text-[10px] font-semibold uppercase tracking-wider rk-text-muted border-b rk-border-muted mb-1">
-                        {{ group.label }}
+                        Operaciones
                     </p>
                     <div class="space-y-0.5">
                         <a
-                            v-for="item in group.items"
+                            v-for="item in visibleStaticGroups[0]?.items ?? []"
                             :key="item.path"
                             :href="item.href"
                             class="flex items-center gap-2.5 px-3 py-2 rounded text-sm transition-colors"
@@ -526,6 +576,46 @@ watch(() => page.url, () => { mobileMenuOpen.value = false })
                             <UIcon :name="item.icon" class="w-4 h-4 shrink-0" />
                             {{ item.label }}
                         </a>
+
+                        <!-- IA expandible -->
+                        <div>
+                            <div class="relative">
+                                <a
+                                    href="/ia"
+                                    class="flex items-center gap-2.5 px-3 py-2 pr-8 rounded text-sm transition-colors"
+                                    :class="isIaActive
+                                        ? 'bg-zinc-900 text-white dark:bg-white dark:text-zinc-900'
+                                        : 'rk-text-muted hover:rk-text-strong hover:bg-zinc-100 dark:hover:bg-zinc-800'"
+                                >
+                                    <UIcon name="i-lucide-sparkles" class="w-4 h-4 shrink-0" />
+                                    IA
+                                </a>
+                                <button
+                                    type="button"
+                                    class="absolute right-0 top-0 h-full px-2.5 flex items-center rounded-r transition-colors"
+                                    :class="isIaActive
+                                        ? 'text-white dark:text-zinc-900 hover:bg-white/10 dark:hover:bg-black/10'
+                                        : 'rk-text-muted hover:rk-text-strong hover:bg-zinc-100 dark:hover:bg-zinc-800'"
+                                    @click="toggleIa"
+                                >
+                                    <UIcon :name="iaOpen ? 'i-lucide-chevron-up' : 'i-lucide-chevron-down'" class="w-3 h-3" />
+                                </button>
+                            </div>
+                            <div v-if="iaOpen" class="mt-0.5 ml-3 pl-2.5 border-l rk-border-muted space-y-0.5">
+                                <a
+                                    v-for="child in iaChildren"
+                                    :key="child.path"
+                                    :href="child.href"
+                                    class="flex items-center gap-2 px-2 py-1.5 rounded text-sm transition-colors"
+                                    :class="page.url.split('?')[0] === child.path
+                                        ? 'bg-zinc-900 text-white dark:bg-white dark:text-zinc-900'
+                                        : 'rk-text-muted hover:rk-text-strong hover:bg-zinc-100 dark:hover:bg-zinc-800'"
+                                >
+                                    <UIcon :name="child.icon" class="w-3.5 h-3.5 shrink-0" />
+                                    {{ child.label }}
+                                </a>
+                            </div>
+                        </div>
                     </div>
                 </div>
 

@@ -128,10 +128,13 @@ class AiModelSeeder extends Seeder
                             'label' => 'Tamaño',
                         ],
                         'quality' => [
-                            'default' => 'hd',
+                            'default' => 'medium',
                             'options' => [
-                                ['value' => 'standard', 'label' => 'Estándar'],
-                                ['value' => 'hd',       'label' => 'Alta definición'],
+                                ['value' => 'low',    'label' => 'Baja'],
+                                ['value' => 'medium', 'label' => 'Media'],
+                                ['value' => 'high',   'label' => 'Alta'],
+                                ['value' => 'xhigh',  'label' => 'Muy alta'],
+                                ['value' => 'max',    'label' => 'Máxima'],
                             ],
                             'label' => 'Calidad',
                         ],
@@ -159,10 +162,13 @@ class AiModelSeeder extends Seeder
                             'label' => 'Tamaño',
                         ],
                         'quality' => [
-                            'default' => 'standard',
+                            'default' => 'medium',
                             'options' => [
-                                ['value' => 'standard', 'label' => 'Estándar'],
-                                ['value' => 'hd',       'label' => 'Alta definición'],
+                                ['value' => 'low',    'label' => 'Baja'],
+                                ['value' => 'medium', 'label' => 'Media'],
+                                ['value' => 'high',   'label' => 'Alta'],
+                                ['value' => 'xhigh',  'label' => 'Muy alta'],
+                                ['value' => 'max',    'label' => 'Máxima'],
                             ],
                             'label' => 'Calidad',
                         ],
@@ -188,10 +194,13 @@ class AiModelSeeder extends Seeder
                             'label' => 'Tamaño',
                         ],
                         'quality' => [
-                            'default' => 'standard',
+                            'default' => 'medium',
                             'options' => [
-                                ['value' => 'standard', 'label' => 'Estándar'],
-                                ['value' => 'hd',       'label' => 'Alta definición'],
+                                ['value' => 'low',    'label' => 'Baja'],
+                                ['value' => 'medium', 'label' => 'Media'],
+                                ['value' => 'high',   'label' => 'Alta'],
+                                ['value' => 'xhigh',  'label' => 'Muy alta'],
+                                ['value' => 'max',    'label' => 'Máxima'],
                             ],
                             'label' => 'Calidad',
                         ],
@@ -212,7 +221,7 @@ class AiModelSeeder extends Seeder
         ];
 
         foreach ($models as $model) {
-            AiModel::firstOrCreate(
+            AiModel::updateOrCreate(
                 ['provider' => $model['provider'], 'model_id' => $model['model_id']],
                 $model
             );

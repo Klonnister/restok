@@ -121,6 +121,42 @@ export type Order = {
     items: OrderItem[]
 }
 
+export type AiParamOption = {
+    value: string | number
+    label: string
+}
+
+export type AiParamDefinition = {
+    default: string | number
+    options: AiParamOption[]
+    label:   string
+}
+
+export type AiModelConfig = {
+    params: Record<string, AiParamDefinition>
+}
+
+export type AiModelOption = {
+    id:         number
+    name:       string
+    model_id:   string
+    is_default: boolean
+    config:     AiModelConfig | null
+}
+
+export type AiTemplate = {
+    id:          number
+    name:        string
+    ai_model_id: number
+    ai_model: {
+        id:     number
+        name:   string
+        config: AiModelConfig | null
+    }
+    params:  Record<string, string | number>
+    prompt:  string
+}
+
 export type Product = {
     id: number
     name: string
