@@ -208,6 +208,17 @@ class AiModelSeeder extends Seeder
                 ],
             ],
 
+            // ── Embedding ────────────────────────────────────────────────────
+            [
+                'provider' => 'openai',
+                'model_id' => 'text-embedding-3-small',
+                'name' => 'Text Embedding 3 Small',
+                'type' => 'embedding',
+                'is_active' => true,
+                'is_default' => true,
+                'config' => null,
+            ],
+
             // ── Moderación ───────────────────────────────────────────────────
             [
                 'provider' => 'openai',

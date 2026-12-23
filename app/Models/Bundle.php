@@ -2,13 +2,15 @@
 
 namespace App\Models;
 
+use App\Casts\VectorCast;
+use App\Traits\HasEmbedding;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 class Bundle extends Model
 {
-    use HasFactory;
+    use HasEmbedding, HasFactory;
 
     protected $fillable = ['name', 'price', 'sale_price', 'sale_percentage', 'is_active', 'disabled_at'];
 
@@ -20,7 +22,18 @@ class Bundle extends Model
             'sale_percentage' => 'decimal:2',
             'is_active' => 'boolean',
             'disabled_at' => 'datetime',
+            'embedding' => VectorCast::class,
         ];
+    }
+
+    public function embeddableText(): string
+    {
+        return $this->name;
+    }
+
+    protected function embeddableFields(): array
+    {
+        return ['name'];
     }
 
     public function products(): BelongsToMany

@@ -2,7 +2,9 @@
 
 namespace App\Models;
 
+use App\Casts\VectorCast;
 use App\Support\MediaLibrary\ProductPathGenerator;
+use App\Traits\HasEmbedding;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -17,7 +19,7 @@ use Spatie\MediaLibrary\Support\PathGenerator\PathGeneratorFactory;
 
 class Product extends Model implements HasMedia
 {
-    use HasFactory, InteractsWithMedia, SoftDeletes;
+    use HasEmbedding, HasFactory, InteractsWithMedia, SoftDeletes;
 
     protected static function booting(): void
     {
@@ -43,7 +45,13 @@ class Product extends Model implements HasMedia
             'sale_price' => 'decimal:2',
             'sale_percentage' => 'decimal:2',
             'is_available' => 'boolean',
+            'embedding' => VectorCast::class,
         ];
+    }
+
+    public function embeddableText(): string
+    {
+        return trim($this->name.' '.($this->description ?? ''));
     }
 
     public function category(): BelongsTo

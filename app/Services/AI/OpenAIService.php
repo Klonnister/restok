@@ -132,6 +132,21 @@ class OpenAIService
     }
 
     /**
+     * Generate an embedding vector for the given text using the given AiModel.
+     *
+     * @return float[]
+     */
+    public function embed(string $text, AiModel $model): array
+    {
+        $response = $this->client->embeddings()->create([
+            'model' => $model->model_id,
+            'input' => $text,
+        ]);
+
+        return $response->embeddings[0]->embedding;
+    }
+
+    /**
      * Build the final param array for the API call, merging user overrides with model defaults.
      * Only overrides whose key and value exist in the model config are accepted.
      */

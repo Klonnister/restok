@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\BundleRequest;
 use App\Http\Resources\BundleResource;
 use App\Models\Bundle;
+use App\Services\AI\EmbeddingSearchService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -12,12 +13,23 @@ use Inertia\Response;
 
 class BundleController extends Controller
 {
+    public function __construct(private readonly EmbeddingSearchService $embeddingSearch) {}
+
     public function index(Request $request): Response
     {
         $filters = $request->only(['search', 'is_active']);
+        $search = $filters['search'] ?? '';
 
         $query = Bundle::with('products.media')
-            ->when($filters['search'] ?? '', fn ($q, $s) => $q->where('name', 'like', "%{$s}%"))
+            ->when($search, function ($q) use ($search) {
+                $hasExact = (clone $q)->where('name', 'like', "%{$search}%")->exists();
+                if ($hasExact) {
+                    $q->where('name', 'like', "%{$search}%");
+                } else {
+                    $ids = $this->embeddingSearch->search(Bundle::class, $search);
+                    $q->whereIn('id', $ids);
+                }
+            })
             ->when(
                 isset($filters['is_active']) && $filters['is_active'] !== '',
                 fn ($q) => $q->where('is_active', $filters['is_active'] === '1')

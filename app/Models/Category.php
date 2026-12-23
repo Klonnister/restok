@@ -2,7 +2,9 @@
 
 namespace App\Models;
 
+use App\Casts\VectorCast;
 use App\Support\MediaLibrary\CategoryPathGenerator;
+use App\Traits\HasEmbedding;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -15,7 +17,7 @@ use Spatie\MediaLibrary\Support\PathGenerator\PathGeneratorFactory;
 
 class Category extends Model implements HasMedia
 {
-    use HasFactory, InteractsWithMedia;
+    use HasEmbedding, HasFactory, InteractsWithMedia;
 
     protected $fillable = [
         'product_type_id',
@@ -28,7 +30,13 @@ class Category extends Model implements HasMedia
     {
         return [
             'is_active' => 'boolean',
+            'embedding' => VectorCast::class,
         ];
+    }
+
+    public function embeddableText(): string
+    {
+        return trim($this->name.' '.($this->description ?? ''));
     }
 
     protected static function booting(): void
