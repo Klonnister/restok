@@ -1,4 +1,4 @@
-<script setup lang="ts">
+﻿<script setup lang="ts">
 import { ref, computed, watch } from 'vue'
 import { useForm, router } from '@inertiajs/vue3'
 import { useToast } from '@nuxt/ui/composables/useToast'
@@ -223,7 +223,7 @@ function destroy() {
                         <UIcon name="i-lucide-layout-grid" class="h-4 w-4" />
                     </button>
                 </div>
-                <UButton v-if="can('clientes.create')" color="neutral" variant="solid" icon="i-lucide-plus" @click="openCreate">
+                <UButton v-if="can('customers.create')" color="neutral" variant="solid" icon="i-lucide-plus" @click="openCreate">
                     Nuevo cliente
                 </UButton>
             </div>
@@ -295,14 +295,14 @@ function destroy() {
                             </td>
                             <td class="px-4 py-3 text-right">
                                 <div class="flex items-center justify-end gap-1">
-                                    <UButton v-if="can('clientes.update')" icon="i-lucide-pencil" size="xs" color="neutral" variant="ghost" @click="openEdit(customer)" />
-                                    <UButton v-if="can('clientes.delete')" icon="i-lucide-trash-2" size="xs" color="error" variant="ghost" @click="confirmDelete(customer)" />
+                                    <UButton v-if="can('customers.update')" icon="i-lucide-pencil" size="xs" color="neutral" variant="ghost" @click="openEdit(customer)" />
+                                    <UButton v-if="can('customers.delete')" icon="i-lucide-trash-2" size="xs" color="error" variant="ghost" @click="confirmDelete(customer)" />
                                 </div>
                             </td>
                         </tr>
                         <tr v-if="props.customers.data.length === 0">
                             <td colspan="5" class="px-4 py-8 text-center rk-text-muted">
-                                No se encontraron clientes.
+                                No se encontraron customers.
                             </td>
                         </tr>
                     </tbody>
@@ -334,8 +334,8 @@ function destroy() {
                             </UBadge>
                         </div>
                         <div class="flex shrink-0 gap-1">
-                            <UButton v-if="can('clientes.update')" icon="i-lucide-pencil" size="xs" color="neutral" variant="ghost" @click="openEdit(customer)" />
-                            <UButton v-if="can('clientes.delete')" icon="i-lucide-trash-2" size="xs" color="error" variant="ghost" @click="confirmDelete(customer)" />
+                            <UButton v-if="can('customers.update')" icon="i-lucide-pencil" size="xs" color="neutral" variant="ghost" @click="openEdit(customer)" />
+                            <UButton v-if="can('customers.delete')" icon="i-lucide-trash-2" size="xs" color="error" variant="ghost" @click="confirmDelete(customer)" />
                         </div>
                     </div>
                     <div class="space-y-1 text-sm rk-text-muted">
@@ -351,7 +351,7 @@ function destroy() {
                 </div>
             </div>
             <p v-else class="py-8 text-center text-sm rk-text-muted">
-                No se encontraron clientes.
+                No se encontraron customers.
             </p>
         </template>
 
@@ -456,7 +456,7 @@ function destroy() {
             <template #footer>
                 <div class="flex justify-end gap-2">
                     <UButton color="neutral" variant="ghost" @click="deleteOpen = false">Cancelar</UButton>
-                    <UButton v-if="can('clientes.delete')" color="error" variant="solid" @click="destroy">Eliminar</UButton>
+                    <UButton v-if="can('customers.delete')" color="error" variant="solid" @click="destroy">Eliminar</UButton>
                 </div>
             </template>
         </UModal>

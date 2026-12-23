@@ -37,8 +37,8 @@ class CouponController extends Controller
 
     public function store(CouponRequest $request): RedirectResponse
     {
-        if (! $request->user()->can('cupones.create')) {
-            return back()->with('error', 'No tienes permiso para crear cupones.');
+        if (! $request->user()->can('coupons.create')) {
+            return back()->with('error', 'No tienes permiso para crear coupons.');
         }
 
         Coupon::create([
@@ -51,8 +51,8 @@ class CouponController extends Controller
 
     public function update(CouponRequest $request, Coupon $coupon): RedirectResponse
     {
-        if (! $request->user()->can('cupones.update')) {
-            return back()->with('error', 'No tienes permiso para editar cupones.');
+        if (! $request->user()->can('coupons.update')) {
+            return back()->with('error', 'No tienes permiso para editar coupons.');
         }
 
         $coupon->update([
@@ -65,8 +65,8 @@ class CouponController extends Controller
 
     public function destroy(Coupon $coupon, Request $request): RedirectResponse
     {
-        if (! $request->user()->can('cupones.delete')) {
-            return back()->with('error', 'No tienes permiso para eliminar cupones.');
+        if (! $request->user()->can('coupons.delete')) {
+            return back()->with('error', 'No tienes permiso para eliminar coupons.');
         }
 
         $coupon->delete();

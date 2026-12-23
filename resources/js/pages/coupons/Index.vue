@@ -1,4 +1,4 @@
-<script setup lang="ts">
+﻿<script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { router, useForm } from '@inertiajs/vue3'
 import { useToast } from '@nuxt/ui/composables/useToast'
@@ -180,7 +180,7 @@ function destroy() {
                 </p>
             </div>
             <UButton
-                v-if="can('cupones.create')"
+                v-if="can('coupons.create')"
                 icon="i-lucide-plus"
                 label="Nuevo cupón"
                 @click="openCreate"
@@ -257,7 +257,7 @@ function destroy() {
                         <td class="px-4 py-3">
                             <div class="flex items-center justify-end gap-1">
                                 <UButton
-                                    v-if="can('cupones.update')"
+                                    v-if="can('coupons.update')"
                                     icon="i-lucide-pencil"
                                     size="xs"
                                     color="neutral"
@@ -265,7 +265,7 @@ function destroy() {
                                     @click="openEdit(coupon)"
                                 />
                                 <UButton
-                                    v-if="can('cupones.delete')"
+                                    v-if="can('coupons.delete')"
                                     icon="i-lucide-trash-2"
                                     size="xs"
                                     color="error"

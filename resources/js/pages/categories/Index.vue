@@ -1,4 +1,4 @@
-<script setup lang="ts">
+﻿<script setup lang="ts">
 import { ref, computed, watch } from 'vue'
 import { useForm, usePage, router } from '@inertiajs/vue3'
 import { useToast } from '@nuxt/ui/composables/useToast'
@@ -212,7 +212,7 @@ function destroy() {
                         <UIcon name="i-lucide-layout-grid" class="h-4 w-4" />
                     </button>
                 </div>
-                <UButton v-if="can('categorias.create')" color="neutral" variant="solid" icon="i-lucide-plus" @click="openCreate">
+                <UButton v-if="can('categories.create')" color="neutral" variant="solid" icon="i-lucide-plus" @click="openCreate">
                     Nueva categoría
                 </UButton>
             </div>
@@ -282,8 +282,8 @@ function destroy() {
                         </td>
                         <td class="px-4 py-3 text-right">
                             <div class="flex items-center justify-end gap-1">
-                                <UButton v-if="can('categorias.update')" icon="i-lucide-pencil" size="xs" color="neutral" variant="ghost" @click="openEdit(category)" />
-                                <UButton v-if="can('categorias.delete')" icon="i-lucide-trash-2" size="xs" color="error" variant="ghost" @click="confirmDelete(category)" />
+                                <UButton v-if="can('categories.update')" icon="i-lucide-pencil" size="xs" color="neutral" variant="ghost" @click="openEdit(category)" />
+                                <UButton v-if="can('categories.delete')" icon="i-lucide-trash-2" size="xs" color="error" variant="ghost" @click="confirmDelete(category)" />
                             </div>
                         </td>
                     </tr>
@@ -310,8 +310,8 @@ function destroy() {
                         <img v-if="category.image_url" :src="category.image_url" :alt="category.name" class="h-16 w-16 object-contain" />
                         <UIcon v-else name="i-lucide-folder" class="h-10 w-10 rk-text-muted" />
                         <div class="absolute right-2 top-2 flex gap-1 opacity-0 transition-opacity group-hover:opacity-100">
-                            <UButton v-if="can('categorias.update')" icon="i-lucide-pencil" size="xs" color="neutral" variant="solid" @click="openEdit(category)" />
-                            <UButton v-if="can('categorias.delete')" icon="i-lucide-trash-2" size="xs" color="error" variant="solid" @click="confirmDelete(category)" />
+                            <UButton v-if="can('categories.update')" icon="i-lucide-pencil" size="xs" color="neutral" variant="solid" @click="openEdit(category)" />
+                            <UButton v-if="can('categories.delete')" icon="i-lucide-trash-2" size="xs" color="error" variant="solid" @click="confirmDelete(category)" />
                         </div>
                     </div>
                     <!-- Info -->
@@ -413,7 +413,7 @@ function destroy() {
             <template #footer>
                 <div class="flex justify-end gap-2">
                     <UButton color="neutral" variant="ghost" @click="deleteOpen = false">Cancelar</UButton>
-                    <UButton v-if="can('categorias.delete')" color="error" variant="solid" @click="destroy">Eliminar</UButton>
+                    <UButton v-if="can('categories.delete')" color="error" variant="solid" @click="destroy">Eliminar</UButton>
                 </div>
             </template>
         </UModal>

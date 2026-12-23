@@ -28,7 +28,7 @@ class RoleSeeder extends Seeder
 
         // owner: everything except tipos and roles
         $ownerRole->syncPermissions(
-            Permission::where('name', 'not like', 'tipos.%')
+            Permission::where('name', 'not like', 'types.%')
                 ->where('name', 'not like', 'roles.%')
                 ->get()
         );
@@ -40,13 +40,14 @@ class RoleSeeder extends Seeder
         //        no access to usuarios/roles/tipos
         $staffRole->syncPermissions(
             Permission::whereIn('name', [
-                'productos.read', 'productos.create', 'productos.update', 'productos.delete',
-                'marcas.read', 'marcas.create', 'marcas.update', 'marcas.delete',
-                'categorias.read', 'categorias.create', 'categorias.update', 'categorias.delete',
-                'combos.read', 'combos.create', 'combos.update', 'combos.delete',
-                'pedidos.read', 'pedidos.update', 'pedidos.fulfill',
-                'clientes.read', 'clientes.update',
-                'horario.read', 'horario.update',
+                'products.read', 'products.create', 'products.update', 'products.delete',
+                'brands.read', 'brands.create', 'brands.update', 'brands.delete',
+                'categories.read', 'categories.create', 'categories.update', 'categories.delete',
+                'bundles.read', 'bundles.create', 'bundles.update', 'bundles.delete',
+                'orders.read', 'orders.update', 'orders.fulfill',
+                'customers.read', 'customers.update',
+                'schedule.read', 'schedule.update',
+                'ai.read', 'ai.text.create',
             ])->get()
         );
 

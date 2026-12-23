@@ -21,7 +21,7 @@ class ProductTypeController extends Controller
 
     public function store(ProductTypeRequest $request): RedirectResponse
     {
-        if (! $request->user()->can('tipos.create')) {
+        if (! $request->user()->can('types.create')) {
             return back()->with('error', 'No tienes permiso para crear tipos de producto.');
         }
 
@@ -32,7 +32,7 @@ class ProductTypeController extends Controller
 
     public function update(ProductTypeRequest $request, ProductType $productType): RedirectResponse
     {
-        if (! $request->user()->can('tipos.update')) {
+        if (! $request->user()->can('types.update')) {
             return back()->with('error', 'No tienes permiso para editar tipos de producto.');
         }
 
@@ -43,7 +43,7 @@ class ProductTypeController extends Controller
 
     public function destroy(ProductType $productType, Request $request): RedirectResponse
     {
-        if (! $request->user()->can('tipos.delete')) {
+        if (! $request->user()->can('types.delete')) {
             return back()->with('error', 'No tienes permiso para eliminar tipos de producto.');
         }
 

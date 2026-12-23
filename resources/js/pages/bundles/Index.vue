@@ -1,4 +1,4 @@
-<script setup lang="ts">
+﻿<script setup lang="ts">
 import { ref, computed, watch, nextTick } from 'vue'
 import { useForm, router } from '@inertiajs/vue3'
 import { useToast } from '@nuxt/ui/composables/useToast'
@@ -315,7 +315,7 @@ function destroy() {
                         <UIcon name="i-lucide-layout-grid" class="h-4 w-4" />
                     </button>
                 </div>
-                <UButton v-if="can('combos.create')" color="neutral" variant="solid" icon="i-lucide-plus" @click="openCreate">
+                <UButton v-if="can('bundles.create')" color="neutral" variant="solid" icon="i-lucide-plus" @click="openCreate">
                     Nuevo combo
                 </UButton>
             </div>
@@ -393,13 +393,13 @@ function destroy() {
                         </td>
                         <td class="px-4 py-3 text-right">
                             <div class="flex items-center justify-end gap-1">
-                                <UButton v-if="can('combos.update')" icon="i-lucide-pencil" size="xs" color="neutral" variant="ghost" @click="openEdit(bundle)" />
-                                <UButton v-if="can('combos.delete')" icon="i-lucide-trash-2" size="xs" color="error" variant="ghost" @click="confirmDelete(bundle)" />
+                                <UButton v-if="can('bundles.update')" icon="i-lucide-pencil" size="xs" color="neutral" variant="ghost" @click="openEdit(bundle)" />
+                                <UButton v-if="can('bundles.delete')" icon="i-lucide-trash-2" size="xs" color="error" variant="ghost" @click="confirmDelete(bundle)" />
                             </div>
                         </td>
                     </tr>
                     <tr v-if="props.bundles.data.length === 0">
-                        <td colspan="5" class="px-4 py-8 text-center rk-text-muted">No se encontraron combos.</td>
+                        <td colspan="5" class="px-4 py-8 text-center rk-text-muted">No se encontraron bundles.</td>
                     </tr>
                 </tbody>
             </table>
@@ -440,8 +440,8 @@ function destroy() {
                             <p v-if="bundle.sale_price" class="text-xs line-through rk-text-muted">{{ formatPrice(bundle.price) }}</p>
                         </div>
                         <div class="absolute right-2 top-2 flex gap-1 opacity-0 transition-opacity group-hover:opacity-100">
-                            <UButton v-if="can('combos.update')" icon="i-lucide-pencil" size="xs" color="neutral" variant="solid" @click="openEdit(bundle)" />
-                            <UButton v-if="can('combos.delete')" icon="i-lucide-trash-2" size="xs" color="error" variant="solid" @click="confirmDelete(bundle)" />
+                            <UButton v-if="can('bundles.update')" icon="i-lucide-pencil" size="xs" color="neutral" variant="solid" @click="openEdit(bundle)" />
+                            <UButton v-if="can('bundles.delete')" icon="i-lucide-trash-2" size="xs" color="error" variant="solid" @click="confirmDelete(bundle)" />
                         </div>
                     </div>
                     <!-- Productos -->
@@ -468,7 +468,7 @@ function destroy() {
                     </div>
                 </div>
             </div>
-            <p v-else class="py-8 text-center text-sm rk-text-muted">No se encontraron combos.</p>
+            <p v-else class="py-8 text-center text-sm rk-text-muted">No se encontraron bundles.</p>
         </div>
 
         <!-- Paginación -->
@@ -714,7 +714,7 @@ function destroy() {
             <template #footer>
                 <div class="flex justify-end gap-2">
                     <UButton color="neutral" variant="ghost" @click="deleteOpen = false">Cancelar</UButton>
-                    <UButton v-if="can('combos.delete')" color="error" variant="solid" @click="destroy">Eliminar</UButton>
+                    <UButton v-if="can('bundles.delete')" color="error" variant="solid" @click="destroy">Eliminar</UButton>
                 </div>
             </template>
         </UModal>

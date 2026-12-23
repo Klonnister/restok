@@ -1,4 +1,4 @@
-<script setup lang="ts">
+﻿<script setup lang="ts">
 import { usePage, useForm, router, Link } from '@inertiajs/vue3'
 import { useColorMode } from '@vueuse/core'
 import { useToast } from '@nuxt/ui/composables/useToast'
@@ -59,17 +59,17 @@ function switchType(typeId: number) {
 // ─── Nav ──────────────────────────────────────────────────────────────────────
 
 const catalogItems = computed(() => [
-    ...(can('combos.read') ? [{ label: 'Combos', path: '/combos', href: `/combos?tipo=${currentTypeId.value}`, icon: 'i-lucide-boxes' }] : []),
+    ...(can('bundles.read') ? [{ label: 'Combos', path: '/combos', href: `/combos?tipo=${currentTypeId.value}`, icon: 'i-lucide-boxes' }] : []),
 ])
 
 const productChildren = computed(() => [
-    ...(can('categorias.read') && currentType.value?.accepts_category !== false
+    ...(can('categories.read') && currentType.value?.accepts_category !== false
         ? [{ label: 'Categorías', path: '/categorias',     href: `/categorias?tipo=${currentTypeId.value}`,  icon: 'i-lucide-layers' }]
         : []),
-    ...(can('marcas.read') && currentType.value?.accepts_brand !== false
+    ...(can('brands.read') && currentType.value?.accepts_brand !== false
         ? [{ label: 'Marcas',     path: '/marcas',         href: `/marcas?tipo=${currentTypeId.value}`,      icon: 'i-lucide-tag'    }]
         : []),
-    ...(can('tipos.read')
+    ...(can('types.read')
         ? [{ label: 'Tipos',      path: '/tipos-producto', href: '/tipos-producto',                          icon: 'i-lucide-folder' }]
         : []),
 ])
@@ -78,11 +78,11 @@ const staticGroups = computed(() => [
     {
         label: 'Operaciones',
         items: [
-            ...(can('pedidos.read') && currentType.value?.accepts_orders !== false
+            ...(can('orders.read') && currentType.value?.accepts_orders !== false
                 ? [{ label: 'Pedidos', path: '/pedidos', href: '/pedidos', icon: 'i-lucide-shopping-cart' }]
                 : []),
-            ...(can('clientes.read') ? [{ label: 'Clientes', path: '/clientes', href: '/clientes', icon: 'i-lucide-users' }] : []),
-            ...(can('cupones.read') ? [{ label: 'Cupones', path: '/cupones', href: '/cupones', icon: 'i-lucide-ticket-percent' }] : []),
+            ...(can('customers.read') ? [{ label: 'Clientes', path: '/clientes', href: '/clientes', icon: 'i-lucide-users' }] : []),
+            ...(can('coupons.read') ? [{ label: 'Cupones', path: '/cupones', href: '/cupones', icon: 'i-lucide-ticket-percent' }] : []),
         ],
     },
 ])
@@ -90,7 +90,7 @@ const staticGroups = computed(() => [
 const visibleStaticGroups = computed(() => staticGroups.value.filter(g => g.items.length > 0))
 
 const webChildren = computed(() => [
-    ...(can('horario.read') ? [{ label: 'Horario', path: '/horario', href: '/horario', icon: 'i-lucide-clock' }] : []),
+    ...(can('schedule.read') ? [{ label: 'Horario', path: '/horario', href: '/horario', icon: 'i-lucide-clock' }] : []),
 ])
 
 const userChildren = [
@@ -203,7 +203,7 @@ watch(() => page.url, () => { mobileMenuOpen.value = false })
                         <p class="px-2 pb-1.5 text-[10px] font-semibold uppercase tracking-wider rk-text-muted border-b rk-border-muted mb-1.5">Catálogo</p>
                         <div class="space-y-0.5">
                             <!-- Productos expandible -->
-                            <div v-if="can('productos.read')">
+                            <div v-if="can('products.read')">
                                 <div class="relative">
                                     <a
                                         :href="`/productos?tipo=${currentTypeId}`"
@@ -276,7 +276,7 @@ watch(() => page.url, () => { mobileMenuOpen.value = false })
                             </a>
 
                             <!-- IA expandible -->
-                            <div>
+                            <div v-if="can('ai.read')">
                                 <div class="relative">
                                     <a
                                         href="/ia"
@@ -364,7 +364,7 @@ watch(() => page.url, () => { mobileMenuOpen.value = false })
                             </div>
 
                             <!-- Usuarios -->
-                            <template v-if="can('usuarios.read')">
+                            <template v-if="can('users.read')">
                                 <div>
                                     <div class="relative">
                                         <a
@@ -497,7 +497,7 @@ watch(() => page.url, () => { mobileMenuOpen.value = false })
                     <div class="space-y-0.5">
 
                         <!-- Productos (expandible) -->
-                        <div v-if="can('productos.read')">
+                        <div v-if="can('products.read')">
                             <div class="relative">
                                 <a
                                     :href="`/productos?tipo=${currentTypeId}`"
@@ -578,7 +578,7 @@ watch(() => page.url, () => { mobileMenuOpen.value = false })
                         </a>
 
                         <!-- IA expandible -->
-                        <div>
+                        <div v-if="can('ai.read')">
                             <div class="relative">
                                 <a
                                     href="/ia"
@@ -668,7 +668,7 @@ watch(() => page.url, () => { mobileMenuOpen.value = false })
                         </div>
 
                         <!-- Usuarios -->
-                        <template v-if="can('usuarios.read')">
+                        <template v-if="can('users.read')">
                             <div>
                                 <div class="relative">
                                     <a

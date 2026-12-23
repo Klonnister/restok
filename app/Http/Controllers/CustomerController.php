@@ -42,8 +42,8 @@ class CustomerController extends Controller
 
     public function store(CustomerRequest $request): RedirectResponse
     {
-        if (! $request->user()->can('clientes.create')) {
-            return back()->with('error', 'No tienes permiso para crear clientes.');
+        if (! $request->user()->can('customers.create')) {
+            return back()->with('error', 'No tienes permiso para crear customers.');
         }
 
         Customer::create($this->normalizePhone($request->validated()));
@@ -53,8 +53,8 @@ class CustomerController extends Controller
 
     public function update(CustomerRequest $request, Customer $customer): RedirectResponse
     {
-        if (! $request->user()->can('clientes.update')) {
-            return back()->with('error', 'No tienes permiso para editar clientes.');
+        if (! $request->user()->can('customers.update')) {
+            return back()->with('error', 'No tienes permiso para editar customers.');
         }
 
         $customer->update($this->normalizePhone($request->validated()));
@@ -64,8 +64,8 @@ class CustomerController extends Controller
 
     public function destroy(Customer $customer, Request $request): RedirectResponse
     {
-        if (! $request->user()->can('clientes.delete')) {
-            return back()->with('error', 'No tienes permiso para eliminar clientes.');
+        if (! $request->user()->can('customers.delete')) {
+            return back()->with('error', 'No tienes permiso para eliminar customers.');
         }
 
         $customer->delete();

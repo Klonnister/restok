@@ -10,18 +10,18 @@ class PermissionSeeder extends Seeder
     public function run(): void
     {
         $modules = [
-            'productos',
-            'categorias',
-            'marcas',
-            'tipos',
-            'combos',
-            'pedidos',
-            'cupones',
-            'clientes',
-            'usuarios',
+            'products',
+            'categories',
+            'brands',
+            'types',
+            'bundles',
+            'orders',
+            'coupons',
+            'customers',
+            'users',
             'roles',
             'web',
-            'horario',
+            'schedule',
         ];
 
         $actions = ['read', 'create', 'update', 'delete'];
@@ -37,8 +37,16 @@ class PermissionSeeder extends Seeder
 
         // Standalone permissions that don't follow the CRUD pattern
         Permission::firstOrCreate([
-            'name' => 'pedidos.fulfill',
+            'name' => 'orders.fulfill',
             'guard_name' => 'web',
         ]);
+
+        // IA module permissions
+        foreach (['ai.read', 'ai.text.create', 'ai.image.create'] as $permission) {
+            Permission::firstOrCreate([
+                'name' => $permission,
+                'guard_name' => 'web',
+            ]);
+        }
     }
 }

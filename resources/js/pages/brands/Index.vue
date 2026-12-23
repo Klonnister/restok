@@ -1,4 +1,4 @@
-<script setup lang="ts">
+﻿<script setup lang="ts">
 import { ref, computed, watch } from 'vue'
 import { useForm, usePage, router } from '@inertiajs/vue3'
 import { useToast } from '@nuxt/ui/composables/useToast'
@@ -200,7 +200,7 @@ function destroy() {
                         <UIcon name="i-lucide-layout-grid" class="h-4 w-4" />
                     </button>
                 </div>
-                <UButton v-if="can('marcas.create')" color="neutral" variant="solid" icon="i-lucide-plus" @click="openCreate">
+                <UButton v-if="can('brands.create')" color="neutral" variant="solid" icon="i-lucide-plus" @click="openCreate">
                     Nueva marca
                 </UButton>
             </div>
@@ -265,13 +265,13 @@ function destroy() {
                         </td>
                         <td class="px-4 py-3 text-right">
                             <div class="flex items-center justify-end gap-1">
-                                <UButton v-if="can('marcas.update')" icon="i-lucide-pencil" size="xs" color="neutral" variant="ghost" @click="openEdit(brand)" />
-                                <UButton v-if="can('marcas.delete')" icon="i-lucide-trash-2" size="xs" color="error" variant="ghost" @click="confirmDelete(brand)" />
+                                <UButton v-if="can('brands.update')" icon="i-lucide-pencil" size="xs" color="neutral" variant="ghost" @click="openEdit(brand)" />
+                                <UButton v-if="can('brands.delete')" icon="i-lucide-trash-2" size="xs" color="error" variant="ghost" @click="confirmDelete(brand)" />
                             </div>
                         </td>
                     </tr>
                     <tr v-if="props.brands.data.length === 0">
-                        <td colspan="4" class="px-4 py-8 text-center rk-text-muted">No se encontraron marcas.</td>
+                        <td colspan="4" class="px-4 py-8 text-center rk-text-muted">No se encontraron brands.</td>
                     </tr>
                 </tbody>
             </table>
@@ -293,8 +293,8 @@ function destroy() {
                         <img v-if="brand.logo_url" :src="brand.logo_url" :alt="brand.name" class="h-full w-full object-contain" />
                         <UIcon v-else name="i-lucide-image" class="h-10 w-10 rk-text-muted" />
                         <div class="absolute right-2 top-2 flex gap-1 opacity-0 transition-opacity group-hover:opacity-100">
-                            <UButton v-if="can('marcas.update')" icon="i-lucide-pencil" size="xs" color="neutral" variant="solid" @click="openEdit(brand)" />
-                            <UButton v-if="can('marcas.delete')" icon="i-lucide-trash-2" size="xs" color="error" variant="solid" @click="confirmDelete(brand)" />
+                            <UButton v-if="can('brands.update')" icon="i-lucide-pencil" size="xs" color="neutral" variant="solid" @click="openEdit(brand)" />
+                            <UButton v-if="can('brands.delete')" icon="i-lucide-trash-2" size="xs" color="error" variant="solid" @click="confirmDelete(brand)" />
                         </div>
                     </div>
                     <!-- Info -->
@@ -306,7 +306,7 @@ function destroy() {
                     </div>
                 </div>
             </div>
-            <p v-else class="py-8 text-center text-sm rk-text-muted">No se encontraron marcas.</p>
+            <p v-else class="py-8 text-center text-sm rk-text-muted">No se encontraron brands.</p>
         </div>
 
         <!-- Paginación -->
@@ -386,7 +386,7 @@ function destroy() {
             <template #footer>
                 <div class="flex justify-end gap-2">
                     <UButton color="neutral" variant="ghost" @click="deleteOpen = false">Cancelar</UButton>
-                    <UButton v-if="can('marcas.delete')" color="error" variant="solid" @click="destroy">Eliminar</UButton>
+                    <UButton v-if="can('brands.delete')" color="error" variant="solid" @click="destroy">Eliminar</UButton>
                 </div>
             </template>
         </UModal>

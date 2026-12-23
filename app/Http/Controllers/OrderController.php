@@ -25,7 +25,7 @@ class OrderController extends Controller
         $productType = ProductType::find($typeId);
 
         if ($productType && ! $productType->accepts_orders) {
-            abort(403, 'Este tipo de producto no acepta pedidos.');
+            abort(403, 'Este tipo de producto no acepta orders.');
         }
 
         $filters = $request->only(['search', 'status', 'fulfillment_type']);
@@ -64,8 +64,8 @@ class OrderController extends Controller
 
     public function store(OrderRequest $request): RedirectResponse
     {
-        if (! $request->user()->can('pedidos.create')) {
-            return back()->with('error', 'No tienes permiso para crear pedidos.');
+        if (! $request->user()->can('orders.create')) {
+            return back()->with('error', 'No tienes permiso para crear orders.');
         }
 
         $typeId = (int) $request->query('tipo', 1);
@@ -151,8 +151,8 @@ class OrderController extends Controller
 
     public function update(OrderRequest $request, Order $order): RedirectResponse
     {
-        if (! $request->user()->can('pedidos.update')) {
-            return back()->with('error', 'No tienes permiso para editar pedidos.');
+        if (! $request->user()->can('orders.update')) {
+            return back()->with('error', 'No tienes permiso para editar orders.');
         }
 
         $couponCode = $request->coupon_code ? Str::upper(trim($request->coupon_code)) : null;
@@ -250,8 +250,8 @@ class OrderController extends Controller
 
     public function updateStatus(OrderStatusRequest $request, Order $order): RedirectResponse
     {
-        if (! $request->user()->can('pedidos.update')) {
-            return back()->with('error', 'No tienes permiso para actualizar pedidos.');
+        if (! $request->user()->can('orders.update')) {
+            return back()->with('error', 'No tienes permiso para actualizar orders.');
         }
 
         $order->update(['status' => $request->status]);
@@ -261,7 +261,7 @@ class OrderController extends Controller
 
     public function fulfill(FulfillOrderRequest $request, Order $order): RedirectResponse
     {
-        if (! $request->user()->can('pedidos.fulfill')) {
+        if (! $request->user()->can('orders.fulfill')) {
             return back()->with('error', 'No tienes permiso para actualizar este pedido.');
         }
 
@@ -283,8 +283,8 @@ class OrderController extends Controller
 
     public function destroy(Order $order, Request $request): RedirectResponse
     {
-        if (! $request->user()->can('pedidos.delete')) {
-            return back()->with('error', 'No tienes permiso para eliminar pedidos.');
+        if (! $request->user()->can('orders.delete')) {
+            return back()->with('error', 'No tienes permiso para eliminar orders.');
         }
 
         $order->delete();

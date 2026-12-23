@@ -1,4 +1,4 @@
-<script setup lang="ts">
+﻿<script setup lang="ts">
 import { ref, computed, watch, nextTick } from 'vue'
 import { useBreakpoints, breakpointsTailwind } from '@vueuse/core'
 import { useForm, usePage, router } from '@inertiajs/vue3'
@@ -294,7 +294,7 @@ function availabilityColor(available: boolean) {
                         <UIcon name="i-lucide-layout-grid" class="w-4 h-4" />
                     </button>
                 </div>
-                <UButton v-if="can('productos.create')" color="neutral" variant="solid" icon="i-lucide-plus" @click="openCreate">
+                <UButton v-if="can('products.create')" color="neutral" variant="solid" icon="i-lucide-plus" @click="openCreate">
                     Nuevo producto
                 </UButton>
             </div>
@@ -389,14 +389,14 @@ function availabilityColor(available: boolean) {
                         </td>
                         <td class="px-4 py-3 text-right">
                             <div class="flex items-center justify-end gap-1">
-                                <UButton v-if="can('productos.update')" icon="i-lucide-pencil" size="xs" color="neutral" variant="ghost" @click="openEdit(product)" />
-                                <UButton v-if="can('productos.delete')" icon="i-lucide-trash-2" size="xs" color="error" variant="ghost" @click="confirmDelete(product)" />
+                                <UButton v-if="can('products.update')" icon="i-lucide-pencil" size="xs" color="neutral" variant="ghost" @click="openEdit(product)" />
+                                <UButton v-if="can('products.delete')" icon="i-lucide-trash-2" size="xs" color="error" variant="ghost" @click="confirmDelete(product)" />
                             </div>
                         </td>
                     </tr>
                     <tr v-if="props.products.data.length === 0">
                         <td :colspan="3 + (acceptsCategory ? 1 : 0) + (acceptsBrand ? 1 : 0)" class="px-4 py-8 text-center rk-text-muted">
-                            No se encontraron productos.
+                            No se encontraron products.
                         </td>
                     </tr>
                 </tbody>
@@ -443,8 +443,8 @@ function availabilityColor(available: boolean) {
                         </div>
 
                         <div class="absolute top-2 right-2 flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                            <UButton v-if="can('productos.update')" icon="i-lucide-pencil" size="xs" color="neutral" variant="solid" @click="openEdit(product)" />
-                            <UButton v-if="can('productos.delete')" icon="i-lucide-trash-2" size="xs" color="error" variant="solid" @click="confirmDelete(product)" />
+                            <UButton v-if="can('products.update')" icon="i-lucide-pencil" size="xs" color="neutral" variant="solid" @click="openEdit(product)" />
+                            <UButton v-if="can('products.delete')" icon="i-lucide-trash-2" size="xs" color="error" variant="solid" @click="confirmDelete(product)" />
                         </div>
                     </div>
 
@@ -470,7 +470,7 @@ function availabilityColor(available: boolean) {
             </div>
 
             <p v-else class="py-8 text-center rk-text-muted text-sm">
-                No se encontraron productos.
+                No se encontraron products.
             </p>
 
             <!-- Paginación (cards) -->
@@ -612,7 +612,7 @@ function availabilityColor(available: boolean) {
             <template #footer>
                 <div class="flex justify-end gap-2">
                     <UButton color="neutral" variant="ghost" @click="deleteOpen = false">Cancelar</UButton>
-                    <UButton v-if="can('productos.delete')" color="error" variant="solid" @click="destroy">Eliminar</UButton>
+                    <UButton v-if="can('products.delete')" color="error" variant="solid" @click="destroy">Eliminar</UButton>
                 </div>
             </template>
         </UModal>

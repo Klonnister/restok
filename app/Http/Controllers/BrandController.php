@@ -41,8 +41,8 @@ class BrandController extends Controller
 
     public function store(BrandRequest $request): RedirectResponse
     {
-        if (! $request->user()->can('marcas.create')) {
-            return back()->with('error', 'No tienes permiso para crear marcas.');
+        if (! $request->user()->can('brands.create')) {
+            return back()->with('error', 'No tienes permiso para crear brands.');
         }
 
         $typeId = (int) $request->query('tipo', 1);
@@ -57,8 +57,8 @@ class BrandController extends Controller
 
     public function update(BrandRequest $request, Brand $brand): RedirectResponse
     {
-        if (! $request->user()->can('marcas.update')) {
-            return back()->with('error', 'No tienes permiso para editar marcas.');
+        if (! $request->user()->can('brands.update')) {
+            return back()->with('error', 'No tienes permiso para editar brands.');
         }
 
         $typeId = (int) $request->query('tipo', 1);
@@ -73,8 +73,8 @@ class BrandController extends Controller
 
     public function destroy(Brand $brand): RedirectResponse
     {
-        if (! auth()->user()->can('marcas.delete')) {
-            return back()->with('error', 'No tienes permiso para eliminar marcas.');
+        if (! auth()->user()->can('brands.delete')) {
+            return back()->with('error', 'No tienes permiso para eliminar brands.');
         }
 
         $brand->delete();

@@ -1,4 +1,4 @@
-<script setup lang="ts">
+﻿<script setup lang="ts">
 import { ref, computed, watch } from 'vue'
 import { useForm, usePage, router } from '@inertiajs/vue3'
 import { useToast } from '@nuxt/ui/composables/useToast'
@@ -599,7 +599,7 @@ function fulfill() {
                         <UIcon name="i-lucide-layout-grid" class="h-4 w-4" />
                     </button>
                 </div>
-                <UButton v-if="can('pedidos.create')" color="neutral" variant="solid" icon="i-lucide-plus" @click="openCreate">
+                <UButton v-if="can('orders.create')" color="neutral" variant="solid" icon="i-lucide-plus" @click="openCreate">
                     Nuevo pedido
                 </UButton>
             </div>
@@ -685,7 +685,7 @@ function fulfill() {
                         </td>
                         <td class="px-4 py-3">
                             <USelect
-                                v-if="can('pedidos.update') || can('pedidos.fulfill')"
+                                v-if="can('orders.update') || can('orders.fulfill')"
                                 :model-value="order.status"
                                 :items="statusOptions"
                                 size="sm"
@@ -700,14 +700,14 @@ function fulfill() {
                         <td class="px-4 py-3 text-right">
                             <div class="flex items-center justify-end gap-1">
                                 <UButton icon="i-lucide-eye" size="xs" color="neutral" variant="ghost" @click="openDetail(order)" />
-                                <UButton v-if="can('pedidos.update')" icon="i-lucide-pencil" size="xs" color="neutral" variant="ghost" @click="openEdit(order)" />
-                                <UButton v-else-if="can('pedidos.fulfill')" icon="i-lucide-pencil" size="xs" color="neutral" variant="ghost" @click="openFulfill(order)" />
-                                <UButton v-if="can('pedidos.delete')" icon="i-lucide-trash-2" size="xs" color="error" variant="ghost" @click="confirmDelete(order)" />
+                                <UButton v-if="can('orders.update')" icon="i-lucide-pencil" size="xs" color="neutral" variant="ghost" @click="openEdit(order)" />
+                                <UButton v-else-if="can('orders.fulfill')" icon="i-lucide-pencil" size="xs" color="neutral" variant="ghost" @click="openFulfill(order)" />
+                                <UButton v-if="can('orders.delete')" icon="i-lucide-trash-2" size="xs" color="error" variant="ghost" @click="confirmDelete(order)" />
                             </div>
                         </td>
                     </tr>
                     <tr v-if="props.orders.data.length === 0">
-                        <td colspan="8" class="px-4 py-8 text-center rk-text-muted">No se encontraron pedidos.</td>
+                        <td colspan="8" class="px-4 py-8 text-center rk-text-muted">No se encontraron orders.</td>
                     </tr>
                 </tbody>
             </table>
@@ -749,7 +749,7 @@ function fulfill() {
                                 <p v-if="order.customer?.phone" class="truncate text-xs rk-text-muted">{{ order.customer.phone }}</p>
                             </div>
                             <USelect
-                                v-if="can('pedidos.update') || can('pedidos.fulfill')"
+                                v-if="can('orders.update') || can('orders.fulfill')"
                                 :model-value="order.status"
                                 :items="statusOptions"
                                 size="xs"
@@ -759,9 +759,9 @@ function fulfill() {
                         </div>
                         <div class="absolute right-2 top-2 flex gap-1 opacity-0 transition-opacity group-hover:opacity-100">
                             <UButton icon="i-lucide-eye" size="xs" color="neutral" variant="solid" @click="openDetail(order)" />
-                            <UButton v-if="can('pedidos.update')" icon="i-lucide-pencil" size="xs" color="neutral" variant="solid" @click="openEdit(order)" />
-                            <UButton v-else-if="can('pedidos.fulfill')" icon="i-lucide-pencil" size="xs" color="neutral" variant="solid" @click="openFulfill(order)" />
-                            <UButton v-if="can('pedidos.delete')" icon="i-lucide-trash-2" size="xs" color="error" variant="solid" @click="confirmDelete(order)" />
+                            <UButton v-if="can('orders.update')" icon="i-lucide-pencil" size="xs" color="neutral" variant="solid" @click="openEdit(order)" />
+                            <UButton v-else-if="can('orders.fulfill')" icon="i-lucide-pencil" size="xs" color="neutral" variant="solid" @click="openFulfill(order)" />
+                            <UButton v-if="can('orders.delete')" icon="i-lucide-trash-2" size="xs" color="error" variant="solid" @click="confirmDelete(order)" />
                         </div>
                     </div>
                     <!-- Info -->
@@ -780,7 +780,7 @@ function fulfill() {
                     </div>
                 </div>
             </div>
-            <p v-else class="py-8 text-center text-sm rk-text-muted">No se encontraron pedidos.</p>
+            <p v-else class="py-8 text-center text-sm rk-text-muted">No se encontraron orders.</p>
 
             <!-- Paginación (cards) -->
             <div v-if="props.orders.meta.last_page > 1" class="mt-4 flex justify-center">
@@ -1353,7 +1353,7 @@ function fulfill() {
             <template #footer>
                 <div class="flex justify-end gap-2">
                     <UButton color="neutral" variant="ghost" @click="deleteOpen = false">Cancelar</UButton>
-                    <UButton v-if="can('pedidos.delete')" color="error" variant="solid" @click="destroy">Eliminar</UButton>
+                    <UButton v-if="can('orders.delete')" color="error" variant="solid" @click="destroy">Eliminar</UButton>
                 </div>
             </template>
         </UModal>

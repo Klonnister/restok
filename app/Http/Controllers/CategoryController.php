@@ -41,7 +41,7 @@ class CategoryController extends Controller
 
     public function store(CategoryRequest $request): RedirectResponse
     {
-        if (! $request->user()->can('categorias.create')) {
+        if (! $request->user()->can('categories.create')) {
             return back()->with('error', 'No tienes permiso para crear categorías.');
         }
 
@@ -57,7 +57,7 @@ class CategoryController extends Controller
 
     public function update(CategoryRequest $request, Category $category): RedirectResponse
     {
-        if (! $request->user()->can('categorias.update')) {
+        if (! $request->user()->can('categories.update')) {
             return back()->with('error', 'No tienes permiso para editar categorías.');
         }
 
@@ -73,7 +73,7 @@ class CategoryController extends Controller
 
     public function destroy(Category $category): RedirectResponse
     {
-        if (! auth()->user()->can('categorias.delete')) {
+        if (! auth()->user()->can('categories.delete')) {
             return back()->with('error', 'No tienes permiso para eliminar categorías.');
         }
 

@@ -1,4 +1,4 @@
-<script setup lang="ts">
+﻿<script setup lang="ts">
 import { ref, computed } from 'vue'
 import { useForm, router } from '@inertiajs/vue3'
 import { useToast } from '@nuxt/ui/composables/useToast'
@@ -157,7 +157,7 @@ function destroy(period: ClosedPeriod) {
                     <p class="mt-1 text-sm rk-text-muted">Días y horas en que el negocio está abierto</p>
                 </div>
                 <UButton
-                    v-if="can('horario.update')"
+                    v-if="can('schedule.update')"
                     color="neutral"
                     variant="solid"
                     icon="i-lucide-save"
@@ -292,7 +292,7 @@ function destroy(period: ClosedPeriod) {
                     <h2 class="text-xl font-bold rk-text-strong">Cierres especiales</h2>
                     <p class="mt-1 text-sm rk-text-muted">Fechas puntuales en que el negocio no estará disponible</p>
                 </div>
-                <UButton v-if="can('horario.create')" color="neutral" variant="solid" icon="i-lucide-plus" @click="openCreate">
+                <UButton v-if="can('schedule.create')" color="neutral" variant="solid" icon="i-lucide-plus" @click="openCreate">
                     Agregar cierre
                 </UButton>
             </div>
@@ -318,7 +318,7 @@ function destroy(period: ClosedPeriod) {
                         </div>
                         <div class="flex shrink-0 items-center gap-1">
                             <UButton
-                                v-if="can('horario.update')"
+                                v-if="can('schedule.update')"
                                 icon="i-lucide-pencil"
                                 size="xs"
                                 color="neutral"
@@ -326,7 +326,7 @@ function destroy(period: ClosedPeriod) {
                                 @click="openEdit(period)"
                             />
                             <UButton
-                                v-if="can('horario.delete')"
+                                v-if="can('schedule.delete')"
                                 icon="i-lucide-trash-2"
                                 size="xs"
                                 color="error"
@@ -382,7 +382,7 @@ function destroy(period: ClosedPeriod) {
                             <td class="px-4 py-3 text-right">
                                 <div class="flex items-center justify-end gap-1">
                                     <UButton
-                                        v-if="can('horario.update')"
+                                        v-if="can('schedule.update')"
                                         icon="i-lucide-pencil"
                                         size="xs"
                                         color="neutral"
@@ -390,7 +390,7 @@ function destroy(period: ClosedPeriod) {
                                         @click="openEdit(period)"
                                     />
                                     <UButton
-                                        v-if="can('horario.delete')"
+                                        v-if="can('schedule.delete')"
                                         icon="i-lucide-trash-2"
                                         size="xs"
                                         color="error"
@@ -494,7 +494,7 @@ function destroy(period: ClosedPeriod) {
 
                     <div class="flex justify-end gap-2 border-t px-6 py-4 rk-border-muted">
                         <UButton variant="ghost" color="neutral" @click="editOpen = false">Cancelar</UButton>
-                        <UButton v-if="can('horario.update')" color="neutral" variant="solid" :loading="editForm.processing" @click="update">Guardar</UButton>
+                        <UButton v-if="can('schedule.update')" color="neutral" variant="solid" :loading="editForm.processing" @click="update">Guardar</UButton>
                     </div>
                 </div>
             </template>

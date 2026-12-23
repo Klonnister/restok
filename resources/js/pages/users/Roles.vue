@@ -1,4 +1,4 @@
-<script setup lang="ts">
+﻿<script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useForm, usePage, router } from '@inertiajs/vue3'
 import AppLayout from '@/layouts/app/AppLayout.vue'
@@ -107,17 +107,18 @@ function destroy(role: RoleData) {
 // ─── Labels ───────────────────────────────────────────────────────────────────
 
 const moduleLabels: Record<string, string> = {
-    productos:  'Productos',
-    categorias: 'Categorías',
-    marcas:     'Marcas',
-    tipos:      'Tipos',
-    combos:     'Combos',
-    pedidos:    'Pedidos',
-    clientes:   'Clientes',
+    products:   'Productos',
+    categories: 'Categorías',
+    brands:     'Marcas',
+    types:      'Tipos',
+    bundles:    'Combos',
+    orders:     'Pedidos',
+    customers:  'Clientes',
     web:        'Web',
-    horario:    'Horario',
-    usuarios:   'Usuarios',
+    schedule:   'Horario',
+    users:      'Usuarios',
     roles:      'Roles',
+    ai:         'IA',
 }
 
 const actionLabels: Record<string, string> = {
@@ -128,7 +129,9 @@ const actionLabels: Record<string, string> = {
 }
 
 const specialPermissionLabels: Record<string, string> = {
-    'pedidos.fulfill': 'Gestionar estado',
+    'orders.fulfill':   'Gestionar estado',
+    'ai.text.create':   'Generar texto',
+    'ai.image.create':  'Generar imagen',
 }
 
 const permissionLabels = computed<Record<string, string>>(() => {

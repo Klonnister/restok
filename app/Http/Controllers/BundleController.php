@@ -39,8 +39,8 @@ class BundleController extends Controller
 
     public function store(BundleRequest $request): RedirectResponse
     {
-        if (! $request->user()->can('combos.create')) {
-            return back()->with('error', 'No tienes permiso para crear combos.');
+        if (! $request->user()->can('bundles.create')) {
+            return back()->with('error', 'No tienes permiso para crear bundles.');
         }
 
         $bundle = Bundle::create($this->resolveData($request));
@@ -51,8 +51,8 @@ class BundleController extends Controller
 
     public function update(BundleRequest $request, Bundle $bundle): RedirectResponse
     {
-        if (! $request->user()->can('combos.update')) {
-            return back()->with('error', 'No tienes permiso para editar combos.');
+        if (! $request->user()->can('bundles.update')) {
+            return back()->with('error', 'No tienes permiso para editar bundles.');
         }
 
         $bundle->update($this->resolveData($request));
@@ -63,8 +63,8 @@ class BundleController extends Controller
 
     public function destroy(Bundle $bundle, Request $request): RedirectResponse
     {
-        if (! $request->user()->can('combos.delete')) {
-            return back()->with('error', 'No tienes permiso para eliminar combos.');
+        if (! $request->user()->can('bundles.delete')) {
+            return back()->with('error', 'No tienes permiso para eliminar bundles.');
         }
 
         $bundle->delete();

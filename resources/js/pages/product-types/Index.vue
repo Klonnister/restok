@@ -1,4 +1,4 @@
-<script setup lang="ts">
+﻿<script setup lang="ts">
 import { ref, computed } from 'vue'
 import { useForm, router } from '@inertiajs/vue3'
 import { useToast } from '@nuxt/ui/composables/useToast'
@@ -159,7 +159,7 @@ function destroy() {
                         <UIcon name="i-lucide-layout-grid" class="h-4 w-4" />
                     </button>
                 </div>
-                <UButton v-if="can('tipos.create')" color="neutral" variant="solid" icon="i-lucide-plus" @click="openCreate">
+                <UButton v-if="can('types.create')" color="neutral" variant="solid" icon="i-lucide-plus" @click="openCreate">
                     Nuevo tipo
                 </UButton>
             </div>
@@ -234,8 +234,8 @@ function destroy() {
                         </td>
                         <td class="px-4 py-3 text-right">
                             <div class="flex items-center justify-end gap-1">
-                                <UButton v-if="can('tipos.update')" icon="i-lucide-pencil" size="xs" color="neutral" variant="ghost" @click="openEdit(pt)" />
-                                <UButton v-if="can('tipos.delete')" icon="i-lucide-trash-2" size="xs" color="error" variant="ghost" @click="confirmDelete(pt)" />
+                                <UButton v-if="can('types.update')" icon="i-lucide-pencil" size="xs" color="neutral" variant="ghost" @click="openEdit(pt)" />
+                                <UButton v-if="can('types.delete')" icon="i-lucide-trash-2" size="xs" color="error" variant="ghost" @click="confirmDelete(pt)" />
                             </div>
                         </td>
                     </tr>
@@ -264,8 +264,8 @@ function destroy() {
                         <UIcon v-if="pt.icon" :name="`i-${pt.icon}`" class="h-10 w-10 rk-text-muted" />
                         <UIcon v-else name="i-lucide-box" class="h-10 w-10 rk-text-muted" />
                         <div class="absolute right-2 top-2 flex gap-1 opacity-0 transition-opacity group-hover:opacity-100">
-                            <UButton v-if="can('tipos.update')" icon="i-lucide-pencil" size="xs" color="neutral" variant="solid" @click="openEdit(pt)" />
-                            <UButton v-if="can('tipos.delete')" icon="i-lucide-trash-2" size="xs" color="error" variant="solid" @click="confirmDelete(pt)" />
+                            <UButton v-if="can('types.update')" icon="i-lucide-pencil" size="xs" color="neutral" variant="solid" @click="openEdit(pt)" />
+                            <UButton v-if="can('types.delete')" icon="i-lucide-trash-2" size="xs" color="error" variant="solid" @click="confirmDelete(pt)" />
                         </div>
                     </div>
                     <!-- Info -->
@@ -410,7 +410,7 @@ function destroy() {
             <template #footer>
                 <div class="flex justify-end gap-2">
                     <UButton color="neutral" variant="ghost" @click="deleteOpen = false">Cancelar</UButton>
-                    <UButton v-if="can('tipos.delete')" color="error" variant="solid" @click="destroy">Eliminar</UButton>
+                    <UButton v-if="can('types.delete')" color="error" variant="solid" @click="destroy">Eliminar</UButton>
                 </div>
             </template>
         </UModal>

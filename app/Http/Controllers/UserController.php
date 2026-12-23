@@ -44,8 +44,8 @@ class UserController extends Controller
 
     public function store(UserRequest $request): RedirectResponse
     {
-        if (! $request->user()->can('usuarios.create')) {
-            return back()->with('error', 'No tienes permiso para crear usuarios.');
+        if (! $request->user()->can('users.create')) {
+            return back()->with('error', 'No tienes permiso para crear users.');
         }
 
         $user = User::create([
@@ -63,8 +63,8 @@ class UserController extends Controller
 
     public function update(UserRequest $request, User $user): RedirectResponse
     {
-        if (! $request->user()->can('usuarios.update')) {
-            return back()->with('error', 'No tienes permiso para editar usuarios.');
+        if (! $request->user()->can('users.update')) {
+            return back()->with('error', 'No tienes permiso para editar users.');
         }
 
         $data = [
@@ -86,8 +86,8 @@ class UserController extends Controller
 
     public function destroy(User $user, Request $request): RedirectResponse
     {
-        if (! $request->user()->can('usuarios.delete')) {
-            return back()->with('error', 'No tienes permiso para eliminar usuarios.');
+        if (! $request->user()->can('users.delete')) {
+            return back()->with('error', 'No tienes permiso para eliminar users.');
         }
 
         $user->delete();

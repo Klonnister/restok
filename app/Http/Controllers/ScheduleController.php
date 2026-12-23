@@ -30,8 +30,8 @@ class ScheduleController extends Controller
 
     public function update(ScheduleRequest $request): RedirectResponse
     {
-        if (! $request->user()->can('horario.update')) {
-            return back()->with('error', 'No tienes permiso para editar el horario.');
+        if (! $request->user()->can('schedule.update')) {
+            return back()->with('error', 'No tienes permiso para editar el schedule.');
         }
 
         foreach ($request->validated('schedules') as $data) {
@@ -47,7 +47,7 @@ class ScheduleController extends Controller
 
     public function storeClosure(ClosedPeriodRequest $request): RedirectResponse
     {
-        if (! $request->user()->can('horario.create')) {
+        if (! $request->user()->can('schedule.create')) {
             return back()->with('error', 'No tienes permiso para crear cierres.');
         }
 
@@ -66,7 +66,7 @@ class ScheduleController extends Controller
 
     public function updateClosure(ClosedPeriodRequest $request, ClosedPeriod $closedPeriod): RedirectResponse
     {
-        if (! $request->user()->can('horario.update')) {
+        if (! $request->user()->can('schedule.update')) {
             return back()->with('error', 'No tienes permiso para editar cierres.');
         }
 
@@ -85,7 +85,7 @@ class ScheduleController extends Controller
 
     public function destroyClosure(ClosedPeriod $closedPeriod, Request $request): RedirectResponse
     {
-        if (! $request->user()->can('horario.delete')) {
+        if (! $request->user()->can('schedule.delete')) {
             return back()->with('error', 'No tienes permiso para eliminar cierres.');
         }
 
