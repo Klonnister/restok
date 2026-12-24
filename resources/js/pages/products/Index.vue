@@ -78,7 +78,7 @@ const props = defineProps<{
     products:   { data: Product[], meta: PaginationMeta }
     categories: Category[]
     brands:     Brand[]
-    filters:    { search?: string; category_id?: string; is_available?: string }
+    filters:    { search?: string; category_id?: string; brand_id?: string; is_available?: string }
     stats:      { total: number; available: number; unavailable: number }
 }>()
 
@@ -124,10 +124,15 @@ const stats = computed(() => [
 
 const search      = ref(props.filters.search ?? '')
 const categoryId  = ref<string | null>(props.filters.category_id ?? null)
+const brandId     = ref<string | null>(props.filters.brand_id ?? null)
 const isAvailable = ref<string | null>(props.filters.is_available ?? null)
 
 const categoryFilterItems = computed(() =>
     props.categories.map(c => ({ label: c.name, value: String(c.id) }))
+)
+
+const brandFilterItems = computed(() =>
+    props.brands.map(b => ({ label: b.name, value: String(b.id) }))
 )
 
 const availabilityFilterItems = [
@@ -136,12 +141,13 @@ const availabilityFilterItems = [
 ]
 
 const hasActiveFilters = computed(() =>
-    !!search.value || categoryId.value !== null || isAvailable.value !== null
+    !!search.value || categoryId.value !== null || brandId.value !== null || isAvailable.value !== null
 )
 
 function clearFilters() {
     search.value      = ''
     categoryId.value  = null
+    brandId.value     = null
     isAvailable.value = null
     applyFilters()
 }
@@ -154,6 +160,7 @@ watch(search, () => {
 })
 
 watch(categoryId,  () => applyFilters())
+watch(brandId,     () => applyFilters())
 watch(isAvailable, () => applyFilters())
 
 function applyFilters() {
@@ -161,6 +168,7 @@ function applyFilters() {
         tipo:         typeStore.currentTypeId,
         search:       search.value || undefined,
         category_id:  categoryId.value ?? undefined,
+        brand_id:     brandId.value ?? undefined,
         is_available: isAvailable.value ?? undefined,
         page:         1,
     }, { preserveState: true, preserveScroll: true, replace: true })
@@ -171,6 +179,7 @@ function goToPage(n: number) {
         tipo:         typeStore.currentTypeId,
         search:       search.value || undefined,
         category_id:  categoryId.value ?? undefined,
+        brand_id:     brandId.value ?? undefined,
         is_available: isAvailable.value ?? undefined,
         page:         n,
     }, { preserveState: true, preserveScroll: false })
@@ -267,6 +276,8 @@ watch(() => editForm.sale_price, () => {
     if (!_editPctTrigger) { editForm.sale_percentage = null }
 })
 
+const editClearImage = ref(false)
+
 function openEdit(product: Product) {
     editingId.value          = product.id
     editForm.name            = product.name
@@ -278,13 +289,18 @@ function openEdit(product: Product) {
     editForm.brand_id        = product.brand?.id ?? null
     editForm.is_available    = product.is_available
     editForm.image           = null
+    editClearImage.value     = false
     editStep.value           = 0
     editOpen.value           = true
 }
 
 function update() {
     if (!editingId.value) return
-    editForm.transform(data => ({ ...data, _method: 'put' }))
+    editForm.transform(data => ({
+        ...data,
+        _method: 'put',
+        ...(editClearImage.value && !data.image ? { remove_image: '1' } : {}),
+    }))
         .post(`/productos/${editingId.value}`, {
             preserveScroll: true,
             onSuccess: () => {
@@ -379,6 +395,13 @@ function availabilityColor(available: boolean) {
                 :items="categoryFilterItems"
                 class="w-full sm:w-52"
                 placeholder="Por categoría"
+            />
+            <USelect
+                v-if="acceptsBrand"
+                v-model="brandId"
+                :items="brandFilterItems"
+                class="w-full sm:w-48"
+                placeholder="Por marca"
             />
             <USelect
                 v-model="isAvailable"
@@ -679,6 +702,7 @@ function availabilityColor(available: boolean) {
                                 </div>
                                 <ImageUpload
                                     v-model="editForm.image"
+                                    v-model:cleared="editClearImage"
                                     :current-url="props.products.data.find(p => p.id === editingId)?.image_url"
                                 />
                                 <p v-if="editForm.errors.image" class="text-sm text-red-500 mt-1">{{ editForm.errors.image }}</p>
