@@ -31,6 +31,12 @@ export default defineConfig({
                 colors: {
                     neutral: 'zinc',
                 },
+                modal: {
+                    slots: {
+                        overlay: 'fixed inset-0 z-50',
+                        content: 'fixed z-50',
+                    },
+                },
                 slideover: {
                     slots: {
                         overlay: 'fixed inset-0 bg-elevated/75 z-50',

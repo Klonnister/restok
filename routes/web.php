@@ -4,6 +4,7 @@ use App\Http\Controllers\AI\AiController;
 use App\Http\Controllers\AI\ImageController;
 use App\Http\Controllers\AI\TemplateController;
 use App\Http\Controllers\AI\TextController;
+use App\Http\Controllers\AI\UsageController;
 use App\Http\Controllers\Auth\AuthController;
 use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\BrandController;
@@ -114,11 +115,12 @@ Route::middleware('auth')->group(function () {
         Route::delete('/cupones/{coupon}', [CouponController::class, 'destroy'])->name('coupons.destroy');
     });
 
-    Route::middleware('can:ai.read')->group(function () {
+    Route::middleware('can:ai.access')->group(function () {
         Route::get('/ia', [AiController::class, 'index'])->name('ai.index');
         Route::get('/ia/config', [AiController::class, 'config'])->name('ai.config');
+        Route::get('/ia/uso', [UsageController::class, 'index'])->middleware('can:ai.usage.read')->name('ai.usage.index');
         Route::get('/ia/templates', [TemplateController::class, 'index'])->name('ai.templates.index');
-        Route::post('/ia/templates', [TemplateController::class, 'store'])->name('ai.templates.store');
+        Route::post('/ia/templates', [TemplateController::class, 'store'])->middleware('can:ai.templates.create')->name('ai.templates.store');
         Route::put('/ia/templates/{template}', [TemplateController::class, 'update'])->name('ai.templates.update');
         Route::delete('/ia/templates/{template}', [TemplateController::class, 'destroy'])->name('ai.templates.destroy');
     });

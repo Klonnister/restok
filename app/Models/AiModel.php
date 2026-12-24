@@ -18,6 +18,8 @@ class AiModel extends Model
         'is_active',
         'is_default',
         'config',
+        'input_token_price',
+        'output_token_price',
     ];
 
     protected function casts(): array
@@ -26,6 +28,8 @@ class AiModel extends Model
             'is_active' => 'boolean',
             'is_default' => 'boolean',
             'config' => 'array',
+            'input_token_price' => 'decimal:8',
+            'output_token_price' => 'decimal:8',
         ];
     }
 

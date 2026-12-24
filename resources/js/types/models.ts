@@ -151,10 +151,32 @@ export type AiTemplate = {
     ai_model: {
         id:     number
         name:   string
+        type:   string
         config: AiModelConfig | null
     }
     params:  Record<string, string | number>
     prompt:  string
+}
+
+export type AiRequestType = 'text' | 'image' | 'embedding' | 'moderation'
+export type AiRequestStatus = 'success' | 'error'
+
+export type AiRequest = {
+    id:                number
+    type:              AiRequestType
+    prompt:            string
+    response:          string | null
+    prompt_tokens:     number | null
+    completion_tokens: number | null
+    total_tokens:      number | null
+    cost_usd:          string
+    cost_gtq:          number
+    duration_ms:       number | null
+    status:            AiRequestStatus
+    error_message:     string | null
+    created_at:        string
+    ai_model:          { id: number; name: string; type: string } | null
+    user:              { id: number; name: string } | null
 }
 
 export type Product = {

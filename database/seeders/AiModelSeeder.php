@@ -9,6 +9,14 @@ class AiModelSeeder extends Seeder
 {
     public function run(): void
     {
+        // Official gpt-image-2.6 token-based pricing (USD per 1M tokens)
+        // text_input: prompt text tokens · image_input: reference image tokens · output: generated image tokens
+        $imagePricing = [
+            'text_input' => 5.00,
+            'image_input' => 8.00,
+            'output' => 30.00,
+        ];
+
         $models = [
             // ── Texto ────────────────────────────────────────────────────────
             // Modelo de razonamiento: soporta reasoning_effort + max_completion_tokens, NO temperature
@@ -19,6 +27,8 @@ class AiModelSeeder extends Seeder
                 'type' => 'text',
                 'is_active' => true,
                 'is_default' => false,
+                'input_token_price' => 2.00000000,
+                'output_token_price' => 10.00000000,
                 'config' => [
                     'params' => [
                         'max_completion_tokens' => [
@@ -50,6 +60,8 @@ class AiModelSeeder extends Seeder
                 'type' => 'text',
                 'is_active' => true,
                 'is_default' => true,
+                'input_token_price' => 1.00000000,
+                'output_token_price' => 5.00000000,
                 'config' => [
                     'params' => [
                         'max_completion_tokens' => [
@@ -81,6 +93,8 @@ class AiModelSeeder extends Seeder
                 'type' => 'text',
                 'is_active' => true,
                 'is_default' => false,
+                'input_token_price' => 0.10000000,
+                'output_token_price' => 0.50000000,
                 'config' => [
                     'params' => [
                         'max_completion_tokens' => [
@@ -114,7 +128,10 @@ class AiModelSeeder extends Seeder
                 'type' => 'image',
                 'is_active' => true,
                 'is_default' => false,
+                'input_token_price' => null,
+                'output_token_price' => null,
                 'config' => [
+                    'pricing' => $imagePricing,
                     'params' => [
                         'size' => [
                             'default' => '1024x1024',
@@ -148,7 +165,10 @@ class AiModelSeeder extends Seeder
                 'type' => 'image',
                 'is_active' => true,
                 'is_default' => true,
+                'input_token_price' => null,
+                'output_token_price' => null,
                 'config' => [
+                    'pricing' => $imagePricing,
                     'params' => [
                         'size' => [
                             'default' => '1024x1024',
@@ -182,7 +202,10 @@ class AiModelSeeder extends Seeder
                 'type' => 'image',
                 'is_active' => true,
                 'is_default' => false,
+                'input_token_price' => null,
+                'output_token_price' => null,
                 'config' => [
+                    'pricing' => $imagePricing,
                     'params' => [
                         'size' => [
                             'default' => '1024x1024',
@@ -216,6 +239,8 @@ class AiModelSeeder extends Seeder
                 'type' => 'embedding',
                 'is_active' => true,
                 'is_default' => true,
+                'input_token_price' => 0.02000000,
+                'output_token_price' => null,
                 'config' => null,
             ],
 
@@ -227,6 +252,8 @@ class AiModelSeeder extends Seeder
                 'type' => 'moderation',
                 'is_active' => true,
                 'is_default' => true,
+                'input_token_price' => null,
+                'output_token_price' => null,
                 'config' => null,
             ],
         ];

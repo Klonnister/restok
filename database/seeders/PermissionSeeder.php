@@ -42,7 +42,7 @@ class PermissionSeeder extends Seeder
         ]);
 
         // IA module permissions
-        foreach (['ai.read', 'ai.text.create', 'ai.image.create'] as $permission) {
+        foreach (['ai.text.create', 'ai.image.create', 'ai.templates.create', 'ai.usage.read', 'ai.tokens.read'] as $permission) {
             Permission::firstOrCreate([
                 'name' => $permission,
                 'guard_name' => 'web',

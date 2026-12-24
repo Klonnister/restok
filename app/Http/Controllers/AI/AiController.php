@@ -81,6 +81,7 @@ class AiController extends Controller
             'ai_model' => [
                 'id' => $t->aiModel->id,
                 'name' => $t->aiModel->name,
+                'type' => $t->aiModel->type,
                 'config' => $t->aiModel->config,
             ],
             'params' => $t->params,

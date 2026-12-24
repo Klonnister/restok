@@ -36,8 +36,8 @@ class ImageController extends Controller
 
         try {
             $url = $request->hasFile('reference_image')
-                ? $this->openAI->editImage($model, $request->prompt, $request->file('reference_image'), $request->params ?? [])
-                : $this->openAI->generateImage($model, $request->prompt, $request->params ?? []);
+                ? $this->openAI->editImage($model, $request->prompt, $request->file('reference_image'), $request->params ?? [], Auth::id())
+                : $this->openAI->generateImage($model, $request->prompt, $request->params ?? [], Auth::id());
         } catch (\RuntimeException $e) {
             return response()->json(['error' => $e->getMessage()], 422);
         } catch (ErrorException $e) {

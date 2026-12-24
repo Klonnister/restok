@@ -5,6 +5,7 @@ namespace App\Providers;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 use OpenAI\Client;
@@ -25,6 +26,12 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->configureDefaults();
+        $this->defineGates();
+    }
+
+    protected function defineGates(): void
+    {
+        Gate::define('ai.access', fn ($user) => $user->hasPermissionTo('ai.text.create') || $user->hasPermissionTo('ai.image.create'));
     }
 
     /**

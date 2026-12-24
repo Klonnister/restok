@@ -37,6 +37,7 @@ return [
 
     'openai' => [
         'key' => env('OPENAI_API_KEY'),
+        'admin_key' => env('OPENAI_ADMIN_KEY'),
     ],
 
 ];

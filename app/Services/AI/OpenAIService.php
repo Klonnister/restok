@@ -11,6 +11,7 @@ class OpenAIService
 {
     public function __construct(
         private readonly Client $client,
+        private readonly AiRequestLogger $logger,
     ) {}
 
     /**
@@ -44,12 +45,11 @@ class OpenAIService
 
     /**
      * Generate a text completion using the given AiModel.
-     * $overrides allows the user to customise param values (temperature, max_tokens, etc.)
-     * but only with values that are listed in the model's config options.
      */
-    public function generateText(AiModel $model, string $prompt, array $overrides = []): string
+    public function generateText(AiModel $model, string $prompt, array $overrides = [], ?int $userId = null): string
     {
         $params = $this->resolveParams($model, $overrides);
+        $start = hrtime(true);
 
         $response = $this->client->chat()->create([
             'model' => $model->model_id,
@@ -59,16 +59,22 @@ class OpenAIService
             ...$params,
         ]);
 
-        return $response->choices[0]->message->content ?? '';
+        $durationMs = (int) round((hrtime(true) - $start) / 1_000_000);
+        $text = $response->choices[0]->message->content ?? '';
+
+        $this->logger->logText($model, $prompt, $text, $response->usage ?? null, $durationMs, $userId, $overrides);
+
+        return $text;
     }
 
     /**
      * Generate an image using the given AiModel.
      * Returns a URL or data URI (base64) depending on the API response.
      */
-    public function generateImage(AiModel $model, string $prompt, array $overrides = []): string
+    public function generateImage(AiModel $model, string $prompt, array $overrides = [], ?int $userId = null): string
     {
         $params = $this->resolveParams($model, $overrides);
+        $start = hrtime(true);
 
         $response = $this->client->images()->create([
             'model' => $model->model_id,
@@ -77,25 +83,19 @@ class OpenAIService
             ...$params,
         ]);
 
-        $item = $response->data[0];
+        $durationMs = (int) round((hrtime(true) - $start) / 1_000_000);
+        $url = $this->extractImageUrl($response->data[0]);
 
-        if (! empty($item->url)) {
-            return $item->url;
-        }
+        $this->logger->logImage($model, $prompt, $url, $response->usage ?? null, $durationMs, $userId, $overrides, false);
 
-        $b64 = $item->b64_json ?? null;
-        if (! empty($b64)) {
-            return 'data:image/png;base64,'.$b64;
-        }
-
-        throw new RuntimeException('La IA no devolvió una imagen. Intenta de nuevo.');
+        return $url;
     }
 
     /**
      * Edit an existing image using the given AiModel.
      * Returns a URL or data URI (base64) depending on the API response.
      */
-    public function editImage(AiModel $model, string $prompt, UploadedFile $image, array $overrides = []): string
+    public function editImage(AiModel $model, string $prompt, UploadedFile $image, array $overrides = [], ?int $userId = null): string
     {
         $params = $this->resolveParams($model, $overrides);
 
@@ -104,6 +104,8 @@ class OpenAIService
         $ext = $image->clientExtension() ?: 'png';
         $tmpPath = sys_get_temp_dir().DIRECTORY_SEPARATOR.'ai_edit_'.uniqid().'.'.$ext;
         copy($image->getRealPath(), $tmpPath);
+
+        $start = hrtime(true);
 
         try {
             $response = $this->client->images()->edit([
@@ -117,18 +119,12 @@ class OpenAIService
             @unlink($tmpPath);
         }
 
-        $item = $response->data[0];
+        $durationMs = (int) round((hrtime(true) - $start) / 1_000_000);
+        $url = $this->extractImageUrl($response->data[0]);
 
-        if (! empty($item->url)) {
-            return $item->url;
-        }
+        $this->logger->logImage($model, $prompt, $url, $response->usage ?? null, $durationMs, $userId, $overrides, true);
 
-        $b64 = $item->b64_json ?? null;
-        if (! empty($b64)) {
-            return 'data:image/png;base64,'.$b64;
-        }
-
-        throw new RuntimeException('La IA no devolvió una imagen. Intenta de nuevo.');
+        return $url;
     }
 
     /**
@@ -136,12 +132,18 @@ class OpenAIService
      *
      * @return float[]
      */
-    public function embed(string $text, AiModel $model): array
+    public function embed(string $text, AiModel $model, ?int $userId = null): array
     {
+        $start = hrtime(true);
+
         $response = $this->client->embeddings()->create([
             'model' => $model->model_id,
             'input' => $text,
         ]);
+
+        $durationMs = (int) round((hrtime(true) - $start) / 1_000_000);
+
+        $this->logger->logEmbed($model, $text, $response->usage ?? null, $durationMs, $userId);
 
         return $response->embeddings[0]->embedding;
     }
@@ -171,5 +173,19 @@ class OpenAIService
         }
 
         return $result;
+    }
+
+    private function extractImageUrl(object $item): string
+    {
+        if (! empty($item->url)) {
+            return $item->url;
+        }
+
+        $b64 = $item->b64_json ?? null;
+        if (! empty($b64)) {
+            return 'data:image/png;base64,'.$b64;
+        }
+
+        throw new RuntimeException('La IA no devolvió una imagen. Intenta de nuevo.');
     }
 }

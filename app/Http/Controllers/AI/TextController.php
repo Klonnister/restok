@@ -35,7 +35,7 @@ class TextController extends Controller
         }
 
         try {
-            $text = $this->openAI->generateText($model, $request->prompt, $request->params ?? []);
+            $text = $this->openAI->generateText($model, $request->prompt, $request->params ?? [], Auth::id());
         } catch (\RuntimeException $e) {
             return response()->json(['error' => $e->getMessage()], 422);
         } catch (ErrorException $e) {

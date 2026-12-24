@@ -1,117 +1,31 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { ref } from 'vue'
 import { useForm } from '@inertiajs/vue3'
 import { useToast } from '@nuxt/ui/composables/useToast'
-import { useBreakpoints, breakpointsTailwind } from '@vueuse/core'
 import AppLayout from '@/layouts/app/AppLayout.vue'
-import type { AiTemplate, AiModelOption, AiParamDefinition, AiParamOption } from '@/types'
 
 defineOptions({ layout: AppLayout })
 
 const toast = useToast()
 
-// ─── Props ────────────────────────────────────────────────────────────────────
-
 const props = defineProps<{
-    templates:  AiTemplate[]
-    textModels: AiModelOption[]
+    templates: {
+        id:        number
+        name:      string
+        ai_model:  { name: string; type: string }
+        prompt:    string
+        created_at: string
+    }[]
 }>()
 
-// ─── Responsive ───────────────────────────────────────────────────────────────
-
-const breakpoints = useBreakpoints(breakpointsTailwind)
-const isMobile    = breakpoints.smaller('lg')
-const slideoverSide = computed(() => isMobile.value ? ('bottom' as const) : ('right' as const))
-const slideoverUi   = computed(() => isMobile.value ? { content: 'rounded-t-2xl' } : {})
-
-// ─── Model helpers ────────────────────────────────────────────────────────────
-
-const modelItems = computed(() => props.textModels.map(m => ({ label: m.name, value: m.id })))
-
-function paramDefs(modelId: number | null): Record<string, AiParamDefinition> {
-    if (!modelId) return {}
-    return props.textModels.find(m => m.id === modelId)?.config?.params ?? {}
+const TYPE_LABELS: Record<string, string> = {
+    text:  'Texto',
+    image: 'Imagen',
 }
 
-function paramItems(def: AiParamDefinition): AiParamOption[] {
-    return def.options
-}
-
-function defaultParams(modelId: number | null): Record<string, string | number> {
-    const defs = paramDefs(modelId)
-    const result: Record<string, string | number> = {}
-    for (const [key, def] of Object.entries(defs)) {
-        result[key] = def.default
-    }
-    return result
-}
-
-// ─── Create ───────────────────────────────────────────────────────────────────
-
-const defaultModelId = computed(() => props.textModels.find(m => m.is_default)?.id ?? props.textModels[0]?.id ?? null)
-
-const createOpen = ref(false)
-const createForm = useForm({
-    name:        '',
-    ai_model_id: null as number | null,
-    params:      {} as Record<string, string | number>,
-    prompt:      '',
-})
-
-function openCreate() {
-    createForm.reset()
-    createForm.name        = ''
-    createForm.ai_model_id = defaultModelId.value
-    createForm.params      = defaultParams(defaultModelId.value)
-    createForm.prompt      = ''
-    createOpen.value       = true
-}
-
-watch(() => createForm.ai_model_id, (modelId) => {
-    createForm.params = defaultParams(modelId)
-})
-
-function create() {
-    createForm.post('/ia/templates', {
-        onSuccess: () => {
-            createOpen.value = false
-            toast.add({ title: 'Template creado exitosamente', color: 'success' })
-        },
-    })
-}
-
-// ─── Edit ─────────────────────────────────────────────────────────────────────
-
-const editOpen      = ref(false)
-const editingId     = ref<number | null>(null)
-const editForm      = useForm({
-    name:        '',
-    ai_model_id: null as number | null,
-    params:      {} as Record<string, string | number>,
-    prompt:      '',
-})
-
-function openEdit(template: AiTemplate) {
-    editingId.value        = template.id
-    editForm.name          = template.name
-    editForm.ai_model_id   = template.ai_model_id
-    editForm.params        = { ...template.params }
-    editForm.prompt        = template.prompt
-    editOpen.value         = true
-}
-
-watch(() => editForm.ai_model_id, (modelId) => {
-    editForm.params = defaultParams(modelId)
-})
-
-function update() {
-    if (!editingId.value) return
-    editForm.put(`/ia/templates/${editingId.value}`, {
-        onSuccess: () => {
-            editOpen.value = false
-            toast.add({ title: 'Template actualizado exitosamente', color: 'success' })
-        },
-    })
+const TYPE_COLORS: Record<string, string> = {
+    text:  'info',
+    image: 'secondary',
 }
 
 // ─── Delete ───────────────────────────────────────────────────────────────────
@@ -120,7 +34,7 @@ const deleteId    = ref<number | null>(null)
 const deleteModal = ref(false)
 
 function confirmDelete(id: number) {
-    deleteId.value  = id
+    deleteId.value    = id
     deleteModal.value = true
 }
 
@@ -129,7 +43,7 @@ function destroy() {
     useForm({}).delete(`/ia/templates/${deleteId.value}`, {
         onSuccess: () => {
             deleteModal.value = false
-            toast.add({ title: 'Template eliminado', color: 'neutral' })
+            toast.add({ title: 'Plantilla eliminada', color: 'neutral' })
         },
     })
 }
@@ -139,149 +53,71 @@ function destroy() {
     <div class="p-4 lg:p-8">
 
         <!-- Encabezado -->
-        <div class="mb-6 flex items-center justify-between gap-4">
-            <div>
-                <h1 class="text-xl font-semibold rk-text-strong">Templates de IA</h1>
-                <p class="text-sm rk-text-muted">{{ templates.length }} template{{ templates.length === 1 ? '' : 's' }}</p>
-            </div>
-            <UButton icon="i-lucide-plus" label="Nuevo template" @click="openCreate" />
+        <div class="mb-6">
+            <h1 class="text-xl font-semibold rk-text-strong">Plantillas de IA</h1>
+            <p class="text-sm rk-text-muted">{{ props.templates.length }} plantilla{{ props.templates.length === 1 ? '' : 's' }} guardadas</p>
         </div>
 
         <!-- Tabla -->
-        <div class="overflow-x-auto rounded-lg border rk-border-card rk-bg-elevated">
+        <div class="overflow-x-auto rounded-xl border rk-border-card overflow-hidden">
             <table class="w-full min-w-140 text-sm">
-                <thead>
-                    <tr class="border-b rk-border-muted text-xs uppercase tracking-wider rk-text-muted">
-                        <th class="px-4 py-3 text-left font-medium">Nombre</th>
-                        <th class="px-4 py-3 text-left font-medium">Modelo</th>
-                        <th class="px-4 py-3 text-left font-medium">Instrucción</th>
-                        <th class="px-4 py-3 text-right font-medium">Acciones</th>
+                <thead class="border-b rk-border-card rk-bg-card">
+                    <tr>
+                        <th class="px-4 py-3 text-left font-medium rk-text-muted">Tipo</th>
+                        <th class="px-4 py-3 text-left font-medium rk-text-muted">Modelo</th>
+                        <th class="px-4 py-3 text-left font-medium rk-text-muted">Instrucción</th>
+                        <th class="px-4 py-3 text-left font-medium rk-text-muted">Creado</th>
+                        <th class="px-4 py-3"></th>
                     </tr>
                 </thead>
-                <tbody class="divide-y rk-divide-muted">
-                    <tr v-if="templates.length === 0">
-                        <td colspan="4" class="px-4 py-10 text-center rk-text-muted">
-                            No hay templates. Crea uno para reutilizar configuraciones.
+                <tbody class="divide-y rk-divide-card">
+                    <tr v-if="props.templates.length === 0">
+                        <td colspan="5" class="px-4 py-10 text-center rk-text-muted">
+                            No hay plantillas. Guarda una desde el modal de texto o imagen.
                         </td>
                     </tr>
                     <tr
-                        v-for="template in templates"
+                        v-for="template in props.templates"
                         :key="template.id"
-                        class="transition-colors hover:rk-bg-card"
+                        class="rk-bg-surface hover:rk-bg-card transition-colors"
                     >
-                        <td class="px-4 py-3 font-medium rk-text-strong">{{ template.name }}</td>
-                        <td class="px-4 py-3 rk-text-muted">{{ template.ai_model.name }}</td>
+                        <td class="px-4 py-3">
+                            <UBadge
+                                :label="TYPE_LABELS[template.ai_model.type] ?? template.ai_model.type"
+                                :color="TYPE_COLORS[template.ai_model.type] ?? 'neutral'"
+                                variant="solid"
+                                size="sm"
+                            />
+                        </td>
+                        <td class="px-4 py-3 rk-text-muted whitespace-nowrap">{{ template.ai_model.name }}</td>
                         <td class="px-4 py-3 max-w-xs rk-text-muted">
                             <span class="line-clamp-2">{{ template.prompt }}</span>
                         </td>
-                        <td class="px-4 py-3">
-                            <div class="flex items-center justify-end gap-1">
-                                <UButton
-                                    icon="i-lucide-pencil"
-                                    size="xs"
-                                    color="neutral"
-                                    variant="ghost"
-                                    @click="openEdit(template)"
-                                />
-                                <UButton
-                                    icon="i-lucide-trash-2"
-                                    size="xs"
-                                    color="error"
-                                    variant="ghost"
-                                    @click="confirmDelete(template.id)"
-                                />
-                            </div>
+                        <td class="px-4 py-3 rk-text-muted whitespace-nowrap text-xs">
+                            {{ new Date(template.created_at).toLocaleString('es-GT', {
+                                day: '2-digit', month: 'short', year: 'numeric',
+                                hour: '2-digit', minute: '2-digit'
+                            }) }}
+                        </td>
+                        <td class="px-4 py-3 text-right">
+                            <UButton
+                                icon="i-lucide-trash-2"
+                                size="xs"
+                                color="error"
+                                variant="ghost"
+                                @click="confirmDelete(template.id)"
+                            />
                         </td>
                     </tr>
                 </tbody>
             </table>
         </div>
 
-        <!-- Slideover crear -->
-        <USlideover v-model:open="createOpen" :side="slideoverSide" :ui="slideoverUi" title="Nuevo template">
-            <template #body>
-                <div class="space-y-5">
-                    <UFormField label="Nombre" :error="createForm.errors.name">
-                        <UInput v-model="createForm.name" placeholder="Ej. Descripción de platillo" class="w-full" />
-                    </UFormField>
-
-                    <UFormField label="Modelo" :error="createForm.errors.ai_model_id">
-                        <USelect v-model="createForm.ai_model_id" :items="modelItems" class="w-full" />
-                    </UFormField>
-
-                    <template v-for="(def, key) in paramDefs(createForm.ai_model_id)" :key="key">
-                        <UFormField :label="def.label">
-                            <USelect
-                                v-model="createForm.params[key]"
-                                :items="paramItems(def)"
-                                class="w-full"
-                            />
-                        </UFormField>
-                    </template>
-
-                    <UFormField label="Instrucción" :error="createForm.errors.prompt">
-                        <UTextarea
-                            v-model="createForm.prompt"
-                            placeholder="Escribe la instrucción base para este template..."
-                            :rows="6"
-                            class="w-full"
-                        />
-                    </UFormField>
-                </div>
-            </template>
-            <template #footer>
-                <div class="flex justify-end gap-3">
-                    <UButton label="Cancelar" color="neutral" variant="outline" @click="createOpen = false" />
-                    <UButton label="Crear template" :loading="createForm.processing" @click="create" />
-                </div>
-            </template>
-        </USlideover>
-
-        <!-- Slideover editar -->
-        <USlideover v-model:open="editOpen" :side="slideoverSide" :ui="slideoverUi" title="Editar template">
-            <template #body>
-                <div class="space-y-5 p-4">
-                    <UFormField label="Nombre" :error="editForm.errors.name">
-                        <UInput v-model="editForm.name" placeholder="Ej. Descripción de platillo" class="w-full" />
-                    </UFormField>
-
-                    <UFormField label="Modelo" :error="editForm.errors.ai_model_id">
-                        <USelect v-model="editForm.ai_model_id" :items="modelItems" class="w-full" />
-                    </UFormField>
-
-                    <template v-for="(def, key) in paramDefs(editForm.ai_model_id)" :key="key">
-                        <UFormField :label="def.label">
-                            <USelect
-                                v-model="editForm.params[key]"
-                                :items="paramItems(def)"
-                                class="w-full"
-                            />
-                        </UFormField>
-                    </template>
-
-                    <UFormField label="Instrucción" :error="editForm.errors.prompt">
-                        <UTextarea
-                            v-model="editForm.prompt"
-                            placeholder="Escribe la instrucción base para este template..."
-                            :rows="6"
-                            class="w-full"
-                        />
-                    </UFormField>
-                </div>
-            </template>
-            <template #footer>
-                <div class="flex justify-end gap-3 p-4">
-                    <UButton label="Cancelar" color="neutral" variant="outline" @click="editOpen = false" />
-                    <UButton label="Guardar cambios" :loading="editForm.processing" @click="update" />
-                </div>
-            </template>
-        </USlideover>
-
         <!-- Modal eliminar -->
-        <UModal v-model:open="deleteModal" title="Eliminar template">
+        <UModal v-model:open="deleteModal" title="Eliminar plantilla">
             <template #body>
                 <p class="text-sm rk-text-muted">
-                    ¿Estás seguro de que deseas eliminar este template? Esta acción no se puede deshacer.
+                    ¿Estás seguro de que deseas eliminar esta plantilla? Esta acción no se puede deshacer.
                 </p>
             </template>
             <template #footer>

@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia'
 import { computed, ref, watch } from 'vue'
-import type { AiModelOption } from '@/types'
+import type { AiModelOption, AiTemplate } from '@/types'
 
 export const useAiImageStore = defineStore('aiImage', () => {
     // ── Modal ──────────────────────────────────────────────────────────────────
@@ -10,17 +10,19 @@ export const useAiImageStore = defineStore('aiImage', () => {
 
     // ── Stepper ────────────────────────────────────────────────────────────────
 
-    const currentStep = ref(0)
+    const currentStep = ref(1)
 
     // ── Config (lazy) ──────────────────────────────────────────────────────────
 
-    const imageModels   = ref<AiModelOption[]>([])
-    const configLoading = ref(false)
-    const configLoaded  = ref(false)
+    const imageModels        = ref<AiModelOption[]>([])
+    const templates          = ref<AiTemplate[]>([])
+    const configLoading      = ref(false)
+    const configLoaded       = ref(false)
 
     // ── Form state ─────────────────────────────────────────────────────────────
 
     const selectedModelId       = ref<number | null>(null)
+    const selectedTemplateId    = ref<number | null>(null)
     const paramValues           = ref<Record<string, string | number>>({})
     const prompt                = ref('')
     const referenceImage        = ref<File | null>(null)
@@ -40,6 +42,10 @@ export const useAiImageStore = defineStore('aiImage', () => {
 
     const modelItems = computed(() =>
         imageModels.value.map(m => ({ label: m.name, value: m.id }))
+    )
+
+    const templateItems = computed(() =>
+        templates.value.map(t => ({ label: t.name, value: t.id }))
     )
 
     // ── Watcher: cambio de modelo → sync params ────────────────────────────────
@@ -71,6 +77,7 @@ export const useAiImageStore = defineStore('aiImage', () => {
             })
             const data = await res.json()
             imageModels.value  = data.imageModels
+            templates.value    = (data.templates ?? []).filter((t: AiTemplate) => t.ai_model.type === 'image')
             configLoaded.value = true
 
             if (!selectedModelId.value) {
@@ -79,6 +86,60 @@ export const useAiImageStore = defineStore('aiImage', () => {
             }
         } finally {
             configLoading.value = false
+        }
+    }
+
+    function loadTemplate(id: number | null): void {
+        if (!id) return
+        const template = templates.value.find(t => t.id === id)
+        if (!template) return
+
+        selectedModelId.value = template.ai_model_id
+        prompt.value          = template.prompt
+        paramValues.value     = { ...template.params }
+    }
+
+    async function saveTemplate(): Promise<boolean> {
+        if (!selectedModelId.value || !prompt.value.trim()) return false
+        const raw  = prompt.value.trim()
+        const name = raw.length > 60 ? raw.slice(0, 60) + '…' : raw
+        try {
+            const res = await fetch('/ia/templates', {
+                method: 'POST',
+                headers: {
+                    'Content-Type':     'application/json',
+                    'Accept':           'application/json',
+                    'X-CSRF-TOKEN':     csrfToken(),
+                    'X-Requested-With': 'XMLHttpRequest',
+                },
+                body: JSON.stringify({
+                    ai_model_id: selectedModelId.value,
+                    name,
+                    params: paramValues.value,
+                    prompt: raw,
+                }),
+            })
+            if (!res.ok) return false
+            const saved = await res.json()
+            templates.value = [
+                {
+                    id:          saved.id,
+                    name:        saved.name,
+                    ai_model_id: selectedModelId.value,
+                    ai_model: {
+                        id:     selectedModel.value!.id,
+                        name:   selectedModel.value!.name,
+                        type:   'image',
+                        config: selectedModel.value!.config,
+                    },
+                    params:  { ...paramValues.value },
+                    prompt:  raw,
+                },
+                ...templates.value,
+            ]
+            return true
+        } catch {
+            return false
         }
     }
 
@@ -182,9 +243,10 @@ export const useAiImageStore = defineStore('aiImage', () => {
     }
 
     function reset(): void {
-        currentStep.value = 0
-        prompt.value      = ''
-        imageUrl.value    = ''
+        currentStep.value        = 0
+        prompt.value             = ''
+        imageUrl.value           = ''
+        selectedTemplateId.value = null
         clearReferenceImage()
     }
 
@@ -193,9 +255,11 @@ export const useAiImageStore = defineStore('aiImage', () => {
         modalOpen,
         currentStep,
         imageModels,
+        templates,
         configLoading,
         configLoaded,
         selectedModelId,
+        selectedTemplateId,
         paramValues,
         prompt,
         referenceImage,
@@ -207,8 +271,11 @@ export const useAiImageStore = defineStore('aiImage', () => {
         selectedModel,
         paramDefs,
         modelItems,
+        templateItems,
         // Actions
         fetchConfig,
+        loadTemplate,
+        saveTemplate,
         setReferenceImage,
         clearReferenceImage,
         generate,

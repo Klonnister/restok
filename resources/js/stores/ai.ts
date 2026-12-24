@@ -10,7 +10,7 @@ export const useAiStore = defineStore('ai', () => {
 
     // ── Stepper ────────────────────────────────────────────────────────────────
 
-    const currentStep = ref(0)
+    const currentStep = ref(1)
 
     // ── Config (lazy) ──────────────────────────────────────────────────────────
 
@@ -88,7 +88,7 @@ export const useAiStore = defineStore('ai', () => {
             })
             const data = await res.json()
             textModels.value = data.textModels
-            templates.value  = data.templates
+            templates.value  = (data.templates ?? []).filter((t: AiTemplate) => t.ai_model.type === 'text')
             configLoaded.value = true
 
             if (!selectedModelId.value) {
@@ -154,6 +154,50 @@ export const useAiStore = defineStore('ai', () => {
         }
     }
 
+    async function saveTemplate(): Promise<boolean> {
+        if (!selectedModelId.value || !prompt.value.trim()) return false
+        const raw  = prompt.value.trim()
+        const name = raw.length > 60 ? raw.slice(0, 60) + '…' : raw
+        try {
+            const res = await fetch('/ia/templates', {
+                method: 'POST',
+                headers: {
+                    'Content-Type':     'application/json',
+                    'Accept':           'application/json',
+                    'X-CSRF-TOKEN':     csrfToken(),
+                    'X-Requested-With': 'XMLHttpRequest',
+                },
+                body: JSON.stringify({
+                    ai_model_id: selectedModelId.value,
+                    name,
+                    params: paramValues.value,
+                    prompt: raw,
+                }),
+            })
+            if (!res.ok) return false
+            const saved = await res.json()
+            templates.value = [
+                {
+                    id:          saved.id,
+                    name:        saved.name,
+                    ai_model_id: selectedModelId.value,
+                    ai_model: {
+                        id:     selectedModel.value!.id,
+                        name:   selectedModel.value!.name,
+                        type:   'text',
+                        config: selectedModel.value!.config,
+                    },
+                    params:  { ...paramValues.value },
+                    prompt:  raw,
+                },
+                ...templates.value,
+            ]
+            return true
+        } catch {
+            return false
+        }
+    }
+
     async function copyResponse(): Promise<void> {
         if (!response.value) return
         await navigator.clipboard.writeText(response.value)
@@ -216,6 +260,7 @@ export const useAiStore = defineStore('ai', () => {
         // Actions
         fetchConfig,
         loadTemplate,
+        saveTemplate,
         generate,
         copyResponse,
         useText,

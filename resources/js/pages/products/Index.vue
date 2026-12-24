@@ -586,7 +586,7 @@ function availabilityColor(available: boolean) {
                             <div>
                                 <div class="flex items-center justify-between mb-1.5">
                                     <span class="text-sm font-medium rk-text-strong">Imagen</span>
-                                    <button type="button" class="btn-ai-gradient inline-flex items-center gap-1 rounded px-2 py-1 text-xs font-medium" @click="openAiImageForCreate">
+                                    <button v-if="can('ai.image.create')" type="button" class="btn-ai-gradient inline-flex items-center gap-1 rounded px-2 py-1 text-xs font-medium" @click="openAiImageForCreate">
                                         <UIcon name="i-lucide-sparkles" class="h-3.5 w-3.5" />
                                         Generar
                                     </button>
@@ -598,7 +598,7 @@ function availabilityColor(available: boolean) {
                             <div>
                                 <div class="flex items-center justify-between mb-1.5">
                                     <span class="text-sm font-medium rk-text-strong">Descripción</span>
-                                    <button type="button" class="btn-ai-gradient inline-flex items-center gap-1 rounded px-2 py-1 text-xs font-medium" @click="openAiTextForCreate">
+                                    <button v-if="can('ai.text.create')" type="button" class="btn-ai-gradient inline-flex items-center gap-1 rounded px-2 py-1 text-xs font-medium" @click="openAiTextForCreate">
                                         <UIcon name="i-lucide-sparkles" class="h-3.5 w-3.5" />
                                         Generar
                                     </button>
@@ -669,7 +669,7 @@ function availabilityColor(available: boolean) {
                             <div>
                                 <div class="flex items-center justify-between mb-1.5">
                                     <span class="text-sm font-medium rk-text-strong">Imagen</span>
-                                    <button type="button" class="btn-ai-gradient inline-flex items-center gap-1 rounded px-2 py-1 text-xs font-medium" @click="openAiImageForEdit">
+                                    <button v-if="can('ai.image.create')" type="button" class="btn-ai-gradient inline-flex items-center gap-1 rounded px-2 py-1 text-xs font-medium" @click="openAiImageForEdit">
                                         <UIcon name="i-lucide-sparkles" class="h-3.5 w-3.5" />
                                         Generar
                                     </button>
@@ -684,7 +684,7 @@ function availabilityColor(available: boolean) {
                             <div>
                                 <div class="flex items-center justify-between mb-1.5">
                                     <span class="text-sm font-medium rk-text-strong">Descripción</span>
-                                    <button type="button" class="btn-ai-gradient inline-flex items-center gap-1 rounded px-2 py-1 text-xs font-medium" @click="openAiTextForEdit">
+                                    <button v-if="can('ai.text.create')" type="button" class="btn-ai-gradient inline-flex items-center gap-1 rounded px-2 py-1 text-xs font-medium" @click="openAiTextForEdit">
                                         <UIcon name="i-lucide-sparkles" class="h-3.5 w-3.5" />
                                         Generar
                                     </button>

@@ -1,8 +1,16 @@
 <script setup lang="ts">
 import { computed, onMounted } from 'vue'
+import { usePage } from '@inertiajs/vue3'
 import type { StepperItem } from '@nuxt/ui'
 import { useToast } from '@nuxt/ui/composables/useToast'
 import { useAiImageStore } from '@/stores/aiImage'
+import AiHelpPopover from '@/components/AiHelpPopover.vue'
+import type { AiHelpTip } from '@/components/AiHelpPopover.vue'
+
+const page = usePage<{ auth: { permissions: string[] } }>()
+function can(permission: string): boolean {
+    return (page.props.auth?.permissions ?? []).includes(permission)
+}
 
 const store = useAiImageStore()
 const toast = useToast()
@@ -50,12 +58,56 @@ function handleFile(e: Event): void {
     store.setReferenceImage(file)
 }
 
+const modelTips: AiHelpTip[] = [
+    { title: 'Premium', text: 'Imágenes de alta fidelidad con más detalles y realismo fotográfico.' },
+    { title: 'Estándar', text: 'Gran calidad para publicaciones en menú digital o redes sociales.' },
+    { title: 'Económico', text: 'Generación más rápida. Ideal para bocetos o previsualizaciones.' },
+]
+
+const descripcionTips: AiHelpTip[] = [
+    { title: 'Describe el platillo', text: 'Menciona ingredientes visibles, presentación, colores y texturas.' },
+    { title: 'Estilo fotográfico', text: 'Indica el ángulo (cenital, lateral, primer plano) y la iluminación (natural, cálida, dramática).' },
+    { title: 'Contexto visual', text: 'Describe el fondo o superficie: tabla de madera, plato blanco, servilleta de tela, fondo oscuro.' },
+]
+const descripcionExample = 'Un platillo de pollo a la parrilla con vegetales frescos sobre una tabla de madera rústica, iluminación natural, fotografía gastronómica profesional, vista ligeramente cenital.'
+
+const referenciasTips: AiHelpTip[] = [
+    { title: 'Guía visual', text: 'La IA usará tu imagen como referencia de estilo, composición y colores.' },
+    { title: 'Consistencia', text: 'Útil para mantener el mismo look fotográfico en todas las fotos de tu menú.' },
+    { title: 'Sin imagen', text: 'Si no adjuntas ninguna, la IA crea la imagen completamente desde tu descripción.' },
+]
+
+const paramHints: Record<string, { tips: AiHelpTip[]; example?: string }> = {
+    size: {
+        tips: [
+            { title: 'Miniatura (256×256)', text: 'Para iconos, thumbnails o previsualizaciones pequeñas.' },
+            { title: 'Pequeña (512×512)', text: 'Para imágenes de apoyo o uso en redes sociales.' },
+            { title: 'Cuadrada (1024×1024)', text: 'El tamaño estándar. Ideal para Instagram o menú digital.' },
+            { title: 'Horizontal / Vertical', text: 'Para banners o portadas según la orientación necesaria.' },
+        ],
+    },
+    quality: {
+        tips: [
+            { title: 'Baja', text: 'Generación muy rápida. Útil solo para pruebas o bocetos.' },
+            { title: 'Media', text: 'Buen balance entre velocidad y calidad visual para uso general.' },
+            { title: 'Alta', text: 'Detalles más nítidos y colores más precisos. Recomendado para imágenes finales.' },
+            { title: 'Muy alta / Máxima', text: 'La mejor calidad disponible. Ideal para impresión o presentaciones profesionales.' },
+        ],
+    },
+}
+
 async function generate() {
     const prevStep = store.currentStep
     await store.generate()
     if (store.currentStep === 1 && prevStep === 1) {
         toast.add({ title: 'Error al generar la imagen.', color: 'error' })
     }
+}
+
+async function saveTemplate() {
+    const ok = await store.saveTemplate()
+    if (ok) toast.add({ title: 'Plantilla guardada exitosamente.', color: 'success' })
+    else    toast.add({ title: 'Error al guardar la plantilla.', color: 'error' })
 }
 </script>
 
@@ -82,12 +134,35 @@ async function generate() {
 
                 <!-- ── Step 1: Configuración ───────────────────────────────────── -->
                 <div v-if="store.currentStep === 0" key="step-0" class="space-y-4">
+                    <UFormField v-if="store.templates.length > 0" label="Cargar plantilla">
+                        <USelect
+                            v-model="store.selectedTemplateId"
+                            :items="store.templateItems"
+                            placeholder="Selecciona una plantilla..."
+                            :ui="{ content: 'z-[70]' }"
+                            class="w-full"
+                            @update:model-value="store.loadTemplate"
+                        />
+                    </UFormField>
+
                     <UFormField label="Modelo">
+                        <template #label>
+                            <span class="inline-flex items-center gap-1.5">
+                                Modelo
+                                <AiHelpPopover :tips="modelTips" />
+                            </span>
+                        </template>
                         <USelect v-model="store.selectedModelId" :items="store.modelItems" :ui="{ content: 'z-[70]' }" class="w-full" />
                     </UFormField>
 
                     <template v-for="(def, key) in store.paramDefs" :key="key">
                         <UFormField :label="def.label">
+                            <template #label>
+                                <span class="inline-flex items-center gap-1.5">
+                                    {{ def.label }}
+                                    <AiHelpPopover v-if="paramHints[key]" :tips="paramHints[key]?.tips ?? []" :example="paramHints[key]?.example" />
+                                </span>
+                            </template>
                             <USelect v-model="store.paramValues[key]" :items="paramItems(def)" :ui="{ content: 'z-[70]' }" class="w-full" />
                         </UFormField>
                     </template>
@@ -119,6 +194,12 @@ async function generate() {
 
                     <!-- Imagen de referencia (opcional) -->
                     <UFormField label="Imagen de referencia" hint="Opcional · JPG, PNG, WebP · máx. 2 MB" :ui="{ hint: 'text-[10px] sm:text-xs' }">
+                        <template #label>
+                            <span class="inline-flex items-center gap-1.5">
+                                Imagen de referencia
+                                <AiHelpPopover :tips="referenciasTips" />
+                            </span>
+                        </template>
                         <label
                             v-if="!store.referenceImagePreview"
                             class="flex items-center gap-2 w-full cursor-pointer rounded-lg border border-dashed rk-border-card px-4 py-3 hover:bg-zinc-50 dark:hover:bg-zinc-800/50 transition-colors"
@@ -157,6 +238,12 @@ async function generate() {
                     </UFormField>
 
                     <UFormField label="Descripción de la imagen">
+                        <template #label>
+                            <span class="inline-flex items-center gap-1.5">
+                                Descripción de la imagen
+                                <AiHelpPopover :tips="descripcionTips" :example="descripcionExample" />
+                            </span>
+                        </template>
                         <UTextarea
                             v-model="store.prompt"
                             placeholder="Ej: Un platillo de pollo a la parrilla con vegetales frescos sobre una tabla de madera rústica, iluminación natural, fotografía gastronómica..."
@@ -173,15 +260,26 @@ async function generate() {
                             variant="outline"
                             @click="store.currentStep = 0"
                         />
-                        <button
-                            type="button"
-                            :disabled="!store.prompt.trim()"
-                            class="btn-ai-gradient inline-flex items-center gap-1.5 rounded-md px-3.5 py-2 text-sm font-medium text-white transition-opacity disabled:cursor-not-allowed disabled:opacity-50"
-                            @click="generate"
-                        >
-                            <UIcon name="i-lucide-sparkles" class="h-4 w-4" />
-                            Generar
-                        </button>
+                        <div class="flex items-center gap-2">
+                            <UButton
+                                v-if="can('ai.templates.create')"
+                                icon="i-lucide-bookmark"
+                                label="Plantilla"
+                                color="neutral"
+                                variant="outline"
+                                :disabled="!store.prompt.trim()"
+                                @click="saveTemplate"
+                            />
+                            <button
+                                type="button"
+                                :disabled="!store.prompt.trim()"
+                                class="btn-ai-gradient inline-flex items-center gap-1.5 rounded-md px-3.5 py-2 text-sm font-medium text-white transition-opacity disabled:cursor-not-allowed disabled:opacity-50"
+                                @click="generate"
+                            >
+                                <UIcon name="i-lucide-sparkles" class="h-4 w-4" />
+                                Generar
+                            </button>
+                        </div>
                     </div>
                 </div>
 

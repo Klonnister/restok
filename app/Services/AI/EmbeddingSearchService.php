@@ -4,6 +4,7 @@ namespace App\Services\AI;
 
 use App\Models\AiModel;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Auth;
 
 class EmbeddingSearchService
 {
@@ -18,7 +19,7 @@ class EmbeddingSearchService
     public function search(string $modelClass, string $text, int $limit = 15): array
     {
         $aiModel = AiModel::active()->ofType('embedding')->where('is_default', true)->firstOrFail();
-        $vector = '['.implode(',', $this->openAI->embed($text, $aiModel)).']';
+        $vector = '['.implode(',', $this->openAI->embed($text, $aiModel, Auth::id())).']';
 
         return $modelClass::query()
             ->whereNotNull('embedding')

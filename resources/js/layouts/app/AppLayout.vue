@@ -109,9 +109,10 @@ const isUserChildActive = computed(() => isActive('/usuarios/roles'))
 const isWebChildActive  = computed(() => isActive('/horario'))
 const isIaActive        = computed(() => isActive('/ia'))
 
-const iaChildren = [
-    { label: 'Templates', path: '/ia/templates', href: '/ia/templates', icon: 'i-lucide-layout-template' },
-]
+const iaChildren = computed(() => [
+    ...(can('ai.usage.read')     ? [{ label: 'Uso',       path: '/ia/uso',       href: '/ia/uso',       icon: 'i-lucide-activity'        }] : []),
+    { label: 'Plantillas', path: '/ia/templates', href: '/ia/templates', icon: 'i-lucide-layout-template' },
+])
 
 const productsOpen    = ref(isProductChildActive.value)
 const mobileProdOpen  = ref(isProductChildActive.value)
@@ -276,7 +277,7 @@ watch(() => page.url, () => { mobileMenuOpen.value = false })
                             </a>
 
                             <!-- IA expandible -->
-                            <div v-if="can('ai.read')">
+                            <div v-if="can('ai.text.create') || can('ai.image.create')">
                                 <div class="relative">
                                     <a
                                         href="/ia"
@@ -578,7 +579,7 @@ watch(() => page.url, () => { mobileMenuOpen.value = false })
                         </a>
 
                         <!-- IA expandible -->
-                        <div v-if="can('ai.read')">
+                        <div v-if="can('ai.text.create') || can('ai.image.create')">
                             <div class="relative">
                                 <a
                                     href="/ia"
