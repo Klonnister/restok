@@ -5,13 +5,40 @@ import { useToast } from '@nuxt/ui/composables/useToast'
 import { useBreakpoints, breakpointsTailwind } from '@vueuse/core'
 import AppLayout from '@/layouts/app/AppLayout.vue'
 import StatCard from '@/components/StatCard.vue'
+import ImageUpload from '@/components/ImageUpload.vue'
+import AiImageModal from '@/components/AiImageModal.vue'
+import AiTextModal from '@/components/AiTextModal.vue'
 import type { Bundle } from '@/types'
 import { usePermissions } from '@/composables/usePermissions'
+import { useAiImageStore } from '@/stores/aiImage'
+import { useAiStore } from '@/stores/ai'
 
 defineOptions({ layout: AppLayout })
 
-const toast = useToast()
-const { can } = usePermissions()
+const toast        = useToast()
+const { can }      = usePermissions()
+const aiImageStore = useAiImageStore()
+const aiTextStore  = useAiStore()
+
+async function urlToFile(url: string): Promise<File> {
+    const res  = await fetch(url)
+    const blob = await res.blob()
+    const ext  = blob.type.split('/')[1] ?? 'png'
+    return new File([blob], `imagen-ia.${ext}`, { type: blob.type })
+}
+
+function openAiTextForCreate() {
+    aiTextStore.openModal({ onSelect: (text: string) => { createForm.description = text } })
+}
+function openAiTextForEdit() {
+    aiTextStore.openModal({ onSelect: (text: string) => { editForm.description = text } })
+}
+function openAiImageForCreate() {
+    aiImageStore.openModal({ onSelect: (url: string) => { urlToFile(url).then(file => { createForm.image = file }) } })
+}
+function openAiImageForEdit() {
+    aiImageStore.openModal({ onSelect: (url: string) => { urlToFile(url).then(file => { editForm.image = file }) } })
+}
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -156,6 +183,8 @@ const createOpen = ref(false)
 
 const createForm = useForm({
     name:             '',
+    description:      '',
+    image:            null as File | null,
     price:            null as number | null,
     sale_price:       null as number | null,
     sale_percentage:  null as number | null,
@@ -177,8 +206,17 @@ watch(() => createForm.sale_price, () => {
     if (!_createPctTrigger) { createForm.sale_percentage = null }
 })
 
+const createStep = ref(0)
+const editStep   = ref(0)
+
+const bundleStepItems = [
+    { title: 'General',      value: 0 },
+    { title: 'Descripción', value: 1 },
+]
+
 function openCreate() {
     createForm.reset()
+    createStep.value = 0
     clearSearch()
     createOpen.value = true
 }
@@ -205,11 +243,14 @@ function create() {
 
 // ─── Editar ───────────────────────────────────────────────────────────────────
 
-const editOpen  = ref(false)
-const editingId = ref<number | null>(null)
+const editOpen       = ref(false)
+const editingId      = ref<number | null>(null)
+const editClearImage = ref(false)
 
 const editForm = useForm({
     name:             '',
+    description:      '',
+    image:            null as File | null,
     price:            null as number | null,
     sale_price:       null as number | null,
     sale_percentage:  null as number | null,
@@ -234,6 +275,9 @@ watch(() => editForm.sale_price, () => {
 function openEdit(bundle: Bundle) {
     editingId.value          = bundle.id
     editForm.name            = bundle.name
+    editForm.description     = bundle.description ?? ''
+    editForm.image           = null
+    editClearImage.value     = false
     editForm.price           = bundle.price
     editForm.sale_price      = bundle.sale_price
     editForm.sale_percentage = bundle.sale_percentage
@@ -241,6 +285,7 @@ function openEdit(bundle: Bundle) {
     editForm.disabled_at     = toDatetimeLocal(bundle.disabled_at)
     editForm.products        = bundle.products.map(p => ({ product_id: p.id, quantity: p.quantity }))
     bundle.products.forEach(p => { productsCache.value[p.id] = p })
+    editStep.value = 0
     clearSearch()
     editOpen.value = true
 }
@@ -256,7 +301,11 @@ function removeFromEdit(index: number) {
 
 function update() {
     if (!editingId.value) return
-    editForm.transform(data => ({ ...data, _method: 'put' }))
+    editForm.transform(data => ({
+        ...data,
+        _method: 'put',
+        ...(editClearImage.value && !data.image ? { remove_image: '1' } : {}),
+    }))
         .post(`/combos/${editingId.value}`, {
             preserveScroll: true,
             onSuccess: () => {
@@ -370,7 +419,15 @@ function destroy() {
                         :key="bundle.id"
                         class="border-b last:border-0 rk-border-muted"
                     >
-                        <td class="px-4 py-3 font-medium rk-text-strong">{{ bundle.name }}</td>
+                        <td class="px-4 py-3">
+                            <div class="flex items-center gap-3">
+                                <div class="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded rk-border-card rk-bg-elevated">
+                                    <img v-if="bundle.image_url" :src="bundle.image_url" :alt="bundle.name" class="h-full w-full object-cover" />
+                                    <UIcon v-else name="i-lucide-package" class="h-4 w-4 rk-text-muted" />
+                                </div>
+                                <span class="font-medium rk-text-strong">{{ bundle.name }}</span>
+                            </div>
+                        </td>
                         <td class="px-4 py-3">
                             <span v-if="bundle.sale_price" class="font-medium text-red-600 dark:text-red-400">
                                 {{ formatPrice(bundle.sale_price) }}
@@ -416,6 +473,24 @@ function destroy() {
                     :key="bundle.id"
                     class="group relative flex flex-col overflow-hidden rounded-lg rk-border-card"
                 >
+                    <!-- Imagen -->
+                    <div class="relative aspect-5/3 overflow-hidden rk-bg-elevated flex items-center justify-center">
+                        <img v-if="bundle.image_url" :src="bundle.image_url" :alt="bundle.name" class="h-full w-full object-cover" />
+                        <UIcon v-else name="i-lucide-package" class="h-10 w-10 rk-text-muted" />
+                        <UBadge
+                            v-if="bundle.sale_price"
+                            color="error"
+                            variant="subtle"
+                            size="xs"
+                            class="absolute left-2 top-2 z-10"
+                        >
+                            {{ bundle.sale_percentage ? `-${bundle.sale_percentage}%` : 'Oferta' }}
+                        </UBadge>
+                        <div class="absolute right-2 top-2 flex gap-1 opacity-0 transition-opacity group-hover:opacity-100">
+                            <UButton v-if="can('bundles.update')" icon="i-lucide-pencil" size="xs" color="neutral" variant="solid" @click="openEdit(bundle)" />
+                            <UButton v-if="can('bundles.delete')" icon="i-lucide-trash-2" size="xs" color="error" variant="solid" @click="confirmDelete(bundle)" />
+                        </div>
+                    </div>
                     <!-- Cabecera -->
                     <div class="relative flex flex-col gap-1 p-4 rk-bg-elevated">
                         <UBadge
@@ -438,10 +513,6 @@ function destroy() {
                                 {{ formatPrice(bundle.sale_price ?? bundle.price) }}
                             </p>
                             <p v-if="bundle.sale_price" class="text-xs line-through rk-text-muted">{{ formatPrice(bundle.price) }}</p>
-                        </div>
-                        <div class="absolute right-2 top-2 flex gap-1 opacity-0 transition-opacity group-hover:opacity-100">
-                            <UButton v-if="can('bundles.update')" icon="i-lucide-pencil" size="xs" color="neutral" variant="solid" @click="openEdit(bundle)" />
-                            <UButton v-if="can('bundles.delete')" icon="i-lucide-trash-2" size="xs" color="error" variant="solid" @click="confirmDelete(bundle)" />
                         </div>
                     </div>
                     <!-- Productos -->
@@ -491,35 +562,39 @@ function destroy() {
                         <UButton icon="i-lucide-x" variant="ghost" size="sm" @click="createOpen = false" />
                     </div>
 
-                    <div class="flex-1 space-y-4 overflow-y-auto px-6 py-5">
-                        <UFormField label="Nombre" :error="createForm.errors.name">
-                            <UInput v-model="createForm.name" placeholder="Nombre del combo" class="w-full" />
-                        </UFormField>
+                    <div class="flex-1 overflow-y-auto px-6 py-5">
+                        <UStepper v-model="createStep" :items="bundleStepItems" color="neutral" :linear="false" size="xs" class="w-full mb-6" />
 
-                        <UFormField label="Precio" :error="createForm.errors.price">
-                            <UInput v-model="createForm.price" type="number" step="0.01" min="0.01" placeholder="0.00" class="w-full" />
-                        </UFormField>
-
-                        <div class="flex gap-3">
-                            <UFormField label="Precio de oferta" :error="createForm.errors.sale_price" class="flex-1">
-                                <UInput v-model="createForm.sale_price" type="number" step="0.01" min="0.01" placeholder="0.00" class="w-full" />
+                        <!-- Step 0: General + Productos -->
+                        <div v-if="createStep === 0" class="space-y-4">
+                            <UFormField label="Nombre" :error="createForm.errors.name">
+                                <UInput v-model="createForm.name" placeholder="Nombre del combo" class="w-full" />
                             </UFormField>
-                            <UFormField label="Descuento %" :error="createForm.errors.sale_percentage" class="w-28">
-                                <UInput v-model="createForm.sale_percentage" type="number" step="0.01" min="0.01" max="99.99" placeholder="0" class="w-full" />
+
+                            <UFormField label="Precio" :error="createForm.errors.price">
+                                <UInput v-model="createForm.price" type="number" step="0.01" min="0.01" placeholder="0.00" class="w-full" />
                             </UFormField>
-                        </div>
 
-                        <UFormField label="Activo">
-                            <USwitch
-                                v-model="createForm.is_active"
-                                @update:model-value="v => { if (v) createForm.disabled_at = '' }"
-                            />
-                        </UFormField>
+                            <div class="flex gap-3">
+                                <UFormField label="Precio de oferta" :error="createForm.errors.sale_price" class="flex-1">
+                                    <UInput v-model="createForm.sale_price" type="number" step="0.01" min="0.01" placeholder="0.00" class="w-full" />
+                                </UFormField>
+                                <UFormField label="Descuento %" :error="createForm.errors.sale_percentage" class="w-28">
+                                    <UInput v-model="createForm.sale_percentage" type="number" step="0.01" min="0.01" max="99.99" placeholder="0" class="w-full" />
+                                </UFormField>
+                            </div>
 
-                        <UFormField v-if="!createForm.is_active" label="Desactivar en" :error="createForm.errors.disabled_at">
-                            <UInput v-model="createForm.disabled_at" type="datetime-local" class="w-full" />
-                            <p class="mt-1 text-xs rk-text-muted">Dejar vacío para usar la fecha y hora actual</p>
-                        </UFormField>
+                            <UFormField label="Activo">
+                                <USwitch
+                                    v-model="createForm.is_active"
+                                    @update:model-value="v => { if (v) createForm.disabled_at = '' }"
+                                />
+                            </UFormField>
+
+                            <UFormField v-if="!createForm.is_active" label="Desactivar en" :error="createForm.errors.disabled_at">
+                                <UInput v-model="createForm.disabled_at" type="datetime-local" class="w-full" />
+                                <p class="mt-1 text-xs rk-text-muted">Dejar vacío para usar la fecha y hora actual</p>
+                            </UFormField>
 
                         <UFormField label="Productos" :error="(createForm.errors as any).products">
                             <div class="space-y-3">
@@ -582,11 +657,42 @@ function destroy() {
                                 </div>
                             </div>
                         </UFormField>
+                        </div>
+
+                        <!-- Step 1: Multimedia -->
+                        <div v-else class="space-y-4">
+                            <div>
+                                <div class="flex items-center justify-between mb-1.5">
+                                    <span class="text-sm font-medium rk-text-strong">Imagen</span>
+                                    <button v-if="can('ai.image.create')" type="button" class="btn-ai-gradient inline-flex items-center gap-1 rounded px-2 py-1 text-xs font-medium" @click="openAiImageForCreate">
+                                        <UIcon name="i-lucide-sparkles" class="h-3.5 w-3.5" />
+                                        Generar
+                                    </button>
+                                </div>
+                                <ImageUpload v-model="createForm.image" />
+                                <p v-if="createForm.errors.image" class="mt-1 text-sm text-red-500">{{ createForm.errors.image }}</p>
+                            </div>
+
+                            <div>
+                                <div class="flex items-center justify-between mb-1.5">
+                                    <span class="text-sm font-medium rk-text-strong">Descripción</span>
+                                    <button v-if="can('ai.text.create')" type="button" class="btn-ai-gradient inline-flex items-center gap-1 rounded px-2 py-1 text-xs font-medium" @click="openAiTextForCreate">
+                                        <UIcon name="i-lucide-sparkles" class="h-3.5 w-3.5" />
+                                        Generar
+                                    </button>
+                                </div>
+                                <UTextarea v-model="createForm.description" placeholder="Descripción opcional" :rows="4" class="w-full" />
+                                <p v-if="createForm.errors.description" class="mt-1 text-sm text-red-500">{{ createForm.errors.description }}</p>
+                            </div>
+                        </div>
                     </div>
 
-                    <div class="flex justify-end gap-2 border-t px-6 py-4 rk-border-muted">
-                        <UButton variant="ghost" color="neutral" @click="createOpen = false">Cancelar</UButton>
-                        <UButton color="neutral" variant="solid" :loading="createForm.processing" @click="create">Guardar</UButton>
+                    <div class="flex justify-between gap-2 border-t px-6 py-4 rk-border-muted">
+                        <UButton v-if="createStep === 0" variant="ghost" color="neutral" @click="createOpen = false">Cancelar</UButton>
+                        <UButton v-else icon="i-lucide-arrow-left" color="neutral" variant="outline" @click="createStep = 0">Regresar</UButton>
+
+                        <UButton v-if="createStep === 0" icon="i-lucide-arrow-right" trailing color="neutral" variant="solid" :disabled="!createForm.name || !createForm.price" @click="createStep = 1">Continuar</UButton>
+                        <UButton v-else color="neutral" variant="solid" :loading="createForm.processing" @click="create">Guardar</UButton>
                     </div>
                 </div>
             </template>
@@ -601,35 +707,39 @@ function destroy() {
                         <UButton icon="i-lucide-x" variant="ghost" size="sm" @click="editOpen = false" />
                     </div>
 
-                    <div class="flex-1 space-y-4 overflow-y-auto px-6 py-5">
-                        <UFormField label="Nombre" :error="editForm.errors.name">
-                            <UInput v-model="editForm.name" placeholder="Nombre del combo" class="w-full" />
-                        </UFormField>
+                    <div class="flex-1 overflow-y-auto px-6 py-5">
+                        <UStepper v-model="editStep" :items="bundleStepItems" color="neutral" :linear="false" size="xs" class="w-full mb-6" />
 
-                        <UFormField label="Precio" :error="editForm.errors.price">
-                            <UInput v-model="editForm.price" type="number" step="0.01" min="0.01" placeholder="0.00" class="w-full" />
-                        </UFormField>
-
-                        <div class="flex gap-3">
-                            <UFormField label="Precio de oferta" :error="editForm.errors.sale_price" class="flex-1">
-                                <UInput v-model="editForm.sale_price" type="number" step="0.01" min="0.01" placeholder="0.00" class="w-full" />
+                        <!-- Step 0: General + Productos -->
+                        <div v-if="editStep === 0" class="space-y-4">
+                            <UFormField label="Nombre" :error="editForm.errors.name">
+                                <UInput v-model="editForm.name" placeholder="Nombre del combo" class="w-full" />
                             </UFormField>
-                            <UFormField label="Descuento %" :error="editForm.errors.sale_percentage" class="w-28">
-                                <UInput v-model="editForm.sale_percentage" type="number" step="0.01" min="0.01" max="99.99" placeholder="0" class="w-full" />
+
+                            <UFormField label="Precio" :error="editForm.errors.price">
+                                <UInput v-model="editForm.price" type="number" step="0.01" min="0.01" placeholder="0.00" class="w-full" />
                             </UFormField>
-                        </div>
 
-                        <UFormField label="Activo">
-                            <USwitch
-                                v-model="editForm.is_active"
-                                @update:model-value="v => { if (v) editForm.disabled_at = '' }"
-                            />
-                        </UFormField>
+                            <div class="flex gap-3">
+                                <UFormField label="Precio de oferta" :error="editForm.errors.sale_price" class="flex-1">
+                                    <UInput v-model="editForm.sale_price" type="number" step="0.01" min="0.01" placeholder="0.00" class="w-full" />
+                                </UFormField>
+                                <UFormField label="Descuento %" :error="editForm.errors.sale_percentage" class="w-28">
+                                    <UInput v-model="editForm.sale_percentage" type="number" step="0.01" min="0.01" max="99.99" placeholder="0" class="w-full" />
+                                </UFormField>
+                            </div>
 
-                        <UFormField v-if="!editForm.is_active" label="Desactivar en" :error="editForm.errors.disabled_at">
-                            <UInput v-model="editForm.disabled_at" type="datetime-local" class="w-full" />
-                            <p class="mt-1 text-xs rk-text-muted">Dejar vacío para usar la fecha y hora actual</p>
-                        </UFormField>
+                            <UFormField label="Activo">
+                                <USwitch
+                                    v-model="editForm.is_active"
+                                    @update:model-value="v => { if (v) editForm.disabled_at = '' }"
+                                />
+                            </UFormField>
+
+                            <UFormField v-if="!editForm.is_active" label="Desactivar en" :error="editForm.errors.disabled_at">
+                                <UInput v-model="editForm.disabled_at" type="datetime-local" class="w-full" />
+                                <p class="mt-1 text-xs rk-text-muted">Dejar vacío para usar la fecha y hora actual</p>
+                            </UFormField>
 
                         <UFormField label="Productos" :error="(editForm.errors as any).products">
                             <div class="space-y-3">
@@ -692,11 +802,46 @@ function destroy() {
                                 </div>
                             </div>
                         </UFormField>
+                        </div>
+
+                        <!-- Step 1: Multimedia -->
+                        <div v-else class="space-y-4">
+                            <div>
+                                <div class="flex items-center justify-between mb-1.5">
+                                    <span class="text-sm font-medium rk-text-strong">Imagen</span>
+                                    <button v-if="can('ai.image.create')" type="button" class="btn-ai-gradient inline-flex items-center gap-1 rounded px-2 py-1 text-xs font-medium" @click="openAiImageForEdit">
+                                        <UIcon name="i-lucide-sparkles" class="h-3.5 w-3.5" />
+                                        Generar
+                                    </button>
+                                </div>
+                                <ImageUpload
+                                    v-model="editForm.image"
+                                    v-model:cleared="editClearImage"
+                                    :current-url="props.bundles.data.find(b => b.id === editingId)?.image_url"
+                                />
+                                <p v-if="editForm.errors.image" class="mt-1 text-sm text-red-500">{{ editForm.errors.image }}</p>
+                            </div>
+
+                            <div>
+                                <div class="flex items-center justify-between mb-1.5">
+                                    <span class="text-sm font-medium rk-text-strong">Descripción</span>
+                                    <button v-if="can('ai.text.create')" type="button" class="btn-ai-gradient inline-flex items-center gap-1 rounded px-2 py-1 text-xs font-medium" @click="openAiTextForEdit">
+                                        <UIcon name="i-lucide-sparkles" class="h-3.5 w-3.5" />
+                                        Generar
+                                    </button>
+                                </div>
+                                <UTextarea v-model="editForm.description" placeholder="Descripción opcional" :rows="4" class="w-full" />
+                                <p v-if="editForm.errors.description" class="mt-1 text-sm text-red-500">{{ editForm.errors.description }}</p>
+                            </div>
+                        </div>
                     </div>
 
-                    <div class="flex justify-end gap-2 border-t px-6 py-4 rk-border-muted">
-                        <UButton variant="ghost" color="neutral" @click="editOpen = false">Cancelar</UButton>
-                        <UButton color="neutral" variant="solid" :loading="editForm.processing" @click="update">Guardar</UButton>
+                    <div class="flex justify-between gap-2 border-t px-6 py-4 rk-border-muted">
+                        <UButton v-if="editStep === 0" variant="ghost" color="neutral" @click="editOpen = false">Cancelar</UButton>
+                        <UButton v-else icon="i-lucide-arrow-left" color="neutral" variant="outline" @click="editStep = 0">Regresar</UButton>
+
+                        <UButton v-if="editStep === 0" icon="i-lucide-arrow-right" trailing color="neutral" variant="solid" :disabled="!editForm.name || !editForm.price" @click="editStep = 1">Continuar</UButton>
+                        <UButton v-else color="neutral" variant="solid" :loading="editForm.processing" @click="update">Guardar</UButton>
                     </div>
                 </div>
             </template>
@@ -719,5 +864,15 @@ function destroy() {
             </template>
         </UModal>
 
+        <AiTextModal />
+        <AiImageModal />
     </div>
 </template>
+
+<style scoped>
+.btn-ai-gradient {
+    background: linear-gradient(135deg, #60a5fa, #8b5cf6, #ec4899) !important;
+    border: none !important;
+    color: white !important;
+}
+</style>

@@ -69,6 +69,8 @@ export type BundleProduct = {
 export type Bundle = {
     id: number
     name: string
+    description: string | null
+    image_url: string | null
     price: number
     sale_price: number | null
     sale_percentage: number | null
