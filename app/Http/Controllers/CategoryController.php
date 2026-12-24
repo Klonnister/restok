@@ -24,9 +24,9 @@ class CategoryController extends Controller
         $query = Category::withCount('products')->with('media')
             ->where('product_type_id', $typeId)
             ->when($search, function ($q) use ($search) {
-                $hasExact = (clone $q)->where('name', 'like', "%{$search}%")->exists();
+                $hasExact = (clone $q)->where('name', 'ilike', "%{$search}%")->exists();
                 if ($hasExact) {
-                    $q->where('name', 'like', "%{$search}%");
+                    $q->where('name', 'ilike', "%{$search}%");
                 } else {
                     $ids = $this->embeddingSearch->search(Category::class, $search);
                     $q->whereIn('id', $ids);
@@ -78,7 +78,10 @@ class CategoryController extends Controller
         $category->update($request->safe()->except('image'));
 
         if ($request->hasFile('image')) {
+            $category->clearMediaCollection('image');
             $category->addMediaFromRequest('image')->toMediaCollection('image');
+        } elseif ($request->boolean('remove_image')) {
+            $category->clearMediaCollection('image');
         }
 
         return redirect()->route('categories.index');

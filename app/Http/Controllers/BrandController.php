@@ -24,9 +24,9 @@ class BrandController extends Controller
         $query = Brand::with('media')->withCount('products')
             ->where('product_type_id', $typeId)
             ->when($search, function ($q) use ($search) {
-                $hasExact = (clone $q)->where('name', 'like', "%{$search}%")->exists();
+                $hasExact = (clone $q)->where('name', 'ilike', "%{$search}%")->exists();
                 if ($hasExact) {
-                    $q->where('name', 'like', "%{$search}%");
+                    $q->where('name', 'ilike', "%{$search}%");
                 } else {
                     $ids = $this->embeddingSearch->search(Brand::class, $search);
                     $q->whereIn('id', $ids);
@@ -78,7 +78,10 @@ class BrandController extends Controller
         $brand->update($request->safe()->except('image'));
 
         if ($request->hasFile('image')) {
+            $brand->clearMediaCollection('logo');
             $brand->addMediaFromRequest('image')->toMediaCollection('logo');
+        } elseif ($request->boolean('remove_image')) {
+            $brand->clearMediaCollection('logo');
         }
 
         return redirect()->route('brands.index');
