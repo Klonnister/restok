@@ -362,6 +362,7 @@ function update() {
     editForm.transform(data => ({
         ...data,
         _method: 'put',
+        _page: props.products.meta.current_page,
         ...(editClearImage.value && !data.image ? { remove_image: '1' } : {}),
     }))
         .post(`/productos/${editingId.value}`, {
@@ -574,7 +575,7 @@ function availabilityColor(available: boolean) {
                         <td v-if="acceptsBrand"    class="px-4 py-3 rk-text-muted">{{ product.brand?.name    ?? '—' }}</td>
                         <td class="px-4 py-3 text-right">
                             <div v-if="product.sale_price">
-                                <p class="text-sm font-semibold text-red-500 dark:text-red-400">Q{{ product.sale_price.toFixed(2) }}</p>
+                                <p class="text-sm font-semibold text-green-600 dark:text-green-400">Q{{ product.sale_price.toFixed(2) }}</p>
                                 <p class="text-xs line-through rk-text-muted">Q{{ product.price.toFixed(2) }}</p>
                             </div>
                             <span v-else class="rk-text-strong">Q{{ product.price.toFixed(2) }}</span>
@@ -634,7 +635,7 @@ function availabilityColor(available: boolean) {
 
                         <!-- Badge de oferta -->
                         <div v-if="product.sale_price" class="absolute top-2 left-2">
-                            <UBadge color="error" variant="solid" size="xs">
+                            <UBadge color="success" variant="solid" size="xs">
                                 {{ product.sale_percentage ? `-${Math.round(product.sale_percentage)}%` : 'Oferta' }}
                             </UBadge>
                         </div>
@@ -653,7 +654,7 @@ function availabilityColor(available: boolean) {
 
                         <div class="flex items-center justify-between mt-auto pt-2">
                             <div>
-                                <span v-if="product.sale_price" class="text-sm font-semibold text-red-500 dark:text-red-400">Q{{ product.sale_price.toFixed(2) }}</span>
+                                <span v-if="product.sale_price" class="text-sm font-semibold text-green-600 dark:text-green-400">Q{{ product.sale_price.toFixed(2) }}</span>
                                 <span :class="product.sale_price ? 'ml-1 text-xs line-through rk-text-muted' : 'text-sm font-semibold rk-text-strong'">
                                     Q{{ product.price.toFixed(2) }}
                                 </span>
@@ -718,7 +719,7 @@ function availabilityColor(available: boolean) {
                                     <UInput v-model.number="createForm.sale_price" type="number" step="0.01" min="0.01" placeholder="Opcional" class="w-full" />
                                 </UFormField>
                                 <UFormField label="Descuento (%)" :error="createForm.errors.sale_percentage" class="flex-1">
-                                    <UInput v-model.number="createForm.sale_percentage" type="number" step="0.01" min="0.01" max="99.99" placeholder="Opcional" class="w-full" />
+                                    <UInput v-model.number="createForm.sale_percentage" type="number" step="1" min="1" max="99" placeholder="Opcional" class="w-full" />
                                 </UFormField>
                             </div>
 
@@ -803,7 +804,7 @@ function availabilityColor(available: boolean) {
                                     <UInput v-model.number="editForm.sale_price" type="number" step="0.01" min="0.01" placeholder="Opcional" class="w-full" />
                                 </UFormField>
                                 <UFormField label="Descuento (%)" :error="editForm.errors.sale_percentage" class="flex-1">
-                                    <UInput v-model.number="editForm.sale_percentage" type="number" step="0.01" min="0.01" max="99.99" placeholder="Opcional" class="w-full" />
+                                    <UInput v-model.number="editForm.sale_percentage" type="number" step="1" min="1" max="99" placeholder="Opcional" class="w-full" />
                                 </UFormField>
                             </div>
 

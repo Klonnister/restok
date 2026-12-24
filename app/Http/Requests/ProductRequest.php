@@ -26,7 +26,7 @@ class ProductRequest extends FormRequest
             'description' => ['nullable', 'string', 'min:5', 'max:2500'],
             'price' => ['required', 'numeric', 'min:0.01', 'max:999999.99'],
             'sale_price' => ['nullable', 'numeric', 'min:0.01', 'lt:price'],
-            'sale_percentage' => ['nullable', 'numeric', 'min:0.01', 'max:99.99'],
+            'sale_percentage' => ['nullable', 'integer', 'min:1', 'max:99'],
             'category_id' => ($type?->accepts_category ?? true)
                 ? ['required', 'integer', 'exists:categories,id']
                 : ['nullable', 'integer', 'exists:categories,id'],

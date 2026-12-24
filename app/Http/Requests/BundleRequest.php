@@ -23,7 +23,7 @@ class BundleRequest extends FormRequest
             'image' => ['nullable', 'image', 'max:1536'],
             'price' => ['required', 'numeric', 'min:0.01', 'max:999999.99'],
             'sale_price' => ['nullable', 'numeric', 'min:0.01', 'lt:price'],
-            'sale_percentage' => ['nullable', 'numeric', 'min:0.01', 'max:99.99'],
+            'sale_percentage' => ['nullable', 'integer', 'min:1', 'max:99'],
             'is_active' => ['required', 'boolean'],
             'disabled_at' => ['nullable', 'date'],
             'products' => ['required', 'array', 'min:1'],

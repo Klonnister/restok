@@ -361,6 +361,7 @@ function update() {
     editForm.transform(data => ({
         ...data,
         _method: 'put',
+        _page: props.bundles.meta.current_page,
         ...(editClearImage.value && !data.image ? { remove_image: '1' } : {}),
     }))
         .post(`/combos/${editingId.value}`, {
@@ -489,7 +490,7 @@ function destroy() {
                             </div>
                         </td>
                         <td class="px-4 py-3">
-                            <span v-if="bundle.sale_price" class="font-medium text-red-600 dark:text-red-400">
+                            <span v-if="bundle.sale_price" class="font-medium text-green-600 dark:text-green-400">
                                 {{ formatPrice(bundle.sale_price) }}
                             </span>
                             <span :class="bundle.sale_price ? 'text-xs line-through rk-text-muted' : 'rk-text-strong'">
@@ -539,44 +540,32 @@ function destroy() {
                         <UIcon v-else name="i-lucide-package" class="h-10 w-10 rk-text-muted" />
                         <UBadge
                             v-if="bundle.sale_price"
-                            color="error"
+                            color="success"
                             variant="subtle"
                             size="xs"
                             class="absolute left-2 top-2 z-10"
                         >
-                            {{ bundle.sale_percentage ? `-${bundle.sale_percentage}%` : 'Oferta' }}
+                            {{ bundle.sale_percentage ? `-${Math.round(bundle.sale_percentage)}%` : 'Oferta' }}
                         </UBadge>
                         <div class="absolute right-2 top-2 flex gap-1 opacity-0 transition-opacity group-hover:opacity-100">
                             <UButton v-if="can('bundles.update')" icon="i-lucide-pencil" size="xs" color="neutral" variant="solid" @click="openEdit(bundle)" />
                             <UButton v-if="can('bundles.delete')" icon="i-lucide-trash-2" size="xs" color="error" variant="solid" @click="confirmDelete(bundle)" />
                         </div>
                     </div>
-                    <!-- Cabecera -->
-                    <div class="relative flex flex-col gap-1 p-4 rk-bg-elevated">
-                        <UBadge
-                            v-if="bundle.sale_price"
-                            color="error"
-                            variant="subtle"
-                            size="xs"
-                            class="absolute left-2 top-2 z-10"
-                        >
-                            {{ bundle.sale_percentage ? `-${bundle.sale_percentage}%` : 'Oferta' }}
-                        </UBadge>
-                        <div class="flex items-start justify-between gap-2" :class="bundle.sale_price ? 'mt-5' : ''">
+                    <!-- Info + Productos -->
+                    <div class="flex flex-col gap-1 p-3">
+                        <div class="flex items-start justify-between gap-2">
                             <p class="font-semibold leading-snug rk-text-strong">{{ bundle.name }}</p>
                             <UBadge :color="bundle.is_active ? 'success' : 'neutral'" variant="subtle" size="xs" class="shrink-0">
                                 {{ bundle.is_active ? 'Activo' : 'Inactivo' }}
                             </UBadge>
                         </div>
                         <div class="flex items-baseline gap-1.5">
-                            <p class="text-lg font-bold" :class="bundle.sale_price ? 'text-red-600 dark:text-red-400' : 'rk-text-strong'">
+                            <p class="text-lg font-bold" :class="bundle.sale_price ? 'text-green-600 dark:text-green-400' : 'rk-text-strong'">
                                 {{ formatPrice(bundle.sale_price ?? bundle.price) }}
                             </p>
                             <p v-if="bundle.sale_price" class="text-xs line-through rk-text-muted">{{ formatPrice(bundle.price) }}</p>
                         </div>
-                    </div>
-                    <!-- Productos -->
-                    <div class="flex flex-col gap-1 p-3">
                         <p class="mb-1 text-xs font-medium rk-text-muted">Incluye</p>
                         <template v-if="bundle.products.length > 0">
                             <div
@@ -706,7 +695,7 @@ function destroy() {
                                     <UInput v-model="createForm.sale_price" type="number" step="0.01" min="0.01" placeholder="0.00" class="w-full" />
                                 </UFormField>
                                 <UFormField label="Descuento %" :error="createForm.errors.sale_percentage" class="w-28">
-                                    <UInput v-model="createForm.sale_percentage" type="number" step="0.01" min="0.01" max="99.99" placeholder="0" class="w-full" />
+                                    <UInput v-model="createForm.sale_percentage" type="number" step="1" min="1" max="99" placeholder="0" class="w-full" />
                                 </UFormField>
                             </div>
 
@@ -853,7 +842,7 @@ function destroy() {
                                     <UInput v-model="editForm.sale_price" type="number" step="0.01" min="0.01" placeholder="0.00" class="w-full" />
                                 </UFormField>
                                 <UFormField label="Descuento %" :error="editForm.errors.sale_percentage" class="w-28">
-                                    <UInput v-model="editForm.sale_percentage" type="number" step="0.01" min="0.01" max="99.99" placeholder="0" class="w-full" />
+                                    <UInput v-model="editForm.sale_percentage" type="number" step="1" min="1" max="99" placeholder="0" class="w-full" />
                                 </UFormField>
                             </div>
 
