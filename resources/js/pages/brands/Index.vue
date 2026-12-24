@@ -126,6 +126,7 @@ function create() {
 
 const editOpen  = ref(false)
 const editingId = ref<number | null>(null)
+const editClearImage = ref(false)
 
 const editForm = useForm({
     name:      '',
@@ -138,12 +139,17 @@ function openEdit(brand: Brand) {
     editForm.name      = brand.name
     editForm.is_active = brand.is_active
     editForm.image     = null
+    editClearImage.value = false
     editOpen.value     = true
 }
 
 function update() {
     if (!editingId.value) return
-    editForm.transform(data => ({ ...data, _method: 'put' }))
+    editForm.transform(data => ({
+        ...data,
+        _method: 'put',
+        ...(editClearImage.value && !data.image ? { remove_image: '1' } : {}),
+    }))
         .post(`/marcas/${editingId.value}`, {
             preserveScroll: true,
             onSuccess: () => {
@@ -365,7 +371,7 @@ function destroy() {
                             <UInput v-model="editForm.name" placeholder="Nombre de la marca" class="w-full" />
                         </UFormField>
                         <UFormField label="Logo" :error="editForm.errors.image">
-                            <ImageUpload v-model="editForm.image" :current-url="props.brands.data.find(b => b.id === editingId)?.logo_url" />
+                            <ImageUpload v-model="editForm.image" v-model:cleared="editClearImage" :current-url="props.brands.data.find(b => b.id === editingId)?.logo_url" />
                         </UFormField>
                         <UFormField label="Activa">
                             <USwitch v-model="editForm.is_active" />

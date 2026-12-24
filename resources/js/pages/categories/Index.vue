@@ -136,6 +136,7 @@ function create() {
 
 const editOpen  = ref(false)
 const editingId = ref<number | null>(null)
+const editClearImage = ref(false)
 
 const editForm = useForm({
     name:        '',
@@ -150,12 +151,17 @@ function openEdit(category: Category) {
     editForm.description = category.description ?? ''
     editForm.is_active   = category.is_active
     editForm.image       = null
+    editClearImage.value = false
     editOpen.value       = true
 }
 
 function update() {
     if (!editingId.value) return
-    editForm.transform(data => ({ ...data, _method: 'put' }))
+    editForm.transform(data => ({
+        ...data,
+        _method: 'put',
+        ...(editClearImage.value && !data.image ? { remove_image: '1' } : {}),
+    }))
         .post(`/categorias/${editingId.value}`, {
             preserveScroll: true,
             onSuccess: () => {
@@ -383,7 +389,7 @@ function destroy() {
                     </div>
                     <div class="flex-1 space-y-4 overflow-y-auto px-6 py-5">
                         <UFormField label="Imagen" :error="editForm.errors.image">
-                            <ImageUpload v-model="editForm.image" :current-url="props.categories.data.find(c => c.id === editingId)?.image_url" />
+                            <ImageUpload v-model="editForm.image" v-model:cleared="editClearImage" :current-url="props.categories.data.find(c => c.id === editingId)?.image_url" />
                         </UFormField>
                         <UFormField label="Nombre" :error="editForm.errors.name">
                             <UInput v-model="editForm.name" placeholder="Nombre de la categoría" class="w-full" />
