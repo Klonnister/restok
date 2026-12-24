@@ -60,16 +60,18 @@ class CategoryController extends Controller
             return back()->with('error', 'No tienes permiso para crear categorías.');
         }
 
+        $typeId = (int) $request->input('product_type_id', 1);
+
         $category = Category::create(array_merge(
             $request->safe()->except('image'),
-            ['product_type_id' => (int) $request->input('product_type_id', 1)]
+            ['product_type_id' => $typeId]
         ));
 
         if ($request->hasFile('image')) {
             $category->addMediaFromRequest('image')->toMediaCollection('image');
         }
 
-        return redirect()->route('categories.index');
+        return redirect()->route('categories.index', ['tipo' => $typeId]);
     }
 
     public function update(CategoryRequest $request, Category $category): RedirectResponse
@@ -87,7 +89,7 @@ class CategoryController extends Controller
             $category->clearMediaCollection('image');
         }
 
-        return redirect()->route('categories.index');
+        return redirect()->route('categories.index', ['tipo' => $category->product_type_id]);
     }
 
     public function destroy(Category $category): RedirectResponse
@@ -96,8 +98,9 @@ class CategoryController extends Controller
             return back()->with('error', 'No tienes permiso para eliminar categorías.');
         }
 
+        $typeId = $category->product_type_id;
         $category->delete();
 
-        return redirect()->route('categories.index');
+        return redirect()->route('categories.index', ['tipo' => $typeId]);
     }
 }

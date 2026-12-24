@@ -80,16 +80,18 @@ class ProductController extends Controller
             return back()->with('error', 'No tienes permiso para crear products.');
         }
 
+        $product_type_id = (int) $request->input('product_type_id', 1);
+
         $product = Product::create(array_merge(
             $request->safe()->except('image'),
-            ['product_type_id' => (int) $request->input('product_type_id', 1)]
+            ['product_type_id' => $product_type_id]
         ));
 
         if ($request->hasFile('image')) {
             $product->addMediaFromRequest('image')->toMediaCollection('cover');
         }
 
-        return redirect()->route('products.index');
+        return redirect()->route('products.index', ['tipo' => $product_type_id]);
     }
 
     public function update(ProductRequest $request, Product $product): RedirectResponse
@@ -97,6 +99,8 @@ class ProductController extends Controller
         if (! $request->user()->can('products.update')) {
             return back()->with('error', 'No tienes permiso para editar products.');
         }
+
+        $product_type_id = (int) $request->input('product_type_id', 1);
 
         $product->update($request->safe()->except('image'));
 
@@ -107,7 +111,7 @@ class ProductController extends Controller
             $product->clearMediaCollection('cover');
         }
 
-        return redirect()->route('products.index');
+        return redirect()->route('products.index', ['tipo' => $product_type_id]);
     }
 
     public function destroy(Product $product): RedirectResponse
@@ -116,9 +120,10 @@ class ProductController extends Controller
             return back()->with('error', 'No tienes permiso para eliminar products.');
         }
 
+        $typeId = $product->product_type_id;
         $product->delete();
 
-        return redirect()->route('products.index');
+        return redirect()->route('products.index', ['tipo' => $typeId]);
     }
 
     // JSON endpoints (read-only, for future use)
