@@ -15,6 +15,8 @@ class BundleResource extends JsonResource
         return [
             'id' => $this->id,
             'name' => $this->name,
+            'description' => $this->description,
+            'image_url' => $this->getFirstMediaUrl('cover') ?: null,
             'price' => (float) $this->price,
             'sale_price' => $this->sale_price ? (float) $this->sale_price : null,
             'sale_percentage' => $this->sale_percentage ? (float) $this->sale_percentage : null,

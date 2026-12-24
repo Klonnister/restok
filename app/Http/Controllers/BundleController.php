@@ -20,11 +20,11 @@ class BundleController extends Controller
         $filters = $request->only(['search', 'is_active']);
         $search = $filters['search'] ?? '';
 
-        $query = Bundle::with('products.media')
+        $query = Bundle::with('products.media', 'media')
             ->when($search, function ($q) use ($search) {
-                $hasExact = (clone $q)->where('name', 'like', "%{$search}%")->exists();
+                $hasExact = (clone $q)->where('name', 'ilike', "%{$search}%")->exists();
                 if ($hasExact) {
-                    $q->where('name', 'like', "%{$search}%");
+                    $q->where('name', 'ilike', "%{$search}%");
                 } else {
                     $ids = $this->embeddingSearch->search(Bundle::class, $search);
                     $q->whereIn('id', $ids);
@@ -58,6 +58,10 @@ class BundleController extends Controller
         $bundle = Bundle::create($this->resolveData($request));
         $bundle->products()->sync($this->syncData($request->products));
 
+        if ($request->hasFile('image')) {
+            $bundle->addMediaFromRequest('image')->toMediaCollection('cover');
+        }
+
         return redirect()->route('bundles.index');
     }
 
@@ -69,6 +73,13 @@ class BundleController extends Controller
 
         $bundle->update($this->resolveData($request));
         $bundle->products()->sync($this->syncData($request->products));
+
+        if ($request->hasFile('image')) {
+            $bundle->clearMediaCollection('cover');
+            $bundle->addMediaFromRequest('image')->toMediaCollection('cover');
+        } elseif ($request->boolean('remove_image')) {
+            $bundle->clearMediaCollection('cover');
+        }
 
         return redirect()->route('bundles.index');
     }
@@ -86,7 +97,7 @@ class BundleController extends Controller
 
     private function resolveData(BundleRequest $request): array
     {
-        $data = $request->safe()->except('products');
+        $data = $request->safe()->except(['products', 'image']);
 
         if ($request->boolean('is_active')) {
             $data['is_active'] = true;

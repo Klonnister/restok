@@ -19,6 +19,8 @@ class BundleRequest extends FormRequest
     {
         return [
             'name' => ['required', 'string', 'min:3', 'max:120'],
+            'description' => ['nullable', 'string', 'max:2000'],
+            'image' => ['nullable', 'image', 'max:1536'],
             'price' => ['required', 'numeric', 'min:0.01', 'max:999999.99'],
             'sale_price' => ['nullable', 'numeric', 'min:0.01', 'lt:price'],
             'sale_percentage' => ['nullable', 'numeric', 'min:0.01', 'max:99.99'],
@@ -34,6 +36,8 @@ class BundleRequest extends FormRequest
     {
         return [
             'name' => 'nombre',
+            'description' => 'descripción',
+            'image' => 'imagen',
             'price' => 'precio',
             'sale_price' => 'precio de oferta',
             'sale_percentage' => 'porcentaje de descuento',
