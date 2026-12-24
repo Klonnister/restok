@@ -17,8 +17,11 @@ class BundleController extends Controller
 
     public function index(Request $request): Response
     {
-        $filters = $request->only(['search', 'is_active', 'on_sale', 'price_min', 'price_max']);
+        $filters = $request->only(['search', 'is_active', 'on_sale', 'price_min', 'price_max', 'sort_by', 'sort_dir']);
         $search = $filters['search'] ?? '';
+
+        $sortBy = in_array($filters['sort_by'] ?? '', ['name', 'price', 'created_at']) ? $filters['sort_by'] : 'created_at';
+        $sortDir = ($filters['sort_dir'] ?? 'desc') === 'asc' ? 'asc' : 'desc';
 
         $query = Bundle::with('products.media', 'media')
             ->when($search, function ($q) use ($search) {
@@ -48,7 +51,7 @@ class BundleController extends Controller
                 isset($filters['price_max']) && $filters['price_max'] !== '',
                 fn ($q) => $q->whereRaw('COALESCE(sale_price, price) <= ?', [(float) $filters['price_max']])
             )
-            ->orderBy('name');
+            ->orderBy($sortBy, $sortDir);
 
         $stats = [
             'total' => Bundle::count(),
@@ -57,7 +60,7 @@ class BundleController extends Controller
         ];
 
         return Inertia::render('bundles/Index', [
-            'bundles' => BundleResource::collection($query->paginate(15)),
+            'bundles' => BundleResource::collection($query->paginate(12)),
             'filters' => $filters,
             'stats' => $stats,
         ]);
@@ -66,7 +69,7 @@ class BundleController extends Controller
     public function store(BundleRequest $request): RedirectResponse
     {
         if (! $request->user()->can('bundles.create')) {
-            return back()->with('error', 'No tienes permiso para crear bundles.');
+            return back()->with('error', 'No tienes permiso para crear combos.');
         }
 
         $bundle = Bundle::create($this->resolveData($request));
@@ -82,7 +85,7 @@ class BundleController extends Controller
     public function update(BundleRequest $request, Bundle $bundle): RedirectResponse
     {
         if (! $request->user()->can('bundles.update')) {
-            return back()->with('error', 'No tienes permiso para editar bundles.');
+            return back()->with('error', 'No tienes permiso para editar combos.');
         }
 
         $bundle->update($this->resolveData($request));
@@ -101,7 +104,7 @@ class BundleController extends Controller
     public function destroy(Bundle $bundle, Request $request): RedirectResponse
     {
         if (! $request->user()->can('bundles.delete')) {
-            return back()->with('error', 'No tienes permiso para eliminar bundles.');
+            return back()->with('error', 'No tienes permiso para eliminar combos.');
         }
 
         $bundle->delete();

@@ -53,7 +53,7 @@ interface PaginationMeta {
 
 const props = defineProps<{
     bundles: { data: Bundle[], meta: PaginationMeta }
-    filters: { search?: string; is_active?: string; on_sale?: string; price_min?: string; price_max?: string }
+    filters: { search?: string; is_active?: string; on_sale?: string; price_min?: string; price_max?: string; sort_by?: string; sort_dir?: string }
     stats:   { total: number; active: number; inactive: number }
 }>()
 
@@ -82,8 +82,9 @@ function setView(v: 'list' | 'cards') {
 
 const breakpoints   = useBreakpoints(breakpointsTailwind)
 const isMobile      = breakpoints.smaller('lg')
-const slideoverSide = computed(() => isMobile.value ? 'bottom' as const : 'right' as const)
-const slideoverUi   = computed(() => isMobile.value ? { content: 'rounded-t-2xl' } : {})
+const slideoverSide   = computed(() => isMobile.value ? 'bottom' as const : 'right' as const)
+const slideoverUi     = computed(() => isMobile.value ? { content: 'rounded-t-2xl' } : {})
+const filterSlideoverUi = computed(() => isMobile.value ? { content: 'rounded-t-2xl' } : { width: 'max-w-xs' })
 
 // ─── Filtros server-side ─────────────────────────────────────────────────────
 
@@ -92,14 +93,37 @@ const isActiveFilter = ref<string | null>(props.filters.is_active  ?? null)
 const onSale         = ref<string | null>(props.filters.on_sale    ?? null)
 const priceMin       = ref(props.filters.price_min ?? '')
 const priceMax       = ref(props.filters.price_max ?? '')
+const filterOpen     = ref(false)
+const sortBy         = ref(props.filters.sort_by  ?? 'created_at')
+const sortDir        = ref<'asc' | 'desc'>(props.filters.sort_dir === 'asc' ? 'asc' : 'desc')
 
 const onSaleFilterItems = [
     { label: 'En oferta',  value: '1' },
     { label: 'Sin oferta', value: '0' },
 ]
 
+const sortByItems = [
+    { label: 'Nombre',        value: 'name' },
+    { label: 'Fecha de creación', value: 'created_at' },
+    { label: 'Precio',        value: 'price' },
+]
+
+const sortDirItems = [
+    { label: 'Ascendente',  value: 'asc' },
+    { label: 'Descendente', value: 'desc' },
+]
+
+const activeFiltersCount = computed(() =>
+    [
+        isActiveFilter.value !== null,
+        onSale.value !== null,
+        !!priceMin.value,
+        !!priceMax.value,
+    ].filter(Boolean).length
+)
+
 const hasActiveFilters = computed(() =>
-    !!search.value || isActiveFilter.value !== null || onSale.value !== null || !!priceMin.value || !!priceMax.value
+    !!search.value || activeFiltersCount.value > 0
 )
 
 function clearFilters() {
@@ -126,6 +150,8 @@ watch([priceMin, priceMax], () => {
 
 watch(isActiveFilter, applyFilters)
 watch(onSale,         applyFilters)
+watch(sortBy,         applyFilters)
+watch(sortDir,        applyFilters)
 
 function applyFilters() {
     router.get('/combos', {
@@ -134,6 +160,8 @@ function applyFilters() {
         on_sale:   onSale.value ?? undefined,
         price_min: priceMin.value || undefined,
         price_max: priceMax.value || undefined,
+        sort_by:   sortBy.value !== 'created_at' ? sortBy.value : undefined,
+        sort_dir:  sortDir.value !== 'desc' ? sortDir.value : undefined,
         page:      1,
     }, { preserveState: true, preserveScroll: true, replace: true })
 }
@@ -145,6 +173,8 @@ function goToPage(n: number) {
         on_sale:   onSale.value ?? undefined,
         price_min: priceMin.value || undefined,
         price_max: priceMax.value || undefined,
+        sort_by:   sortBy.value !== 'created_at' ? sortBy.value : undefined,
+        sort_dir:  sortDir.value !== 'desc' ? sortDir.value : undefined,
         page:      n,
     }, { preserveState: true, preserveScroll: false })
 }
@@ -262,6 +292,9 @@ function create() {
             createForm.reset()
             toast.add({ title: 'Combo creado exitosamente', color: 'success' })
         },
+        onError: () => {
+            toast.add({ title: 'No se pudo crear el combo', description: 'Revisa la información ingresada e intenta de nuevo.', color: 'error' })
+        },
     })
 }
 
@@ -336,6 +369,9 @@ function update() {
                 editOpen.value = false
                 toast.add({ title: 'Combo actualizado exitosamente', color: 'success' })
             },
+            onError: () => {
+                toast.add({ title: 'No se pudo actualizar el combo', description: 'Revisa la información ingresada e intenta de nuevo.', color: 'error' })
+            },
         })
 }
 
@@ -405,28 +441,17 @@ function destroy() {
         </div>
 
         <!-- Filtros -->
-        <div class="mb-4 flex flex-wrap items-center gap-3">
+        <div class="mb-4 flex items-center gap-2">
             <UInput v-model="search" placeholder="Buscar combo" icon="i-lucide-search" class="w-full sm:max-w-sm" />
-            <USelect
-                v-model="isActiveFilter"
-                :items="[
-                    { label: 'Activos',   value: '1' },
-                    { label: 'Inactivos', value: '0' },
-                ]"
-                placeholder="Por estado"
-                class="w-full sm:w-36"
-            />
-            <USelect
-                v-model="onSale"
-                :items="onSaleFilterItems"
-                class="w-full sm:w-36"
-                placeholder="Oferta"
-            />
-            <div class="flex items-center gap-1.5">
-                <UInput v-model="priceMin" type="number" min="0" step="0.01" placeholder="Precio mín" class="w-32" />
-                <span class="text-sm rk-text-muted">—</span>
-                <UInput v-model="priceMax" type="number" min="0" step="0.01" placeholder="Precio máx" class="w-32" />
-            </div>
+            <UButton
+                icon="i-lucide-sliders-horizontal"
+                color="neutral"
+                variant="outline"
+                @click="filterOpen = true"
+            >
+                <span class="hidden sm:inline">Filtros</span>
+                <UBadge v-if="activeFiltersCount > 0" :label="String(activeFiltersCount)" color="neutral" size="xs" class="ml-1" />
+            </UButton>
             <UButton
                 v-if="hasActiveFilters"
                 icon="i-lucide-filter-x"
@@ -458,7 +483,7 @@ function destroy() {
                             <div class="flex items-center gap-3">
                                 <div class="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded rk-border-card rk-bg-elevated">
                                     <img v-if="bundle.image_url" :src="bundle.image_url" :alt="bundle.name" class="h-full w-full object-cover" />
-                                    <UIcon v-else name="i-lucide-package" class="h-4 w-4 rk-text-muted" />
+                                    <UIcon v-else name="i-lucide-boxes" class="h-4 w-4 rk-text-muted" />
                                 </div>
                                 <span class="font-medium rk-text-strong">{{ bundle.name }}</span>
                             </div>
@@ -491,7 +516,7 @@ function destroy() {
                         </td>
                     </tr>
                     <tr v-if="props.bundles.data.length === 0">
-                        <td colspan="5" class="px-4 py-8 text-center rk-text-muted">No se encontraron bundles.</td>
+                        <td colspan="5" class="px-4 py-8 text-center rk-text-muted">No se encontraron combos.</td>
                     </tr>
                 </tbody>
             </table>
@@ -501,7 +526,7 @@ function destroy() {
         <div v-else>
             <div
                 v-if="props.bundles.data.length > 0"
-                class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
+                class="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5"
             >
                 <div
                     v-for="bundle in props.bundles.data"
@@ -574,7 +599,7 @@ function destroy() {
                     </div>
                 </div>
             </div>
-            <p v-else class="py-8 text-center text-sm rk-text-muted">No se encontraron bundles.</p>
+            <p v-else class="py-8 text-center text-sm rk-text-muted">No se encontraron combos.</p>
         </div>
 
         <!-- Paginación -->
@@ -588,6 +613,71 @@ function destroy() {
             />
         </div>
 
+        <!-- ── Slideover: Filtros ───────────────────────────────────────── -->
+        <USlideover v-model:open="filterOpen" :side="slideoverSide" :ui="filterSlideoverUi">
+            <template #content>
+                <div class="flex h-full flex-col">
+                    <div class="flex items-center justify-between border-b px-6 py-4 rk-border-muted">
+                        <h2 class="text-base font-semibold rk-text-strong">Filtros</h2>
+                        <UButton icon="i-lucide-x" variant="ghost" size="sm" @click="filterOpen = false" />
+                    </div>
+
+                    <div class="flex-1 space-y-6 overflow-y-auto px-6 py-5">
+                        <!-- Filtros -->
+                        <div>
+                            <p class="mb-3 text-xs font-semibold uppercase tracking-wide rk-text-muted">Filtrar</p>
+                            <div class="space-y-3">
+                                <UFormField label="Estado">
+                                    <USelect
+                                        v-model="isActiveFilter"
+                                        :items="[
+                                            { label: 'Activos',   value: '1' },
+                                            { label: 'Inactivos', value: '0' },
+                                        ]"
+                                        placeholder="Todos"
+                                        class="w-full"
+                                    />
+                                </UFormField>
+                                <UFormField label="Oferta">
+                                    <USelect v-model="onSale" :items="onSaleFilterItems" placeholder="Todas" class="w-full" />
+                                </UFormField>
+                                <UFormField label="Rango de precio">
+                                    <div class="flex items-center gap-2">
+                                        <UInput v-model="priceMin" type="number" min="0" step="0.01" placeholder="Mín" class="flex-1" />
+                                        <span class="text-sm rk-text-muted">—</span>
+                                        <UInput v-model="priceMax" type="number" min="0" step="0.01" placeholder="Máx" class="flex-1" />
+                                    </div>
+                                </UFormField>
+                            </div>
+                        </div>
+
+                        <USeparator />
+
+                        <!-- Ordenar -->
+                        <div>
+                            <p class="mb-3 text-xs font-semibold uppercase tracking-wide rk-text-muted">Ordenar</p>
+                            <div class="space-y-3">
+                                <UFormField label="Ordenar por">
+                                    <USelect v-model="sortBy" :items="sortByItems" class="w-full" />
+                                </UFormField>
+                                <UFormField label="Dirección">
+                                    <USelect v-model="sortDir" :items="sortDirItems" class="w-full" />
+                                </UFormField>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center justify-between border-t px-6 py-4 rk-border-muted">
+                        <UButton v-if="hasActiveFilters" color="error" variant="ghost" icon="i-lucide-filter-x" @click="clearFilters">
+                            Limpiar
+                        </UButton>
+                        <span v-else />
+                        <UButton color="neutral" variant="solid" @click="filterOpen = false">Cerrar</UButton>
+                    </div>
+                </div>
+            </template>
+        </USlideover>
+
         <!-- ── Slideover: Crear ──────────────────────────────────────────── -->
         <USlideover v-model:open="createOpen" :side="slideoverSide" :ui="slideoverUi">
             <template #content>
@@ -600,10 +690,11 @@ function destroy() {
                     <div class="flex-1 overflow-y-auto px-6 py-5">
                         <UStepper v-model="createStep" :items="bundleStepItems" color="neutral" :linear="false" size="xs" class="w-full mb-6" />
 
+                        <Transition name="fade" mode="out-in">
                         <!-- Step 0: General + Productos -->
-                        <div v-if="createStep === 0" class="space-y-4">
+                        <div v-if="createStep === 0" :key="0" class="space-y-4">
                             <UFormField label="Nombre" :error="createForm.errors.name">
-                                <UInput v-model="createForm.name" placeholder="Nombre del combo" class="w-full" />
+                                <UInput v-model="createForm.name" placeholder="Nombre del combo" maxlength="120" required class="w-full" />
                             </UFormField>
 
                             <UFormField label="Precio" :error="createForm.errors.price">
@@ -695,7 +786,7 @@ function destroy() {
                         </div>
 
                         <!-- Step 1: Multimedia -->
-                        <div v-else class="space-y-4">
+                        <div v-else :key="1" class="space-y-4">
                             <div>
                                 <div class="flex items-center justify-between mb-1.5">
                                     <span class="text-sm font-medium rk-text-strong">Imagen</span>
@@ -716,10 +807,11 @@ function destroy() {
                                         Generar
                                     </button>
                                 </div>
-                                <UTextarea v-model="createForm.description" placeholder="Descripción opcional" :rows="10" class="w-full" />
+                                <UTextarea v-model="createForm.description" placeholder="Descripción opcional" :rows="10" maxlength="2000" class="w-full" />
                                 <p v-if="createForm.errors.description" class="mt-1 text-sm text-red-500">{{ createForm.errors.description }}</p>
                             </div>
                         </div>
+                        </Transition>
                     </div>
 
                     <div class="flex justify-between gap-2 border-t px-6 py-4 rk-border-muted">
@@ -745,10 +837,11 @@ function destroy() {
                     <div class="flex-1 overflow-y-auto px-6 py-5">
                         <UStepper v-model="editStep" :items="bundleStepItems" color="neutral" :linear="false" size="xs" class="w-full mb-6" />
 
+                        <Transition name="fade" mode="out-in">
                         <!-- Step 0: General + Productos -->
-                        <div v-if="editStep === 0" class="space-y-4">
+                        <div v-if="editStep === 0" :key="0" class="space-y-4">
                             <UFormField label="Nombre" :error="editForm.errors.name">
-                                <UInput v-model="editForm.name" placeholder="Nombre del combo" class="w-full" />
+                                <UInput v-model="editForm.name" placeholder="Nombre del combo" maxlength="120" required class="w-full" />
                             </UFormField>
 
                             <UFormField label="Precio" :error="editForm.errors.price">
@@ -840,7 +933,7 @@ function destroy() {
                         </div>
 
                         <!-- Step 1: Multimedia -->
-                        <div v-else class="space-y-4">
+                        <div v-else :key="1" class="space-y-4">
                             <div>
                                 <div class="flex items-center justify-between mb-1.5">
                                     <span class="text-sm font-medium rk-text-strong">Imagen</span>
@@ -865,10 +958,11 @@ function destroy() {
                                         Generar
                                     </button>
                                 </div>
-                                <UTextarea v-model="editForm.description" placeholder="Descripción opcional" :rows="10" class="w-full" />
+                                <UTextarea v-model="editForm.description" placeholder="Descripción opcional" :rows="10" maxlength="2000" class="w-full" />
                                 <p v-if="editForm.errors.description" class="mt-1 text-sm text-red-500">{{ editForm.errors.description }}</p>
                             </div>
                         </div>
+                        </Transition>
                     </div>
 
                     <div class="flex justify-between gap-2 border-t px-6 py-4 rk-border-muted">
@@ -909,5 +1003,14 @@ function destroy() {
     background: linear-gradient(135deg, #60a5fa, #8b5cf6, #ec4899) !important;
     border: none !important;
     color: white !important;
+}
+
+.fade-enter-active,
+.fade-leave-active {
+    transition: opacity 0.15s ease;
+}
+.fade-enter-from,
+.fade-leave-to {
+    opacity: 0;
 }
 </style>

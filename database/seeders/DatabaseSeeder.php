@@ -17,6 +17,7 @@ class DatabaseSeeder extends Seeder
             CategorySeeder::class,
             ProductSeeder::class,
             BrandSeeder::class,
+            BundleSeeder::class,
             CustomerSeeder::class,
             OrderSeeder::class,
             OrderItemSeeder::class,
