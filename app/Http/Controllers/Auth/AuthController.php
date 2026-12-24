@@ -28,19 +28,23 @@ class AuthController extends Controller
             Auth::logout();
             $request->session()->invalidate();
             throw ValidationException::withMessages([
-                'email' => 'Tu cuenta está pendiente de aprobación por un administrador.',
+                'account' => 'Tu cuenta está pendiente de aprobación. Un administrador debe activarla antes de que puedas ingresar.',
             ]);
         }
 
         if ($user->status === 'blocked') {
             Auth::logout();
             $request->session()->invalidate();
-            $message = 'Tu cuenta ha sido bloqueada.';
-            if ($user->notes) {
-                $message .= ' Motivo: ' . $user->notes;
-            }
             throw ValidationException::withMessages([
-                'email' => $message,
+                'account' => 'Tu cuenta ha sido bloqueada. Para más información, consulta con tu administrador.',
+            ]);
+        }
+
+        if ($user->roles->isEmpty()) {
+            Auth::logout();
+            $request->session()->invalidate();
+            throw ValidationException::withMessages([
+                'account' => 'Tu cuenta no tiene un rol asignado. Contacta a tu administrador para activar tu acceso.',
             ]);
         }
 

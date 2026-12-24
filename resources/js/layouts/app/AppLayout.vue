@@ -59,7 +59,7 @@ const switcherOpen = ref(false)
 function switchType(id: number) {
     typeStore.setType(id)
     switcherOpen.value = false
-    const catalogPaths = ['/productos', '/categorias', '/marcas', '/pedidos', '/combos']
+    const catalogPaths = ['/productos', '/categorias', '/marcas', '/combos']
     if (catalogPaths.some(p => window.location.pathname.startsWith(p))) {
         router.visit(`${window.location.pathname}?tipo=${id}`, { preserveState: false })
     }
@@ -87,8 +87,8 @@ const staticGroups = computed(() => [
     {
         label: 'Operaciones',
         items: [
-            ...(can('orders.read') && currentType.value?.accepts_orders !== false
-                ? [{ label: 'Pedidos', path: '/pedidos', href: `/pedidos?tipo=${currentTypeId.value}`, icon: 'i-lucide-shopping-cart' }]
+            ...(can('orders.read')
+                ? [{ label: 'Pedidos', path: '/pedidos', href: '/pedidos', icon: 'i-lucide-shopping-cart' }]
                 : []),
             ...(can('customers.read') ? [{ label: 'Clientes', path: '/clientes', href: '/clientes', icon: 'i-lucide-users' }] : []),
             ...(can('coupons.read') ? [{ label: 'Cupones', path: '/cupones', href: '/cupones', icon: 'i-lucide-ticket-percent' }] : []),

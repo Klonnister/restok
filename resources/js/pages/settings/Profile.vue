@@ -1,21 +1,32 @@
 <script setup lang="ts">
+import { ref } from 'vue'
 import { useForm, usePage, Link } from '@inertiajs/vue3'
 import AppLayout from '@/layouts/app/AppLayout.vue'
+import PhoneInput from '@/components/PhoneInput.vue'
+import ImageUpload from '@/components/ImageUpload.vue'
 
 defineOptions({ layout: AppLayout })
 
 const page = usePage<{
-    auth: { user: { name: string; email: string } }
+    auth: { user: { name: string; email: string; phone: string | null; avatar_url: string } }
     status: string | null
 }>()
 
+const clearAvatar = ref(false)
+
 const form = useForm({
-    name:  page.props.auth.user.name,
-    email: page.props.auth.user.email,
+    name:   page.props.auth.user.name,
+    email:  page.props.auth.user.email,
+    phone:  page.props.auth.user.phone ?? '',
+    avatar: null as File | null,
 })
 
 function submit() {
-    form.patch('/configuraciones/perfil')
+    form.transform(data => ({
+        ...data,
+        _method: 'patch',
+        ...(clearAvatar.value && !data.avatar ? { remove_avatar: '1' } : {}),
+    })).post('/configuraciones/perfil')
 }
 </script>
 
@@ -54,12 +65,25 @@ function submit() {
         </div>
 
         <form class="space-y-4 max-w-lg" @submit.prevent="submit">
+            <UFormField label="Foto de perfil" :error="form.errors.avatar">
+                <ImageUpload
+                    v-model="form.avatar"
+                    v-model:cleared="clearAvatar"
+                    :current-url="page.props.auth.user.avatar_url || null"
+                    :height="220"
+                />
+            </UFormField>
+
             <UFormField label="Nombre" :error="form.errors.name">
                 <UInput v-model="form.name" type="text" autocomplete="name" class="w-full" />
             </UFormField>
 
             <UFormField label="Correo electrónico" :error="form.errors.email">
                 <UInput v-model="form.email" type="email" autocomplete="email" class="w-full" />
+            </UFormField>
+
+            <UFormField label="Teléfono" :error="form.errors.phone">
+                <PhoneInput v-model="form.phone" />
             </UFormField>
 
             <div class="pt-2">

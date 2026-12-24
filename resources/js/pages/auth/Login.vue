@@ -1,19 +1,29 @@
 <script setup lang="ts">
-import { useForm } from '@inertiajs/vue3';
-import login from '@/routes/login';
-import AuthLayout from '@/layouts/auth/AuthLayout.vue';
+import { watch } from 'vue'
+import { useForm } from '@inertiajs/vue3'
+import { useToast } from '@nuxt/ui/composables/useToast'
+import login from '@/routes/login'
+import AuthLayout from '@/layouts/auth/AuthLayout.vue'
 
-defineOptions({ layout: AuthLayout });
+defineOptions({ layout: AuthLayout })
+
+const toast = useToast()
 
 const form = useForm({
     email: '',
     password: '',
-});
+})
+
+watch(() => form.errors.account, (msg) => {
+    if (msg) {
+        toast.add({ title: msg, color: 'error' })
+    }
+})
 
 function submit() {
     form.post(login.store.url(), {
         onFinish: () => form.reset('password'),
-    });
+    })
 }
 </script>
 

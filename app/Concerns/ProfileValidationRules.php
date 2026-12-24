@@ -6,6 +6,7 @@ use App\Models\User;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Unique;
+use Propaganistas\LaravelPhone\Rules\Phone;
 
 trait ProfileValidationRules
 {
@@ -19,6 +20,8 @@ trait ProfileValidationRules
         return [
             'name' => $this->nameRules(),
             'email' => $this->emailRules($userId),
+            'phone' => ['nullable', (new Phone)->international()],
+            'avatar' => ['nullable', 'image', 'max:1536'],
         ];
     }
 

@@ -83,8 +83,9 @@ class CustomerController extends Controller
 
         return response()->json(
             Customer::where('status', 'active')
-                ->where(fn ($inner) => $inner->where('name', 'like', "%{$q}%")
-                    ->orWhere('phone', 'like', "%{$q}%"))
+                ->where(fn ($inner) => $inner->where('name', 'ilike', "%{$q}%")
+                    ->orWhere('email', 'ilike', "%{$q}%")
+                    ->orWhere('phone', 'ilike', "%{$q}%"))
                 ->select('id', 'name', 'phone')
                 ->orderBy('name')
                 ->limit(10)

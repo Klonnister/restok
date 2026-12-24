@@ -45,9 +45,12 @@ export type User = {
     id: number
     name: string
     email: string
+    phone: string | null
     role: string | null
+    role_alias: string | null
     status: 'pending' | 'active' | 'blocked'
     notes: string | null
+    avatar_url: string
 }
 
 export type Customer = {

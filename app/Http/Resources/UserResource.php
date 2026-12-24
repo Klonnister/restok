@@ -13,6 +13,8 @@ class UserResource extends JsonResource
             'id' => $this->id,
             'name' => $this->name,
             'email' => $this->email,
+            'phone' => $this->phone,
+            'avatar_url' => $this->getFirstMediaUrl('avatar'),
             'role' => $this->roles->first()?->name,
             'role_alias' => $this->roles->first()?->alias ?? $this->roles->first()?->name,
             'status' => $this->status,

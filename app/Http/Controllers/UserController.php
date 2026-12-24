@@ -55,12 +55,17 @@ class UserController extends Controller
         $user = User::create([
             'name' => $request->name,
             'email' => $request->email,
+            'phone' => $request->phone,
             'password' => Hash::make($request->password),
             'status' => $request->status,
             'notes' => $request->notes,
         ]);
 
         $user->syncRoles($request->role);
+
+        if ($request->hasFile('avatar')) {
+            $user->addMediaFromRequest('avatar')->toMediaCollection('avatar');
+        }
 
         return redirect()->route('users.index');
     }
@@ -74,6 +79,7 @@ class UserController extends Controller
         $data = [
             'name' => $request->name,
             'email' => $request->email,
+            'phone' => $request->phone,
             'status' => $request->status,
             'notes' => $request->notes,
         ];
@@ -84,6 +90,13 @@ class UserController extends Controller
 
         $user->update($data);
         $user->syncRoles($request->role);
+
+        if ($request->hasFile('avatar')) {
+            $user->clearMediaCollection('avatar');
+            $user->addMediaFromRequest('avatar')->toMediaCollection('avatar');
+        } elseif ($request->boolean('remove_avatar')) {
+            $user->clearMediaCollection('avatar');
+        }
 
         return redirect()->route('users.index');
     }

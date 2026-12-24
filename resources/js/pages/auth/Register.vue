@@ -1,13 +1,15 @@
 <script setup lang="ts">
-import { useForm } from '@inertiajs/vue3';
-import register from '@/routes/register';
-import AuthLayout from '@/layouts/auth/AuthLayout.vue';
+import { useForm } from '@inertiajs/vue3'
+import register from '@/routes/register'
+import PhoneInput from '@/components/PhoneInput.vue'
+import AuthLayout from '@/layouts/auth/AuthLayout.vue'
 
 defineOptions({ layout: AuthLayout });
 
 const form = useForm({
     name: '',
     email: '',
+    phone: '',
     password: '',
     password_confirmation: '',
 });
@@ -45,6 +47,10 @@ function submit() {
                     autocomplete="email"
                     class="w-full"
                 />
+            </UFormField>
+
+            <UFormField label="Teléfono" :error="form.errors.phone">
+                <PhoneInput v-model="form.phone" />
             </UFormField>
 
             <UFormField label="Contraseña" :error="form.errors.password">

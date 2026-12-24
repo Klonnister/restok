@@ -3,8 +3,11 @@ import { ref, computed, watch } from 'vue'
 import { useForm, router } from '@inertiajs/vue3'
 import { useToast } from '@nuxt/ui/composables/useToast'
 import { useBreakpoints, breakpointsTailwind } from '@vueuse/core'
+import { parsePhoneNumberFromString } from 'libphonenumber-js'
 import AppLayout from '@/layouts/app/AppLayout.vue'
 import StatCard from '@/components/StatCard.vue'
+import PhoneInput from '@/components/PhoneInput.vue'
+import ImageUpload from '@/components/ImageUpload.vue'
 import type { User } from '@/types'
 import { usePermissions } from '@/composables/usePermissions'
 
@@ -132,7 +135,7 @@ const statusOptions = [
     { label: 'Bloqueado', value: 'blocked' },
 ]
 
-const statusConfig: Record<string, { color: 'warning' | 'success' | 'error'; label: string }> = {
+const statusConfig: Record<'pending' | 'active' | 'blocked', { color: 'warning' | 'success' | 'error'; label: string }> = {
     pending: { color: 'warning', label: 'Pendiente' },
     active:  { color: 'success', label: 'Activo' },
     blocked: { color: 'error',   label: 'Bloqueado' },
@@ -142,6 +145,30 @@ const roleOptions = computed(() =>
     props.roles.map(r => ({ label: r.charAt(0).toUpperCase() + r.slice(1), value: r }))
 )
 
+// ─── Helpers ──────────────────────────────────────────────────────────────────
+
+function formatPhone(phone: string | null): string {
+    if (!phone) return '—'
+    try {
+        return parsePhoneNumberFromString(phone)?.formatInternational() ?? phone
+    } catch {
+        return phone
+    }
+}
+
+// ─── Vista ────────────────────────────────────────────────────────────────────
+
+const STORAGE_KEY = 'restok:users:view'
+
+const view = ref<'list' | 'cards'>(
+    (localStorage.getItem(STORAGE_KEY) as 'list' | 'cards') ?? 'list'
+)
+
+function setView(v: 'list' | 'cards') {
+    view.value = v
+    localStorage.setItem(STORAGE_KEY, v)
+}
+
 // ─── Crear ────────────────────────────────────────────────────────────────────
 
 const createOpen = ref(false)
@@ -149,10 +176,12 @@ const createOpen = ref(false)
 const createForm = useForm({
     name:     '',
     email:    '',
+    phone:    '',
     password: '',
     role:     '',
     status:   'active',
     notes:    '',
+    avatar:   null as File | null,
 })
 
 function openCreate() {
@@ -174,36 +203,51 @@ function create() {
 
 // ─── Editar ───────────────────────────────────────────────────────────────────
 
-const editOpen  = ref(false)
-const editingId = ref<number | null>(null)
+const editOpen        = ref(false)
+const editingId       = ref<number | null>(null)
+const editAvatarUrl   = ref<string>('')
+const editClearAvatar = ref(false)
 
 const editForm = useForm({
     name:     '',
     email:    '',
+    phone:    '',
     password: '',
     role:     '',
     status:   'active',
     notes:    '',
+    avatar:   null as File | null,
 })
 
 function openEdit(user: User) {
-    editingId.value   = user.id
-    editForm.name     = user.name
-    editForm.email    = user.email
-    editForm.password = ''
-    editForm.role     = user.role ?? ''
-    editForm.status   = user.status
-    editForm.notes    = user.notes ?? ''
-    editOpen.value    = true
+    editingId.value      = user.id
+    editAvatarUrl.value  = user.avatar_url as string
+    editClearAvatar.value = false
+    editForm.name        = user.name
+    editForm.email       = user.email
+    editForm.phone       = user.phone ?? ''
+    editForm.password    = ''
+    editForm.role        = user.role ?? ''
+    editForm.status      = user.status
+    editForm.notes       = user.notes ?? ''
+    editForm.avatar      = null
+    editOpen.value       = true
 }
 
 function update() {
     if (!editingId.value) return
-    editForm.put(`/usuarios/${editingId.value}`, {
+    editForm.transform(data => ({
+        ...data,
+        _method: 'put',
+        ...(editClearAvatar.value && !data.avatar ? { remove_avatar: '1' } : {}),
+    })).post(`/usuarios/${editingId.value}`, {
         preserveScroll: true,
         onSuccess: () => {
             editOpen.value = false
             toast.add({ title: 'Usuario actualizado exitosamente', color: 'success' })
+        },
+        onError: () => {
+            toast.add({ title: 'No se pudo actualizar el usuario', description: 'Revisa la información ingresada e intenta de nuevo.', color: 'error' })
         },
     })
 }
@@ -240,9 +284,27 @@ function destroy() {
                 <h1 class="text-2xl font-bold rk-text-strong">Usuarios</h1>
                 <p class="mt-1 text-sm rk-text-muted">Gestión de acceso a la plataforma</p>
             </div>
-            <UButton v-if="can('users.create')" color="neutral" variant="solid" icon="i-lucide-plus" @click="openCreate">
-                Nuevo usuario
-            </UButton>
+            <div class="flex items-center gap-2">
+                <div class="flex rk-border-card rounded overflow-hidden">
+                    <button
+                        class="px-2.5 py-2 transition-colors"
+                        :class="view === 'list' ? 'rk-bg-elevated rk-text-strong' : 'rk-text-muted hover:rk-text-strong'"
+                        @click="setView('list')"
+                    >
+                        <UIcon name="i-lucide-list" class="w-4 h-4" />
+                    </button>
+                    <button
+                        class="px-2.5 py-2 border-l rk-border-muted transition-colors"
+                        :class="view === 'cards' ? 'rk-bg-elevated rk-text-strong' : 'rk-text-muted hover:rk-text-strong'"
+                        @click="setView('cards')"
+                    >
+                        <UIcon name="i-lucide-layout-grid" class="w-4 h-4" />
+                    </button>
+                </div>
+                <UButton v-if="can('users.create')" color="neutral" variant="solid" icon="i-lucide-plus" @click="openCreate">
+                    Nuevo usuario
+                </UButton>
+            </div>
         </div>
 
         <!-- Stats -->
@@ -342,13 +404,13 @@ function destroy() {
             </template>
         </USlideover>
 
-        <!-- Tabla -->
-        <div class="overflow-x-auto rounded rk-border-card">
+        <!-- Vista: Lista -->
+        <div v-if="view === 'list'" class="overflow-x-auto rounded rk-border-card">
             <table class="w-full min-w-140 text-sm">
                 <thead>
                     <tr class="border-b rk-border-muted">
                         <th class="px-4 py-3 text-left font-normal rk-text-muted">Nombre</th>
-                        <th class="px-4 py-3 text-left font-normal rk-text-muted">Email</th>
+                        <th class="px-4 py-3 text-left font-normal rk-text-muted">Email / Teléfono</th>
                         <th class="px-4 py-3 text-center font-normal rk-text-muted">Rol</th>
                         <th class="px-4 py-3 text-center font-normal rk-text-muted">Estado</th>
                         <th class="px-4 py-3 text-right font-normal rk-text-muted">Acciones</th>
@@ -360,8 +422,23 @@ function destroy() {
                         :key="user.id"
                         class="border-b last:border-0 rk-border-muted"
                     >
-                        <td class="px-4 py-3 rk-text-strong">{{ user.name }}</td>
-                        <td class="px-4 py-3 rk-text-muted">{{ user.email }}</td>
+                        <td class="px-4 py-3">
+                            <div class="flex items-center gap-3">
+                                <img
+                                    v-if="user.avatar_url"
+                                    :src="user.avatar_url as string"
+                                    class="h-8 w-8 shrink-0 rounded-full object-cover"
+                                />
+                                <div v-else class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full rk-bg-elevated">
+                                    <span class="text-xs font-semibold rk-text-strong">{{ user.name.charAt(0).toUpperCase() }}</span>
+                                </div>
+                                <span class="rk-text-strong">{{ user.name }}</span>
+                            </div>
+                        </td>
+                        <td class="px-4 py-3">
+                            <p class="rk-text-muted">{{ user.email }}</p>
+                            <p v-if="user.phone" class="text-xs rk-text-muted">{{ formatPhone(user.phone as string) }}</p>
+                        </td>
                         <td class="px-4 py-3 text-center">
                             <span v-if="user.role" class="rk-text-muted">{{ user.role_alias }}</span>
                             <span v-else class="rk-text-muted">—</span>
@@ -391,8 +468,8 @@ function destroy() {
             </table>
         </div>
 
-        <!-- Paginación -->
-        <div v-if="props.users.meta.last_page > 1" class="mt-4 flex justify-center">
+        <!-- Paginación (lista) -->
+        <div v-if="view === 'list' && props.users.meta.last_page > 1" class="mt-4 flex justify-center">
             <UPagination
                 :page="props.users.meta.current_page"
                 :total="props.users.meta.total"
@@ -400,6 +477,58 @@ function destroy() {
                 active-color="neutral"
                 @update:page="goToPage"
             />
+        </div>
+
+        <!-- Vista: Cards -->
+        <div v-if="view === 'cards'">
+            <div
+                v-if="props.users.data.length > 0"
+                class="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5"
+            >
+                <div
+                    v-for="user in props.users.data"
+                    :key="user.id"
+                    class="group relative flex flex-col overflow-hidden rounded-lg rk-border-card"
+                >
+                    <!-- Imagen / Avatar -->
+                    <div class="relative aspect-5/3 flex items-center justify-center overflow-hidden rk-bg-elevated">
+                        <img v-if="user.avatar_url" :src="user.avatar_url as string" :alt="user.name" class="h-full w-full object-cover" />
+                        <span v-else class="text-4xl font-bold rk-text-muted">{{ user.name.charAt(0).toUpperCase() }}</span>
+                        <div class="absolute right-2 top-2 flex gap-1 opacity-0 transition-opacity group-hover:opacity-100">
+                            <UButton v-if="can('users.update')" icon="i-lucide-pencil" size="xs" color="neutral" variant="solid" @click="openEdit(user)" />
+                            <UButton v-if="can('users.delete')" icon="i-lucide-trash-2" size="xs" color="error" variant="solid" @click="confirmDelete(user)" />
+                        </div>
+                    </div>
+
+                    <!-- Info -->
+                    <div class="flex flex-col gap-1 p-3">
+                        <p class="font-semibold leading-snug rk-text-strong">{{ user.name }}</p>
+                        <p class="truncate text-xs rk-text-muted">{{ user.email }}</p>
+                        <p v-if="user.phone" class="truncate text-xs rk-text-muted">{{ formatPhone(user.phone as string) }}</p>
+                        <div class="mt-1.5 flex flex-wrap gap-1.5">
+                            <UBadge v-if="user.role" color="neutral" variant="subtle" size="xs">
+                                {{ user.role_alias ?? user.role }}
+                            </UBadge>
+                            <UBadge :color="statusConfig[user.status as 'pending'|'active'|'blocked'].color" variant="subtle" size="xs">
+                                {{ statusConfig[user.status as 'pending'|'active'|'blocked'].label }}
+                            </UBadge>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <p v-else class="py-8 text-center text-sm rk-text-muted">No se encontraron usuarios.</p>
+
+            <!-- Paginación (cards) -->
+            <div v-if="props.users.meta.last_page > 1" class="mt-4 flex justify-center">
+                <UPagination
+                    :page="props.users.meta.current_page"
+                    :total="props.users.meta.total"
+                    :items-per-page="props.users.meta.per_page"
+                    active-color="neutral"
+                    @update:page="goToPage"
+                />
+            </div>
         </div>
 
         <!-- ── Slideover: Crear ──────────────────────────────────────────── -->
@@ -420,6 +549,10 @@ function destroy() {
                             <UInput v-model="createForm.email" type="email" placeholder="correo@ejemplo.com" maxlength="150" class="w-full" />
                         </UFormField>
 
+                        <UFormField label="Teléfono" :error="createForm.errors.phone">
+                            <PhoneInput v-model="createForm.phone" />
+                        </UFormField>
+
                         <UFormField label="Contraseña" :error="createForm.errors.password">
                             <UInput v-model="createForm.password" type="password" placeholder="Mínimo 8 caracteres" maxlength="255" class="w-full" />
                         </UFormField>
@@ -438,6 +571,10 @@ function destroy() {
                             :hint="createForm.status === 'blocked' ? 'Requerido al bloquear' : undefined"
                         >
                             <UTextarea v-model="createForm.notes" placeholder="Motivo u observaciones" maxlength="1000" :rows="3" class="w-full" />
+                        </UFormField>
+
+                        <UFormField label="Foto de perfil" :error="createForm.errors.avatar">
+                            <ImageUpload v-model="createForm.avatar" :height="220" />
                         </UFormField>
                     </div>
 
@@ -467,6 +604,10 @@ function destroy() {
                             <UInput v-model="editForm.email" type="email" placeholder="correo@ejemplo.com" maxlength="150" class="w-full" />
                         </UFormField>
 
+                        <UFormField label="Teléfono" :error="editForm.errors.phone">
+                            <PhoneInput v-model="editForm.phone" />
+                        </UFormField>
+
                         <UFormField label="Contraseña" :error="editForm.errors.password" hint="Dejar vacío para no cambiarla">
                             <UInput v-model="editForm.password" type="password" placeholder="Nueva contraseña" maxlength="255" class="w-full" />
                         </UFormField>
@@ -485,6 +626,15 @@ function destroy() {
                             :hint="editForm.status === 'blocked' ? 'Requerido al bloquear' : undefined"
                         >
                             <UTextarea v-model="editForm.notes" placeholder="Motivo u observaciones" maxlength="1000" :rows="3" class="w-full" />
+                        </UFormField>
+
+                        <UFormField label="Foto de perfil" :error="editForm.errors.avatar">
+                            <ImageUpload
+                                v-model="editForm.avatar"
+                                v-model:cleared="editClearAvatar"
+                                :current-url="editAvatarUrl || null"
+                                :height="220"
+                            />
                         </UFormField>
                     </div>
 
