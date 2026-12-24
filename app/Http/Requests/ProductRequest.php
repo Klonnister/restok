@@ -30,7 +30,9 @@ class ProductRequest extends FormRequest
             'category_id' => ($type?->accepts_category ?? true)
                 ? ['required', 'integer', 'exists:categories,id']
                 : ['nullable', 'integer', 'exists:categories,id'],
-            'brand_id' => ['nullable', 'integer', 'exists:brands,id'],
+            'brand_id' => ($type?->accepts_brand ?? true)
+                ? ['required', 'integer', 'exists:brands,id']
+                : ['nullable', 'integer', 'exists:brands,id'],
             'is_available' => ['required', 'boolean'],
             'image' => ['nullable', 'image', 'max:1536'],
         ];
@@ -45,6 +47,7 @@ class ProductRequest extends FormRequest
             'sale_price' => 'precio oferta',
             'sale_percentage' => 'porcentaje de descuento',
             'category_id' => 'categoría',
+            'brand_id' => 'marca',
             'is_available' => 'disponibilidad',
             'image' => 'imagen',
         ];
