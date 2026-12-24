@@ -57,8 +57,10 @@ class CategoryController extends Controller
             return back()->with('error', 'No tienes permiso para crear categorías.');
         }
 
-        $typeId = (int) $request->query('tipo', 1);
-        $category = Category::create(array_merge($request->safe()->except('image'), ['product_type_id' => $typeId]));
+        $category = Category::create(array_merge(
+            $request->safe()->except('image'),
+            ['product_type_id' => (int) $request->input('product_type_id', 1)]
+        ));
 
         if ($request->hasFile('image')) {
             $category->addMediaFromRequest('image')->toMediaCollection('image');
@@ -73,8 +75,7 @@ class CategoryController extends Controller
             return back()->with('error', 'No tienes permiso para editar categorías.');
         }
 
-        $typeId = (int) $request->query('tipo', 1);
-        $category->update(array_merge($request->safe()->except('image'), ['product_type_id' => $typeId]));
+        $category->update($request->safe()->except('image'));
 
         if ($request->hasFile('image')) {
             $category->addMediaFromRequest('image')->toMediaCollection('image');

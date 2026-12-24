@@ -13,11 +13,12 @@ class BrandResource extends JsonResource
     public function toArray(Request $request): array
     {
         return [
-            'id'              => $this->id,
+            'id' => $this->id,
             'product_type_id' => $this->product_type_id,
-            'name'            => $this->name,
-            'is_active'       => $this->is_active,
-            'logo_url'        => $this->getFirstMediaUrl('logo') ?: null,
+            'name' => $this->name,
+            'is_active' => $this->is_active,
+            'logo_url' => $this->getFirstMediaUrl('logo') ?: null,
+            'products_count' => $this->products_count ?? 0,
         ];
     }
 }

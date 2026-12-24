@@ -1,13 +1,14 @@
 ﻿<script setup lang="ts">
 import { ref, computed, watch, nextTick } from 'vue'
 import { useBreakpoints, breakpointsTailwind } from '@vueuse/core'
-import { useForm, usePage, router } from '@inertiajs/vue3'
+import { useForm, router } from '@inertiajs/vue3'
 import { useToast } from '@nuxt/ui/composables/useToast'
 import AppLayout from '@/layouts/app/AppLayout.vue'
 import StatCard from '@/components/StatCard.vue'
 import ImageUpload from '@/components/ImageUpload.vue'
-import type { Category, Brand, Product, ProductType } from '@/types'
+import type { Category, Brand, Product } from '@/types'
 import { usePermissions } from '@/composables/usePermissions'
+import { useProductTypeStore } from '@/stores/productType'
 import { useAiImageStore } from '@/stores/aiImage'
 import { useAiStore } from '@/stores/ai'
 import AiImageModal from '@/components/AiImageModal.vue'
@@ -17,9 +18,9 @@ defineOptions({ layout: AppLayout })
 
 const toast        = useToast()
 const { can }      = usePermissions()
-const page         = usePage<{ currentTypeId: number; productTypes: ProductType[] }>()
 const aiImageStore = useAiImageStore()
 const aiTextStore  = useAiStore()
+const typeStore    = useProductTypeStore()
 
 function openAiTextForCreate() {
     aiTextStore.openModal({
@@ -58,7 +59,7 @@ function openAiImageForEdit() {
 
 // ─── Tipo actual ──────────────────────────────────────────────────────────────
 
-const currentType     = computed(() => page.props.productTypes?.find(t => t.id === page.props.currentTypeId))
+const currentType     = computed(() => typeStore.currentType)
 const acceptsBrand    = computed(() => currentType.value?.accepts_brand    ?? true)
 const acceptsCategory = computed(() => currentType.value?.accepts_category ?? true)
 
@@ -157,7 +158,7 @@ watch(isAvailable, () => applyFilters())
 
 function applyFilters() {
     router.get('/productos', {
-        tipo:         page.props.currentTypeId,
+        tipo:         typeStore.currentTypeId,
         search:       search.value || undefined,
         category_id:  categoryId.value ?? undefined,
         is_available: isAvailable.value ?? undefined,
@@ -167,7 +168,7 @@ function applyFilters() {
 
 function goToPage(n: number) {
     router.get('/productos', {
-        tipo:         page.props.currentTypeId,
+        tipo:         typeStore.currentTypeId,
         search:       search.value || undefined,
         category_id:  categoryId.value ?? undefined,
         is_available: isAvailable.value ?? undefined,
@@ -221,14 +222,16 @@ function openCreate() {
 }
 
 function create() {
-    createForm.post(`/productos?tipo=${page.props.currentTypeId}`, {
-        preserveScroll: true,
-        onSuccess: () => {
-            createOpen.value = false
-            createForm.reset()
-            toast.add({ title: 'Producto creado exitosamente', color: 'success' })
-        },
-    })
+    createForm
+        .transform(data => ({ ...data, product_type_id: typeStore.currentTypeId }))
+        .post('/productos', {
+            preserveScroll: true,
+            onSuccess: () => {
+                createOpen.value = false
+                createForm.reset()
+                toast.add({ title: 'Producto creado exitosamente', color: 'success' })
+            },
+        })
 }
 
 // ─── Editar ───────────────────────────────────────────────────────────────────
@@ -282,7 +285,7 @@ function openEdit(product: Product) {
 function update() {
     if (!editingId.value) return
     editForm.transform(data => ({ ...data, _method: 'put' }))
-        .post(`/productos/${editingId.value}?tipo=${page.props.currentTypeId}`, {
+        .post(`/productos/${editingId.value}`, {
             preserveScroll: true,
             onSuccess: () => {
                 editOpen.value = false

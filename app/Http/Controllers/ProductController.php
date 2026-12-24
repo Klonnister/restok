@@ -67,10 +67,9 @@ class ProductController extends Controller
             return back()->with('error', 'No tienes permiso para crear products.');
         }
 
-        $typeId = (int) $request->query('tipo', 1);
         $product = Product::create(array_merge(
             $request->safe()->except('image'),
-            ['product_type_id' => $typeId]
+            ['product_type_id' => (int) $request->input('product_type_id', 1)]
         ));
 
         if ($request->hasFile('image')) {
@@ -86,11 +85,7 @@ class ProductController extends Controller
             return back()->with('error', 'No tienes permiso para editar products.');
         }
 
-        $typeId = (int) $request->query('tipo', 1);
-        $product->update(array_merge(
-            $request->safe()->except('image'),
-            ['product_type_id' => $typeId]
-        ));
+        $product->update($request->safe()->except('image'));
 
         if ($request->hasFile('image')) {
             $product->addMediaFromRequest('image')->toMediaCollection('cover');

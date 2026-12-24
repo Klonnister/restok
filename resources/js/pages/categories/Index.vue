@@ -1,19 +1,19 @@
 ﻿<script setup lang="ts">
 import { ref, computed, watch } from 'vue'
-import { useForm, usePage, router } from '@inertiajs/vue3'
+import { useForm, router } from '@inertiajs/vue3'
 import { useToast } from '@nuxt/ui/composables/useToast'
 import { useBreakpoints, breakpointsTailwind } from '@vueuse/core'
 import AppLayout from '@/layouts/app/AppLayout.vue'
 import StatCard from '@/components/StatCard.vue'
 import ImageUpload from '@/components/ImageUpload.vue'
 import { usePermissions } from '@/composables/usePermissions'
+import { useProductTypeStore } from '@/stores/productType'
 
 defineOptions({ layout: AppLayout })
 
-const toast = useToast()
-const { can } = usePermissions()
-const page  = usePage<{ currentTypeId: number }>()
-
+const toast     = useToast()
+const { can }   = usePermissions()
+const typeStore = useProductTypeStore()
 // ─── Types ───────────────────────────────────────────────────────────────────
 
 interface Category {
@@ -87,7 +87,7 @@ watch(isActiveFilter, applyFilters)
 
 function applyFilters() {
     router.get('/categorias', {
-        tipo:      page.props.currentTypeId,
+        tipo:      typeStore.currentTypeId,
         search:    search.value || undefined,
         is_active: isActiveFilter.value ?? undefined,
         page:      1,
@@ -96,7 +96,7 @@ function applyFilters() {
 
 function goToPage(n: number) {
     router.get('/categorias', {
-        tipo:      page.props.currentTypeId,
+        tipo:      typeStore.currentTypeId,
         search:    search.value || undefined,
         is_active: isActiveFilter.value ?? undefined,
         page:      n,
@@ -120,14 +120,16 @@ function openCreate() {
 }
 
 function create() {
-    createForm.post(`/categorias?tipo=${page.props.currentTypeId}`, {
-        preserveScroll: true,
-        onSuccess: () => {
-            createOpen.value = false
-            createForm.reset()
-            toast.add({ title: 'Categoría creada exitosamente', color: 'success' })
-        },
-    })
+    createForm
+        .transform(data => ({ ...data, product_type_id: typeStore.currentTypeId }))
+        .post('/categorias', {
+            preserveScroll: true,
+            onSuccess: () => {
+                createOpen.value = false
+                createForm.reset()
+                toast.add({ title: 'Categoría creada exitosamente', color: 'success' })
+            },
+        })
 }
 
 // ─── Editar ───────────────────────────────────────────────────────────────────
@@ -154,7 +156,7 @@ function openEdit(category: Category) {
 function update() {
     if (!editingId.value) return
     editForm.transform(data => ({ ...data, _method: 'put' }))
-        .post(`/categorias/${editingId.value}?tipo=${page.props.currentTypeId}`, {
+        .post(`/categorias/${editingId.value}`, {
             preserveScroll: true,
             onSuccess: () => {
                 editOpen.value = false
@@ -298,7 +300,7 @@ function destroy() {
         <div v-else>
             <div
                 v-if="props.categories.data.length > 0"
-                class="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5"
+                class="grid grid-cols-2 gap-4 sm:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5"
             >
                 <div
                     v-for="category in props.categories.data"
@@ -306,8 +308,8 @@ function destroy() {
                     class="group relative flex flex-col overflow-hidden rounded-lg rk-border-card"
                 >
                     <!-- Cabecera con imagen -->
-                    <div class="relative flex items-center justify-center p-5 rk-bg-elevated">
-                        <img v-if="category.image_url" :src="category.image_url" :alt="category.name" class="h-16 w-16 object-contain" />
+                    <div class="relative aspect-5/3 overflow-hidden rk-bg-elevated flex items-center justify-center">
+                        <img v-if="category.image_url" :src="category.image_url" :alt="category.name" class="h-full w-full object-cover" />
                         <UIcon v-else name="i-lucide-folder" class="h-10 w-10 rk-text-muted" />
                         <div class="absolute right-2 top-2 flex gap-1 opacity-0 transition-opacity group-hover:opacity-100">
                             <UButton v-if="can('categories.update')" icon="i-lucide-pencil" size="xs" color="neutral" variant="solid" @click="openEdit(category)" />

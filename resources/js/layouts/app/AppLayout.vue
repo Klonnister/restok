@@ -3,14 +3,14 @@ import { usePage, useForm, router, Link } from '@inertiajs/vue3'
 import { useColorMode } from '@vueuse/core'
 import { useToast } from '@nuxt/ui/composables/useToast'
 import { computed, ref, watch } from 'vue'
+import { useProductTypeStore } from '@/stores/productType'
 
 type ProductType = { id: number; code: string; icon: string | null; accepts_orders: boolean; accepts_brand: boolean; accepts_category: boolean; accepts_dine_in: boolean; name: string }
 
 const page = usePage<{
-    auth:          { user: { name: string; email: string }; permissions: string[] }
-    productTypes:  ProductType[]
-    currentTypeId: number
-    flash:         { error?: string; success?: string }
+    auth:         { user: { name: string; email: string }; permissions: string[] }
+    productTypes: ProductType[]
+    flash:        { error?: string; success?: string }
 }>()
 
 function can(permission: string): boolean {
@@ -44,33 +44,42 @@ function toggleDark() {
 
 // ─── Type switcher ────────────────────────────────────────────────────────────
 
-const productTypes  = computed(() => page.props.productTypes ?? [])
-const currentTypeId = computed(() => page.props.currentTypeId ?? 1)
-const currentType   = computed(() => productTypes.value.find(t => t.id === currentTypeId.value))
+const typeStore = useProductTypeStore()
+
+watch(() => page.props.productTypes, (types) => {
+    if (types?.length) typeStore.initialize(types)
+}, { immediate: true })
+
+const productTypes  = computed(() => typeStore.types)
+const currentTypeId = computed(() => typeStore.currentTypeId)
+const currentType   = computed(() => typeStore.currentType)
 
 const switcherOpen = ref(false)
 
-function switchType(typeId: number) {
+function switchType(id: number) {
+    typeStore.setType(id)
     switcherOpen.value = false
-    const path = window.location.pathname
-    router.visit(`${path}?tipo=${typeId}`, { preserveState: false })
+    const catalogPaths = ['/productos', '/categorias', '/marcas', '/pedidos', '/combos']
+    if (catalogPaths.some(p => window.location.pathname.startsWith(p))) {
+        router.visit(`${window.location.pathname}?tipo=${id}`, { preserveState: false })
+    }
 }
 
 // ─── Nav ──────────────────────────────────────────────────────────────────────
 
 const catalogItems = computed(() => [
-    ...(can('bundles.read') ? [{ label: 'Combos', path: '/combos', href: `/combos?tipo=${currentTypeId.value}`, icon: 'i-lucide-boxes' }] : []),
+    ...(can('bundles.read') ? [{ label: 'Combos', path: '/combos', href: '/combos', icon: 'i-lucide-boxes' }] : []),
 ])
 
 const productChildren = computed(() => [
     ...(can('categories.read') && currentType.value?.accepts_category !== false
-        ? [{ label: 'Categorías', path: '/categorias',     href: `/categorias?tipo=${currentTypeId.value}`,  icon: 'i-lucide-layers' }]
+        ? [{ label: 'Categorías', path: '/categorias',     href: `/categorias?tipo=${currentTypeId.value}`,     icon: 'i-lucide-layers' }]
         : []),
     ...(can('brands.read') && currentType.value?.accepts_brand !== false
-        ? [{ label: 'Marcas',     path: '/marcas',         href: `/marcas?tipo=${currentTypeId.value}`,      icon: 'i-lucide-tag'    }]
+        ? [{ label: 'Marcas',     path: '/marcas',         href: `/marcas?tipo=${currentTypeId.value}`,         icon: 'i-lucide-tag'    }]
         : []),
     ...(can('types.read')
-        ? [{ label: 'Tipos',      path: '/tipos-producto', href: '/tipos-producto',                          icon: 'i-lucide-folder' }]
+        ? [{ label: 'Tipos',      path: '/tipos-producto', href: '/tipos-producto', icon: 'i-lucide-folder' }]
         : []),
 ])
 
@@ -79,7 +88,7 @@ const staticGroups = computed(() => [
         label: 'Operaciones',
         items: [
             ...(can('orders.read') && currentType.value?.accepts_orders !== false
-                ? [{ label: 'Pedidos', path: '/pedidos', href: '/pedidos', icon: 'i-lucide-shopping-cart' }]
+                ? [{ label: 'Pedidos', path: '/pedidos', href: `/pedidos?tipo=${currentTypeId.value}`, icon: 'i-lucide-shopping-cart' }]
                 : []),
             ...(can('customers.read') ? [{ label: 'Clientes', path: '/clientes', href: '/clientes', icon: 'i-lucide-users' }] : []),
             ...(can('coupons.read') ? [{ label: 'Cupones', path: '/cupones', href: '/cupones', icon: 'i-lucide-ticket-percent' }] : []),

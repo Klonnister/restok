@@ -4,6 +4,7 @@ export type Brand = {
     name: string
     is_active: boolean
     logo_url: string | null
+    products_count: number
 }
 
 export type Category = {

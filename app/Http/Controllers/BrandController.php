@@ -21,7 +21,7 @@ class BrandController extends Controller
         $filters = $request->only(['search', 'is_active']);
         $search = $filters['search'] ?? '';
 
-        $query = Brand::with('media')
+        $query = Brand::with('media')->withCount('products')
             ->where('product_type_id', $typeId)
             ->when($search, function ($q) use ($search) {
                 $hasExact = (clone $q)->where('name', 'like', "%{$search}%")->exists();
@@ -57,8 +57,10 @@ class BrandController extends Controller
             return back()->with('error', 'No tienes permiso para crear brands.');
         }
 
-        $typeId = (int) $request->query('tipo', 1);
-        $brand = Brand::create(array_merge($request->safe()->except('image'), ['product_type_id' => $typeId]));
+        $brand = Brand::create(array_merge(
+            $request->safe()->except('image'),
+            ['product_type_id' => (int) $request->input('product_type_id', 1)]
+        ));
 
         if ($request->hasFile('image')) {
             $brand->addMediaFromRequest('image')->toMediaCollection('logo');
@@ -73,8 +75,7 @@ class BrandController extends Controller
             return back()->with('error', 'No tienes permiso para editar brands.');
         }
 
-        $typeId = (int) $request->query('tipo', 1);
-        $brand->update(array_merge($request->safe()->except('image'), ['product_type_id' => $typeId]));
+        $brand->update($request->safe()->except('image'));
 
         if ($request->hasFile('image')) {
             $brand->addMediaFromRequest('image')->toMediaCollection('logo');

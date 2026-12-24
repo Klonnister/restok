@@ -1,21 +1,20 @@
 ﻿<script setup lang="ts">
 import { ref, computed, watch } from 'vue'
-import { useForm, usePage, router } from '@inertiajs/vue3'
+import { useForm, router } from '@inertiajs/vue3'
 import { useToast } from '@nuxt/ui/composables/useToast'
 import { useBreakpoints, breakpointsTailwind } from '@vueuse/core'
 import AppLayout from '@/layouts/app/AppLayout.vue'
 import StatCard from '@/components/StatCard.vue'
-import type { Order, ProductType } from '@/types'
+import type { Order } from '@/types'
 import { usePermissions } from '@/composables/usePermissions'
+import { useProductTypeStore } from '@/stores/productType'
 
 defineOptions({ layout: AppLayout })
 
 const toast = useToast()
 const { can } = usePermissions()
-const page  = usePage<{ productTypes: ProductType[]; currentTypeId: number }>()
-
-const currentType   = computed(() => page.props.productTypes?.find(t => t.id === page.props.currentTypeId))
-const acceptsDineIn = computed(() => currentType.value?.accepts_dine_in ?? true)
+const typeStore     = useProductTypeStore()
+const acceptsDineIn = computed(() => typeStore.currentType?.accepts_dine_in ?? true)
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -97,7 +96,7 @@ watch(filterFulfillment, () => applyFilters())
 
 function applyFilters() {
     router.get('/pedidos', {
-        tipo:             page.props.currentTypeId,
+        tipo:             typeStore.currentTypeId,
         search:           search.value || undefined,
         status:           filterStatus.value      ?? undefined,
         fulfillment_type: filterFulfillment.value ?? undefined,
@@ -107,7 +106,7 @@ function applyFilters() {
 
 function goToPage(n: number) {
     router.get('/pedidos', {
-        tipo:             page.props.currentTypeId,
+        tipo:             typeStore.currentTypeId,
         search:           search.value || undefined,
         status:           filterStatus.value      ?? undefined,
         fulfillment_type: filterFulfillment.value ?? undefined,
@@ -406,6 +405,7 @@ function create() {
                 bundle_id:  i.bundle_id,
                 quantity:   i.quantity,
             })),
+            product_type_id: typeStore.currentTypeId,
         }))
         .post('/pedidos', {
             preserveScroll: true,

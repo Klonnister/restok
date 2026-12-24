@@ -1,6 +1,6 @@
 ﻿<script setup lang="ts">
 import { ref, computed, watch } from 'vue'
-import { useForm, usePage, router } from '@inertiajs/vue3'
+import { useForm, router } from '@inertiajs/vue3'
 import { useToast } from '@nuxt/ui/composables/useToast'
 import { useBreakpoints, breakpointsTailwind } from '@vueuse/core'
 import AppLayout from '@/layouts/app/AppLayout.vue'
@@ -8,13 +8,13 @@ import StatCard from '@/components/StatCard.vue'
 import ImageUpload from '@/components/ImageUpload.vue'
 import type { Brand } from '@/types'
 import { usePermissions } from '@/composables/usePermissions'
+import { useProductTypeStore } from '@/stores/productType'
 
 defineOptions({ layout: AppLayout })
 
-const toast = useToast()
-const { can } = usePermissions()
-const page  = usePage<{ currentTypeId: number }>()
-
+const toast     = useToast()
+const { can }   = usePermissions()
+const typeStore = useProductTypeStore()
 // ─── Types ───────────────────────────────────────────────────────────────────
 
 interface PaginationMeta {
@@ -78,7 +78,7 @@ watch(isActiveFilter, applyFilters)
 
 function applyFilters() {
     router.get('/marcas', {
-        tipo:      page.props.currentTypeId,
+        tipo:      typeStore.currentTypeId,
         search:    search.value || undefined,
         is_active: isActiveFilter.value ?? undefined,
         page:      1,
@@ -87,7 +87,7 @@ function applyFilters() {
 
 function goToPage(n: number) {
     router.get('/marcas', {
-        tipo:      page.props.currentTypeId,
+        tipo:      typeStore.currentTypeId,
         search:    search.value || undefined,
         is_active: isActiveFilter.value ?? undefined,
         page:      n,
@@ -110,14 +110,16 @@ function openCreate() {
 }
 
 function create() {
-    createForm.post(`/marcas?tipo=${page.props.currentTypeId}`, {
-        preserveScroll: true,
-        onSuccess: () => {
-            createOpen.value = false
-            createForm.reset()
-            toast.add({ title: 'Marca creada exitosamente', color: 'success' })
-        },
-    })
+    createForm
+        .transform(data => ({ ...data, product_type_id: typeStore.currentTypeId }))
+        .post('/marcas', {
+            preserveScroll: true,
+            onSuccess: () => {
+                createOpen.value = false
+                createForm.reset()
+                toast.add({ title: 'Marca creada exitosamente', color: 'success' })
+            },
+        })
 }
 
 // ─── Editar ───────────────────────────────────────────────────────────────────
@@ -142,7 +144,7 @@ function openEdit(brand: Brand) {
 function update() {
     if (!editingId.value) return
     editForm.transform(data => ({ ...data, _method: 'put' }))
-        .post(`/marcas/${editingId.value}?tipo=${page.props.currentTypeId}`, {
+        .post(`/marcas/${editingId.value}`, {
             preserveScroll: true,
             onSuccess: () => {
                 editOpen.value = false
@@ -281,7 +283,7 @@ function destroy() {
         <div v-else>
             <div
                 v-if="props.brands.data.length > 0"
-                class="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5"
+                class="grid grid-cols-2 gap-4 sm:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5"
             >
                 <div
                     v-for="brand in props.brands.data"
@@ -289,8 +291,8 @@ function destroy() {
                     class="flex flex-col overflow-hidden rounded-lg rk-border-card"
                 >
                     <!-- Logo + acciones -->
-                    <div class="group relative flex aspect-square items-center justify-center overflow-hidden p-4 rk-bg-elevated">
-                        <img v-if="brand.logo_url" :src="brand.logo_url" :alt="brand.name" class="h-full w-full object-contain" />
+                    <div class="group relative aspect-5/3 overflow-hidden rk-bg-elevated flex items-center justify-center">
+                        <img v-if="brand.logo_url" :src="brand.logo_url" :alt="brand.name" class="h-full w-full object-cover" />
                         <UIcon v-else name="i-lucide-image" class="h-10 w-10 rk-text-muted" />
                         <div class="absolute right-2 top-2 flex gap-1 opacity-0 transition-opacity group-hover:opacity-100">
                             <UButton v-if="can('brands.update')" icon="i-lucide-pencil" size="xs" color="neutral" variant="solid" @click="openEdit(brand)" />
@@ -298,11 +300,14 @@ function destroy() {
                         </div>
                     </div>
                     <!-- Info -->
-                    <div class="flex items-center justify-between p-3">
-                        <p class="truncate text-sm font-medium rk-text-strong">{{ brand.name }}</p>
-                        <UBadge :color="brand.is_active ? 'success' : 'neutral'" variant="subtle" size="xs" class="ml-2 shrink-0">
-                            {{ brand.is_active ? 'Activa' : 'Inactiva' }}
-                        </UBadge>
+                    <div class="flex flex-1 flex-col gap-1 p-3">
+                        <p class="text-sm font-medium leading-snug rk-text-strong">{{ brand.name }}</p>
+                        <div class="mt-auto flex items-center justify-between pt-2">
+                            <span class="text-xs rk-text-muted">{{ brand.products_count }} producto{{ brand.products_count !== 1 ? 's' : '' }}</span>
+                            <UBadge :color="brand.is_active ? 'success' : 'neutral'" variant="subtle" size="xs">
+                                {{ brand.is_active ? 'Activa' : 'Inactiva' }}
+                            </UBadge>
+                        </div>
                     </div>
                 </div>
             </div>

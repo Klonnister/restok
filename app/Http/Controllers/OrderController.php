@@ -68,7 +68,7 @@ class OrderController extends Controller
             return back()->with('error', 'No tienes permiso para crear orders.');
         }
 
-        $typeId = (int) $request->query('tipo', 1);
+        $typeId = (int) $request->input('product_type_id', 1);
 
         $coupon = null;
         $couponCode = $request->coupon_code ? Str::upper(trim($request->coupon_code)) : null;
