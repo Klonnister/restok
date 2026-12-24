@@ -171,7 +171,6 @@ const activeFiltersCount = computed(() => [
     onSale.value !== null,
     !!priceMin.value,
     !!priceMax.value,
-    sortBy.value !== 'created_at' || sortDir.value !== 'desc',
 ].filter(Boolean).length)
 
 const hasActiveFilters = computed(() =>
@@ -186,8 +185,6 @@ function clearFilters() {
     onSale.value      = null
     priceMin.value    = ''
     priceMax.value    = ''
-    sortBy.value      = 'created_at'
-    sortDir.value     = 'desc'
     applyFilters()
 }
 

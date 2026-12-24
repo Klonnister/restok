@@ -88,7 +88,6 @@ const sortDirItems = [
 
 const activeFiltersCount = computed(() => [
     isActiveFilter.value !== null,
-    sortBy.value !== 'created_at' || sortDir.value !== 'desc',
 ].filter(Boolean).length)
 
 const hasActiveFilters = computed(() =>
@@ -98,8 +97,6 @@ const hasActiveFilters = computed(() =>
 function clearFilters() {
     search.value         = ''
     isActiveFilter.value = null
-    sortBy.value         = 'created_at'
-    sortDir.value        = 'desc'
     applyFilters()
 }
 
