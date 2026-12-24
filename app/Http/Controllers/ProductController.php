@@ -7,7 +7,6 @@ use App\Http\Resources\ProductResource;
 use App\Models\Brand;
 use App\Models\Category;
 use App\Models\Product;
-use App\Services\AI\EmbeddingSearchService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -17,28 +16,25 @@ use Inertia\Response;
 
 class ProductController extends Controller
 {
-    public function __construct(private readonly EmbeddingSearchService $embeddingSearch) {}
-
     public function index(Request $request): Response
     {
         $typeId = (int) $request->query('tipo', 1);
-        $filters = $request->only(['search', 'category_id', 'is_available']);
+        $filters = $request->only(['search', 'category_id', 'brand_id', 'is_available']);
         $search = $filters['search'] ?? '';
 
         $query = Product::with('category', 'brand', 'productType', 'media')
             ->where('product_type_id', $typeId)
-            ->when($search, function ($q) use ($search) {
-                $hasExact = (clone $q)->where('name', 'like', "%{$search}%")->exists();
-                if ($hasExact) {
-                    $q->where('name', 'like', "%{$search}%");
-                } else {
-                    $ids = $this->embeddingSearch->search(Product::class, $search);
-                    $q->whereIn('id', $ids);
-                }
-            })
+            ->when($search, fn ($q) => $q->where(function ($q) use ($search) {
+                $q->where('name', 'ilike', "%{$search}%")
+                    ->orWhere('description', 'ilike', "%{$search}%");
+            }))
             ->when(
                 isset($filters['category_id']) && $filters['category_id'] !== '',
                 fn ($q) => $q->where('category_id', $filters['category_id'])
+            )
+            ->when(
+                isset($filters['brand_id']) && $filters['brand_id'] !== '',
+                fn ($q) => $q->where('brand_id', $filters['brand_id'])
             )
             ->when(
                 isset($filters['is_available']) && $filters['is_available'] !== '',
@@ -88,7 +84,10 @@ class ProductController extends Controller
         $product->update($request->safe()->except('image'));
 
         if ($request->hasFile('image')) {
+            $product->clearMediaCollection('cover');
             $product->addMediaFromRequest('image')->toMediaCollection('cover');
+        } elseif ($request->boolean('remove_image')) {
+            $product->clearMediaCollection('cover');
         }
 
         return redirect()->route('products.index');
@@ -115,7 +114,7 @@ class ProductController extends Controller
             return response()->json([]);
         }
 
-        $products = Product::where('name', 'like', "%{$q}%")
+        $products = Product::where('name', 'ilike', "%{$q}%")
             ->select('id', 'name')
             ->with('media')
             ->orderBy('name')
