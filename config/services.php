@@ -38,6 +38,7 @@ return [
     'openai' => [
         'key' => env('OPENAI_API_KEY'),
         'admin_key' => env('OPENAI_ADMIN_KEY'),
+        'cost_markup' => (float) env('AI_COST_MARKUP', 1.15),
     ],
 
 ];

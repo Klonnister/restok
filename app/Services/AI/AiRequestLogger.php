@@ -87,14 +87,17 @@ class AiRequestLogger
         ]);
     }
 
-    private const MARKUP = 1.15;
+    private function markup(): float
+    {
+        return (float) config('services.openai.cost_markup', 1.15);
+    }
 
     private function tokenCost(AiModel $model, ?int $promptTokens, ?int $completionTokens): float
     {
         $input = (($promptTokens ?? 0) / 1_000_000) * (float) ($model->input_token_price ?? 0);
         $output = (($completionTokens ?? 0) / 1_000_000) * (float) ($model->output_token_price ?? 0);
 
-        return round(($input + $output) * self::MARKUP, 8);
+        return round(($input + $output) * $this->markup(), 8);
     }
 
     private function imageCost(AiModel $model, ?object $usage): float
@@ -113,6 +116,6 @@ class AiRequestLogger
         $imageCost = ($imageTokens / 1_000_000) * (float) ($pricing['image_input'] ?? 0);
         $outputCost = ($outTokens / 1_000_000) * (float) ($pricing['output'] ?? 0);
 
-        return round(($textCost + $imageCost + $outputCost) * self::MARKUP, 8);
+        return round(($textCost + $imageCost + $outputCost) * $this->markup(), 8);
     }
 }
