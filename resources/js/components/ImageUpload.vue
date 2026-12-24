@@ -4,10 +4,12 @@ import { ref, computed } from 'vue'
 const props = defineProps<{
     modelValue: File | null
     currentUrl?: string | null
+    cleared?: boolean
 }>()
 
 const emit = defineEmits<{
     'update:modelValue': [value: File | null]
+    'update:cleared': [value: boolean]
 }>()
 
 const inputRef = ref<HTMLInputElement | null>(null)
@@ -15,6 +17,7 @@ const isDragging = ref(false)
 const error = ref('')
 
 const preview = computed(() => {
+    if (props.cleared) return null
     if (props.modelValue) return URL.createObjectURL(props.modelValue)
     return props.currentUrl ?? null
 })
@@ -32,6 +35,7 @@ function handleFile(file: File) {
         return
     }
 
+    emit('update:cleared', false)
     emit('update:modelValue', file)
 }
 
@@ -48,6 +52,7 @@ function onDrop(e: DragEvent) {
 
 function remove() {
     emit('update:modelValue', null)
+    emit('update:cleared', true)
     if (inputRef.value) inputRef.value.value = ''
     error.value = ''
 }
