@@ -64,6 +64,8 @@ const createOpen = ref(false)
 
 const createForm = useForm({ code: '', icon: '', accepts_orders: true, accepts_brand: true, accepts_category: true, accepts_dine_in: true, name: '' })
 
+const createValid = computed(() => !!createForm.code && !!createForm.name)
+
 function openCreate() {
     createForm.reset()
     createOpen.value = true
@@ -77,6 +79,9 @@ function create() {
             createForm.reset()
             toast.add({ title: 'Tipo de producto creado exitosamente', color: 'success' })
         },
+        onError: () => {
+            toast.add({ title: 'No se pudo crear el tipo de producto', description: 'Revisa la información ingresada e intenta de nuevo.', color: 'error' })
+        },
     })
 }
 
@@ -86,6 +91,8 @@ const editOpen  = ref(false)
 const editingId = ref<number | null>(null)
 
 const editForm = useForm({ code: '', icon: '', accepts_orders: true, accepts_brand: true, accepts_category: true, accepts_dine_in: true, name: '' })
+
+const editValid = computed(() => !!editForm.code && !!editForm.name)
 
 function openEdit(productType: ProductType) {
     editingId.value              = productType.id
@@ -106,6 +113,9 @@ function update() {
         onSuccess: () => {
             editOpen.value = false
             toast.add({ title: 'Tipo de producto actualizado exitosamente', color: 'success' })
+        },
+        onError: () => {
+            toast.add({ title: 'No se pudo actualizar el tipo de producto', description: 'Revisa la información ingresada e intenta de nuevo.', color: 'error' })
         },
     })
 }
@@ -252,7 +262,7 @@ function destroy() {
         <div v-else>
             <div
                 v-if="filtered.length > 0"
-                class="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5"
+                class="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5"
             >
                 <div
                     v-for="pt in filtered"
@@ -302,17 +312,17 @@ function destroy() {
                     </div>
 
                     <div class="flex-1 space-y-4 overflow-y-auto px-6 py-5">
-                        <UFormField label="Código" :error="createForm.errors.code">
-                            <UInput v-model="createForm.code" placeholder="Ej. dishes, miscellaneous..." class="w-full font-mono" />
+                        <UFormField label="Código" required :error="createForm.errors.code">
+                            <UInput v-model="createForm.code" placeholder="Ej. dishes, miscellaneous..." maxlength="60" class="w-full font-mono" />
                         </UFormField>
 
-                        <UFormField label="Nombre" :error="createForm.errors.name">
-                            <UInput v-model="createForm.name" placeholder="Ej. Platillos, Misceláneos..." class="w-full" />
+                        <UFormField label="Nombre" required :error="createForm.errors.name">
+                            <UInput v-model="createForm.name" placeholder="Ej. Platillos, Misceláneos..." maxlength="120" class="w-full" />
                         </UFormField>
 
                         <UFormField label="Icono" :error="createForm.errors.icon" hint="Nombre del icono Lucide, ej: lucide-utensils">
                             <div class="flex items-center gap-2">
-                                <UInput v-model="createForm.icon" placeholder="lucide-utensils" class="flex-1 font-mono" />
+                                <UInput v-model="createForm.icon" placeholder="lucide-utensils" maxlength="80" class="flex-1 font-mono" />
                                 <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded border rk-border-card">
                                     <UIcon v-if="createForm.icon" :name="`i-${createForm.icon}`" class="h-4 w-4 rk-text-strong" />
                                     <UIcon v-else name="i-lucide-image" class="h-4 w-4 rk-text-muted" />
@@ -339,7 +349,7 @@ function destroy() {
 
                     <div class="flex justify-end gap-2 border-t px-6 py-4 rk-border-muted">
                         <UButton variant="ghost" color="neutral" @click="createOpen = false">Cancelar</UButton>
-                        <UButton color="neutral" variant="solid" :loading="createForm.processing" @click="create">Guardar</UButton>
+                        <UButton color="neutral" variant="solid" :loading="createForm.processing" :disabled="!createValid" @click="create">Guardar</UButton>
                     </div>
                 </div>
             </template>
@@ -355,17 +365,17 @@ function destroy() {
                     </div>
 
                     <div class="flex-1 space-y-4 overflow-y-auto px-6 py-5">
-                        <UFormField label="Código" :error="editForm.errors.code">
-                            <UInput v-model="editForm.code" placeholder="Ej. dishes, miscellaneous..." class="w-full font-mono" />
+                        <UFormField label="Código" required :error="editForm.errors.code">
+                            <UInput v-model="editForm.code" placeholder="Ej. dishes, miscellaneous..." maxlength="60" class="w-full font-mono" />
                         </UFormField>
 
-                        <UFormField label="Nombre" :error="editForm.errors.name">
-                            <UInput v-model="editForm.name" placeholder="Ej. Platillos, Misceláneos..." class="w-full" />
+                        <UFormField label="Nombre" required :error="editForm.errors.name">
+                            <UInput v-model="editForm.name" placeholder="Ej. Platillos, Misceláneos..." maxlength="120" class="w-full" />
                         </UFormField>
 
                         <UFormField label="Icono" :error="editForm.errors.icon" hint="Nombre del icono Lucide, ej: lucide-utensils">
                             <div class="flex items-center gap-2">
-                                <UInput v-model="editForm.icon" placeholder="lucide-utensils" class="flex-1 font-mono" />
+                                <UInput v-model="editForm.icon" placeholder="lucide-utensils" maxlength="80" class="flex-1 font-mono" />
                                 <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded border rk-border-card">
                                     <UIcon v-if="editForm.icon" :name="`i-${editForm.icon}`" class="h-4 w-4 rk-text-strong" />
                                     <UIcon v-else name="i-lucide-image" class="h-4 w-4 rk-text-muted" />
@@ -392,7 +402,7 @@ function destroy() {
 
                     <div class="flex justify-end gap-2 border-t px-6 py-4 rk-border-muted">
                         <UButton variant="ghost" color="neutral" @click="editOpen = false">Cancelar</UButton>
-                        <UButton color="neutral" variant="solid" :loading="editForm.processing" @click="update">Guardar</UButton>
+                        <UButton color="neutral" variant="solid" :loading="editForm.processing" :disabled="!editValid" @click="update">Guardar</UButton>
                     </div>
                 </div>
             </template>
