@@ -29,7 +29,7 @@ interface PaginationMeta {
 const props = defineProps<{
     brands:  { data: Brand[], meta: PaginationMeta }
     stats:   { total: number, active: number, inactive: number }
-    filters: { search?: string, is_active?: string }
+    filters: { search?: string, is_active?: string, sort_by?: string, sort_dir?: string }
 }>()
 
 // ─── Vista ────────────────────────────────────────────────────────────────────
@@ -50,20 +50,31 @@ function setView(v: 'list' | 'cards') {
 const breakpoints   = useBreakpoints(breakpointsTailwind)
 const isMobile      = breakpoints.smaller('lg')
 const slideoverSide = computed(() => isMobile.value ? 'bottom' as const : 'right' as const)
-const slideoverUi   = computed(() => isMobile.value ? { content: 'rounded-t-2xl' } : {})
+const slideoverUi        = computed(() => isMobile.value ? { content: 'rounded-t-2xl' } : {})
+const filterSlideoverUi  = computed(() => isMobile.value ? { content: 'rounded-t-2xl' } : { width: 'max-w-xs' })
 
 // ─── Filtros ──────────────────────────────────────────────────────────────────
 
 const search         = ref(props.filters.search    ?? '')
 const isActiveFilter = ref<string | null>(props.filters.is_active ?? null)
+const filterOpen     = ref(false)
+const sortBy         = ref(props.filters.sort_by  ?? 'created_at')
+const sortDir        = ref(props.filters.sort_dir ?? 'desc')
+
+const activeFiltersCount = computed(() => [
+    isActiveFilter.value !== null,
+    sortBy.value !== 'created_at' || sortDir.value !== 'desc',
+].filter(Boolean).length)
 
 const hasActiveFilters = computed(() =>
-    !!search.value || isActiveFilter.value !== null
+    !!search.value || activeFiltersCount.value > 0
 )
 
 function clearFilters() {
-    search.value = ''
+    search.value         = ''
     isActiveFilter.value = null
+    sortBy.value         = 'created_at'
+    sortDir.value        = 'desc'
     applyFilters()
 }
 
@@ -75,12 +86,16 @@ watch(search, () => {
 })
 
 watch(isActiveFilter, applyFilters)
+watch(sortBy,         applyFilters)
+watch(sortDir,        applyFilters)
 
 function applyFilters() {
     router.get('/marcas', {
         tipo:      typeStore.currentTypeId,
         search:    search.value || undefined,
         is_active: isActiveFilter.value ?? undefined,
+        sort_by:   sortBy.value !== 'created_at' ? sortBy.value : undefined,
+        sort_dir:  sortDir.value !== 'desc' ? sortDir.value : undefined,
         page:      1,
     }, { preserveState: true, preserveScroll: true, replace: true })
 }
@@ -90,6 +105,8 @@ function goToPage(n: number) {
         tipo:      typeStore.currentTypeId,
         search:    search.value || undefined,
         is_active: isActiveFilter.value ?? undefined,
+        sort_by:   sortBy.value !== 'created_at' ? sortBy.value : undefined,
+        sort_dir:  sortDir.value !== 'desc' ? sortDir.value : undefined,
         page:      n,
     }, { preserveState: true, preserveScroll: false })
 }
@@ -103,6 +120,8 @@ const createForm = useForm({
     is_active: true,
     image:     null as File | null,
 })
+
+const createValid = computed(() => !!createForm.name && !!createForm.image)
 
 function openCreate() {
     createForm.reset()
@@ -119,6 +138,9 @@ function create() {
                 createForm.reset()
                 toast.add({ title: 'Marca creada exitosamente', color: 'success' })
             },
+            onError: () => {
+                toast.add({ title: 'No se pudo crear la marca', description: 'Revisa la información ingresada e intenta de nuevo.', color: 'error' })
+            },
         })
 }
 
@@ -133,6 +155,8 @@ const editForm = useForm({
     is_active: true,
     image:     null as File | null,
 })
+
+const editValid = computed(() => !!editForm.name)
 
 function openEdit(brand: Brand) {
     editingId.value    = brand.id
@@ -155,6 +179,9 @@ function update() {
             onSuccess: () => {
                 editOpen.value = false
                 toast.add({ title: 'Marca actualizada exitosamente', color: 'success' })
+            },
+            onError: () => {
+                toast.add({ title: 'No se pudo actualizar la marca', description: 'Revisa la información ingresada e intenta de nuevo.', color: 'error' })
             },
         })
 }
@@ -222,24 +249,13 @@ function destroy() {
         </div>
 
         <!-- Filtros -->
-        <div class="mb-4 flex flex-col items-start gap-3 sm:flex-row sm:items-center">
+        <div class="mb-4 flex items-center gap-2">
             <UInput v-model="search" placeholder="Buscar..." icon="i-lucide-search" class="w-full sm:max-w-xs" />
-            <USelect
-                v-model="isActiveFilter"
-                :items="[
-                    { label: 'Activas',   value: '1' },
-                    { label: 'Inactivas', value: '0' },
-                ]"
-                placeholder="Por estado"
-                class="w-full sm:w-36"
-            />
-            <UButton
-                v-if="hasActiveFilters"
-                icon="i-lucide-filter-x"
-                color="error"
-                variant="soft"
-                @click="clearFilters"
-            />
+            <UButton icon="i-lucide-sliders-horizontal" color="neutral" variant="outline" @click="filterOpen = true">
+                Filtros
+                <UBadge v-if="activeFiltersCount > 0" :label="String(activeFiltersCount)" color="neutral" size="xs" class="ml-1" />
+            </UButton>
+            <UButton v-if="hasActiveFilters" icon="i-lucide-filter-x" color="error" variant="soft" @click="clearFilters" />
         </div>
 
         <!-- ── Vista: Lista ───────────────────────────────────────────────── -->
@@ -262,7 +278,7 @@ function destroy() {
                         <td class="px-4 py-3">
                             <div class="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-lg rk-border-card">
                                 <img v-if="brand.logo_url" :src="brand.logo_url" :alt="brand.name" class="h-full w-full object-contain" />
-                                <UIcon v-else name="i-lucide-image" class="h-4 w-4 rk-text-muted" />
+                                <UIcon v-else name="i-lucide-tag" class="h-4 w-4 rk-text-muted" />
                             </div>
                         </td>
                         <td class="px-4 py-3 rk-text-strong">{{ brand.name }}</td>
@@ -279,7 +295,7 @@ function destroy() {
                         </td>
                     </tr>
                     <tr v-if="props.brands.data.length === 0">
-                        <td colspan="4" class="px-4 py-8 text-center rk-text-muted">No se encontraron brands.</td>
+                        <td colspan="4" class="px-4 py-8 text-center rk-text-muted">No se encontraron marcas.</td>
                     </tr>
                 </tbody>
             </table>
@@ -289,7 +305,7 @@ function destroy() {
         <div v-else>
             <div
                 v-if="props.brands.data.length > 0"
-                class="grid grid-cols-2 gap-4 sm:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5"
+                class="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5"
             >
                 <div
                     v-for="brand in props.brands.data"
@@ -317,7 +333,7 @@ function destroy() {
                     </div>
                 </div>
             </div>
-            <p v-else class="py-8 text-center text-sm rk-text-muted">No se encontraron brands.</p>
+            <p v-else class="py-8 text-center text-sm rk-text-muted">No se encontraron marcas.</p>
         </div>
 
         <!-- Paginación -->
@@ -340,8 +356,8 @@ function destroy() {
                         <UButton icon="i-lucide-x" variant="ghost" size="sm" @click="createOpen = false" />
                     </div>
                     <div class="flex-1 space-y-4 overflow-y-auto px-6 py-5">
-                        <UFormField label="Nombre" :error="createForm.errors.name">
-                            <UInput v-model="createForm.name" placeholder="Nombre de la marca" class="w-full" />
+                        <UFormField label="Nombre" required :error="createForm.errors.name">
+                            <UInput v-model="createForm.name" placeholder="Nombre de la marca" maxlength="120" class="w-full" />
                         </UFormField>
                         <UFormField label="Logo" :error="createForm.errors.image">
                             <ImageUpload v-model="createForm.image" />
@@ -352,7 +368,7 @@ function destroy() {
                     </div>
                     <div class="flex justify-end gap-2 border-t px-6 py-4 rk-border-muted">
                         <UButton variant="ghost" color="neutral" @click="createOpen = false">Cancelar</UButton>
-                        <UButton color="neutral" variant="solid" :loading="createForm.processing" @click="create">Guardar</UButton>
+                        <UButton color="neutral" variant="solid" :loading="createForm.processing" :disabled="!createValid" @click="create">Guardar</UButton>
                     </div>
                 </div>
             </template>
@@ -367,8 +383,8 @@ function destroy() {
                         <UButton icon="i-lucide-x" variant="ghost" size="sm" @click="editOpen = false" />
                     </div>
                     <div class="flex-1 space-y-4 overflow-y-auto px-6 py-5">
-                        <UFormField label="Nombre" :error="editForm.errors.name">
-                            <UInput v-model="editForm.name" placeholder="Nombre de la marca" class="w-full" />
+                        <UFormField label="Nombre" required :error="editForm.errors.name">
+                            <UInput v-model="editForm.name" placeholder="Nombre de la marca" maxlength="120" class="w-full" />
                         </UFormField>
                         <UFormField label="Logo" :error="editForm.errors.image">
                             <ImageUpload v-model="editForm.image" v-model:cleared="editClearImage" :current-url="props.brands.data.find(b => b.id === editingId)?.logo_url" />
@@ -379,7 +395,66 @@ function destroy() {
                     </div>
                     <div class="flex justify-end gap-2 border-t px-6 py-4 rk-border-muted">
                         <UButton variant="ghost" color="neutral" @click="editOpen = false">Cancelar</UButton>
-                        <UButton color="neutral" variant="solid" :loading="editForm.processing" @click="update">Guardar</UButton>
+                        <UButton color="neutral" variant="solid" :loading="editForm.processing" :disabled="!editValid" @click="update">Guardar</UButton>
+                    </div>
+                </div>
+            </template>
+        </USlideover>
+
+        <!-- ── Slideover: Filtros ──────────────────────────────────────────── -->
+        <USlideover v-model:open="filterOpen" :side="slideoverSide" :ui="filterSlideoverUi">
+            <template #content>
+                <div class="flex h-full flex-col">
+                    <div class="flex items-center justify-between border-b px-6 py-4 rk-border-muted">
+                        <h2 class="text-base font-semibold rk-text-strong">Filtros</h2>
+                        <UButton icon="i-lucide-x" variant="ghost" size="sm" @click="filterOpen = false" />
+                    </div>
+                    <div class="flex-1 space-y-5 overflow-y-auto px-6 py-5">
+                        <div class="space-y-3">
+                            <p class="text-xs font-semibold uppercase tracking-wide rk-text-muted">Ordenar</p>
+                            <UFormField label="Ordenar por">
+                                <USelect
+                                    v-model="sortBy"
+                                    :items="[
+                                        { label: 'Nombre',            value: 'name' },
+                                        { label: 'Fecha de creación', value: 'created_at' },
+                                    ]"
+                                    class="w-full"
+                                />
+                            </UFormField>
+                            <UFormField label="Dirección">
+                                <USelect
+                                    v-model="sortDir"
+                                    :items="[
+                                        { label: 'Ascendente',  value: 'asc' },
+                                        { label: 'Descendente', value: 'desc' },
+                                    ]"
+                                    class="w-full"
+                                />
+                            </UFormField>
+                        </div>
+                        <USeparator />
+                        <div class="space-y-3">
+                            <p class="text-xs font-semibold uppercase tracking-wide rk-text-muted">Filtrar</p>
+                            <UFormField label="Estado">
+                                <USelect
+                                    v-model="isActiveFilter"
+                                    :items="[
+                                        { label: 'Activas',   value: '1' },
+                                        { label: 'Inactivas', value: '0' },
+                                    ]"
+                                    placeholder="Todos"
+                                    class="w-full"
+                                />
+                            </UFormField>
+                        </div>
+                    </div>
+                    <div class="flex items-center justify-between border-t px-6 py-4 rk-border-muted">
+                        <UButton v-if="hasActiveFilters" color="error" variant="ghost" icon="i-lucide-filter-x" @click="clearFilters">
+                            Limpiar
+                        </UButton>
+                        <span v-else />
+                        <UButton color="neutral" variant="solid" @click="filterOpen = false">Cerrar</UButton>
                     </div>
                 </div>
             </template>

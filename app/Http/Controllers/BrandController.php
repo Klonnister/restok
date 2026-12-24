@@ -18,8 +18,11 @@ class BrandController extends Controller
     public function index(Request $request): Response
     {
         $typeId = (int) $request->query('tipo', 1);
-        $filters = $request->only(['search', 'is_active']);
+        $filters = $request->only(['search', 'is_active', 'sort_by', 'sort_dir']);
         $search = $filters['search'] ?? '';
+
+        $sortBy = in_array($filters['sort_by'] ?? '', ['name', 'created_at']) ? $filters['sort_by'] : 'created_at';
+        $sortDir = ($filters['sort_dir'] ?? 'desc') === 'asc' ? 'asc' : 'desc';
 
         $query = Brand::with('media')->withCount('products')
             ->where('product_type_id', $typeId)
@@ -36,7 +39,7 @@ class BrandController extends Controller
                 isset($filters['is_active']) && $filters['is_active'] !== '',
                 fn ($q) => $q->where('is_active', $filters['is_active'] === '1')
             )
-            ->orderBy('name');
+            ->orderBy($sortBy, $sortDir);
 
         $stats = [
             'total' => Brand::where('product_type_id', $typeId)->count(),
@@ -45,7 +48,7 @@ class BrandController extends Controller
         ];
 
         return Inertia::render('Brands/Index', [
-            'brands' => BrandResource::collection($query->paginate(15)),
+            'brands' => BrandResource::collection($query->paginate(12)),
             'filters' => $filters,
             'stats' => $stats,
         ]);
@@ -54,25 +57,27 @@ class BrandController extends Controller
     public function store(BrandRequest $request): RedirectResponse
     {
         if (! $request->user()->can('brands.create')) {
-            return back()->with('error', 'No tienes permiso para crear brands.');
+            return back()->with('error', 'No tienes permiso para crear marcas.');
         }
+
+        $typeId = (int) $request->input('product_type_id', 1);
 
         $brand = Brand::create(array_merge(
             $request->safe()->except('image'),
-            ['product_type_id' => (int) $request->input('product_type_id', 1)]
+            ['product_type_id' => $typeId]
         ));
 
         if ($request->hasFile('image')) {
             $brand->addMediaFromRequest('image')->toMediaCollection('logo');
         }
 
-        return redirect()->route('brands.index');
+        return redirect()->route('brands.index', ['tipo' => $typeId]);
     }
 
     public function update(BrandRequest $request, Brand $brand): RedirectResponse
     {
         if (! $request->user()->can('brands.update')) {
-            return back()->with('error', 'No tienes permiso para editar brands.');
+            return back()->with('error', 'No tienes permiso para editar marcas.');
         }
 
         $brand->update($request->safe()->except('image'));
@@ -84,17 +89,18 @@ class BrandController extends Controller
             $brand->clearMediaCollection('logo');
         }
 
-        return redirect()->route('brands.index');
+        return redirect()->route('brands.index', ['tipo' => $brand->product_type_id]);
     }
 
     public function destroy(Brand $brand): RedirectResponse
     {
         if (! auth()->user()->can('brands.delete')) {
-            return back()->with('error', 'No tienes permiso para eliminar brands.');
+            return back()->with('error', 'No tienes permiso para eliminar marcas.');
         }
 
+        $typeId = $brand->product_type_id;
         $brand->delete();
 
-        return redirect()->route('brands.index');
+        return redirect()->route('brands.index', ['tipo' => $typeId]);
     }
 }
