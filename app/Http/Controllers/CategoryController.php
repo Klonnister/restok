@@ -18,8 +18,11 @@ class CategoryController extends Controller
     public function index(Request $request): Response
     {
         $typeId = (int) $request->query('tipo', 1);
-        $filters = $request->only(['search', 'is_active']);
+        $filters = $request->only(['search', 'is_active', 'sort_by', 'sort_dir']);
         $search = $filters['search'] ?? '';
+
+        $sortBy = in_array($filters['sort_by'] ?? '', ['name', 'created_at']) ? $filters['sort_by'] : 'created_at';
+        $sortDir = ($filters['sort_dir'] ?? 'desc') === 'asc' ? 'asc' : 'desc';
 
         $query = Category::withCount('products')->with('media')
             ->where('product_type_id', $typeId)
@@ -36,7 +39,7 @@ class CategoryController extends Controller
                 isset($filters['is_active']) && $filters['is_active'] !== '',
                 fn ($q) => $q->where('is_active', $filters['is_active'] === '1')
             )
-            ->ordered();
+            ->orderBy($sortBy, $sortDir);
 
         $stats = [
             'total' => Category::where('product_type_id', $typeId)->count(),
@@ -45,7 +48,7 @@ class CategoryController extends Controller
         ];
 
         return Inertia::render('categories/Index', [
-            'categories' => CategoryResource::collection($query->paginate(15)),
+            'categories' => CategoryResource::collection($query->paginate(12)),
             'filters' => $filters,
             'stats' => $stats,
         ]);

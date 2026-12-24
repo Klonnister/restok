@@ -1,4 +1,4 @@
-﻿<script setup lang="ts">
+<script setup lang="ts">
 import { ref, computed, watch } from 'vue'
 import { useForm, router } from '@inertiajs/vue3'
 import { useToast } from '@nuxt/ui/composables/useToast'
@@ -14,6 +14,7 @@ defineOptions({ layout: AppLayout })
 const toast     = useToast()
 const { can }   = usePermissions()
 const typeStore = useProductTypeStore()
+
 // ─── Types ───────────────────────────────────────────────────────────────────
 
 interface Category {
@@ -38,7 +39,7 @@ interface PaginationMeta {
 const props = defineProps<{
     categories: { data: Category[], meta: PaginationMeta }
     stats:      { total: number, active: number, inactive: number }
-    filters:    { search?: string, is_active?: string }
+    filters:    { search?: string, is_active?: string, sort_by?: string, sort_dir?: string }
 }>()
 
 // ─── Vista ────────────────────────────────────────────────────────────────────
@@ -56,23 +57,49 @@ function setView(v: 'list' | 'cards') {
 
 // ─── Responsive ───────────────────────────────────────────────────────────────
 
-const breakpoints   = useBreakpoints(breakpointsTailwind)
-const isMobile      = breakpoints.smaller('lg')
-const slideoverSide = computed(() => isMobile.value ? 'bottom' as const : 'right' as const)
-const slideoverUi   = computed(() => isMobile.value ? { content: 'rounded-t-2xl' } : {})
+const breakpoints       = useBreakpoints(breakpointsTailwind)
+const isMobile          = breakpoints.smaller('lg')
+const slideoverSide     = computed(() => isMobile.value ? 'bottom' as const : 'right' as const)
+const slideoverUi       = computed(() => isMobile.value ? { content: 'rounded-t-2xl' } : {})
+const filterSlideoverUi = computed(() => isMobile.value ? { content: 'rounded-t-2xl' } : { width: 'max-w-xs' })
 
-// ─── Filtros ──────────────────────────────────────────────────────────────────
+// ─── Filtros server-side ─────────────────────────────────────────────────────
 
+const filterOpen     = ref(false)
 const search         = ref(props.filters.search    ?? '')
 const isActiveFilter = ref<string | null>(props.filters.is_active ?? null)
+const sortBy         = ref(props.filters.sort_by  ?? 'created_at')
+const sortDir        = ref(props.filters.sort_dir ?? 'desc')
+
+const isActiveItems = [
+    { label: 'Activas',   value: '1' },
+    { label: 'Inactivas', value: '0' },
+]
+
+const sortByItems = [
+    { label: 'Nombre',           value: 'name' },
+    { label: 'Fecha de creación', value: 'created_at' },
+]
+
+const sortDirItems = [
+    { label: 'Ascendente',  value: 'asc' },
+    { label: 'Descendente', value: 'desc' },
+]
+
+const activeFiltersCount = computed(() => [
+    isActiveFilter.value !== null,
+    sortBy.value !== 'created_at' || sortDir.value !== 'desc',
+].filter(Boolean).length)
 
 const hasActiveFilters = computed(() =>
-    !!search.value || isActiveFilter.value !== null
+    !!search.value || activeFiltersCount.value > 0
 )
 
 function clearFilters() {
-    search.value = ''
+    search.value         = ''
     isActiveFilter.value = null
+    sortBy.value         = 'created_at'
+    sortDir.value        = 'desc'
     applyFilters()
 }
 
@@ -84,12 +111,16 @@ watch(search, () => {
 })
 
 watch(isActiveFilter, applyFilters)
+watch(sortBy,         applyFilters)
+watch(sortDir,        applyFilters)
 
 function applyFilters() {
     router.get('/categorias', {
         tipo:      typeStore.currentTypeId,
         search:    search.value || undefined,
         is_active: isActiveFilter.value ?? undefined,
+        sort_by:   sortBy.value !== 'created_at' ? sortBy.value  : undefined,
+        sort_dir:  sortDir.value !== 'desc'       ? sortDir.value : undefined,
         page:      1,
     }, { preserveState: true, preserveScroll: true, replace: true })
 }
@@ -99,6 +130,8 @@ function goToPage(n: number) {
         tipo:      typeStore.currentTypeId,
         search:    search.value || undefined,
         is_active: isActiveFilter.value ?? undefined,
+        sort_by:   sortBy.value !== 'created_at' ? sortBy.value  : undefined,
+        sort_dir:  sortDir.value !== 'desc'       ? sortDir.value : undefined,
         page:      n,
     }, { preserveState: true, preserveScroll: false })
 }
@@ -113,6 +146,8 @@ const createForm = useForm({
     is_active:   true,
     image:       null as File | null,
 })
+
+const createValid = computed(() => !!createForm.name && !!createForm.image)
 
 function openCreate() {
     createForm.reset()
@@ -129,13 +164,16 @@ function create() {
                 createForm.reset()
                 toast.add({ title: 'Categoría creada exitosamente', color: 'success' })
             },
+            onError: () => {
+                toast.add({ title: 'No se pudo crear la categoría', description: 'Revisa la información ingresada e intenta de nuevo.', color: 'error' })
+            },
         })
 }
 
 // ─── Editar ───────────────────────────────────────────────────────────────────
 
-const editOpen  = ref(false)
-const editingId = ref<number | null>(null)
+const editOpen       = ref(false)
+const editingId      = ref<number | null>(null)
 const editClearImage = ref(false)
 
 const editForm = useForm({
@@ -144,6 +182,8 @@ const editForm = useForm({
     is_active:   true,
     image:       null as File | null,
 })
+
+const editValid = computed(() => !!editForm.name)
 
 function openEdit(category: Category) {
     editingId.value      = category.id
@@ -167,6 +207,9 @@ function update() {
             onSuccess: () => {
                 editOpen.value = false
                 toast.add({ title: 'Categoría actualizada exitosamente', color: 'success' })
+            },
+            onError: () => {
+                toast.add({ title: 'No se pudo actualizar la categoría', description: 'Revisa la información ingresada e intenta de nuevo.', color: 'error' })
             },
         })
 }
@@ -233,18 +276,18 @@ function destroy() {
             <StatCard label="Inactivas"  :value="props.stats.inactive" />
         </div>
 
-        <!-- Filtros -->
-        <div class="mb-4 flex flex-col items-start gap-3 sm:flex-row sm:items-center">
-            <UInput v-model="search" placeholder="Buscar..." icon="i-lucide-search" class="w-full sm:max-w-xs" />
-            <USelect
-                v-model="isActiveFilter"
-                :items="[
-                    { label: 'Activas',   value: '1' },
-                    { label: 'Inactivas', value: '0' },
-                ]"
-                placeholder="Por estado"
-                class="w-full sm:w-36"
-            />
+        <!-- Barra de búsqueda + filtros -->
+        <div class="mb-4 flex items-center gap-3">
+            <UInput v-model="search" placeholder="Buscar categoría" icon="i-lucide-search" class="flex-1 max-w-sm" />
+            <UButton
+                icon="i-lucide-sliders-horizontal"
+                color="neutral"
+                variant="outline"
+                @click="filterOpen = true"
+            >
+                Filtros
+                <UBadge v-if="activeFiltersCount > 0" :label="String(activeFiltersCount)" color="neutral" size="xs" class="ml-1" />
+            </UButton>
             <UButton
                 v-if="hasActiveFilters"
                 icon="i-lucide-filter-x"
@@ -253,6 +296,53 @@ function destroy() {
                 @click="clearFilters"
             />
         </div>
+
+        <!-- Drawer de filtros -->
+        <USlideover v-model:open="filterOpen" :side="slideoverSide" :ui="filterSlideoverUi">
+            <template #content>
+                <div class="flex h-full flex-col">
+                    <div class="flex items-center justify-between border-b px-6 py-4 rk-border-muted">
+                        <h2 class="text-base font-semibold rk-text-strong">Filtros y orden</h2>
+                        <UButton icon="i-lucide-x" variant="ghost" size="sm" @click="filterOpen = false" />
+                    </div>
+
+                    <div class="flex-1 space-y-6 overflow-y-auto px-6 py-5">
+                        <!-- Ordenar -->
+                        <div>
+                            <p class="mb-3 text-xs font-semibold uppercase tracking-wide rk-text-muted">Ordenar</p>
+                            <div class="space-y-3">
+                                <UFormField label="Ordenar por">
+                                    <USelect v-model="sortBy" :items="sortByItems" class="w-full" />
+                                </UFormField>
+                                <UFormField label="Dirección">
+                                    <USelect v-model="sortDir" :items="sortDirItems" class="w-full" />
+                                </UFormField>
+                            </div>
+                        </div>
+
+                        <USeparator />
+
+                        <!-- Filtrar -->
+                        <div>
+                            <p class="mb-3 text-xs font-semibold uppercase tracking-wide rk-text-muted">Filtrar</p>
+                            <div class="space-y-3">
+                                <UFormField label="Estado">
+                                    <USelect v-model="isActiveFilter" :items="isActiveItems" placeholder="Todas" class="w-full" />
+                                </UFormField>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center justify-between border-t px-6 py-4 rk-border-muted">
+                        <UButton v-if="hasActiveFilters" color="error" variant="ghost" icon="i-lucide-filter-x" @click="clearFilters">
+                            Limpiar
+                        </UButton>
+                        <span v-else />
+                        <UButton color="neutral" variant="solid" @click="filterOpen = false">Cerrar</UButton>
+                    </div>
+                </div>
+            </template>
+        </USlideover>
 
         <!-- ── Vista: Lista ───────────────────────────────────────────────── -->
         <div v-if="view === 'list'" class="overflow-x-auto rounded rk-border-card">
@@ -276,7 +366,7 @@ function destroy() {
                             <div class="flex items-center gap-3">
                                 <div class="h-8 w-8 shrink-0 overflow-hidden rounded rk-border-card flex items-center justify-center rk-bg-elevated">
                                     <img v-if="category.image_url" :src="category.image_url" :alt="category.name" class="h-full w-full object-cover" />
-                                    <UIcon v-else name="i-lucide-folder" class="h-4 w-4 rk-text-muted" />
+                                    <UIcon v-else name="i-lucide-layers" class="h-4 w-4 rk-text-muted" />
                                 </div>
                                 <span class="rk-text-strong">{{ category.name }}</span>
                             </div>
@@ -306,7 +396,7 @@ function destroy() {
         <div v-else>
             <div
                 v-if="props.categories.data.length > 0"
-                class="grid grid-cols-2 gap-4 sm:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5"
+                class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5 gap-4"
             >
                 <div
                     v-for="category in props.categories.data"
@@ -362,10 +452,10 @@ function destroy() {
                             <ImageUpload v-model="createForm.image" />
                         </UFormField>
                         <UFormField label="Nombre" :error="createForm.errors.name">
-                            <UInput v-model="createForm.name" placeholder="Nombre de la categoría" class="w-full" />
+                            <UInput v-model="createForm.name" placeholder="Nombre de la categoría" maxlength="120" class="w-full" />
                         </UFormField>
                         <UFormField label="Descripción" :error="createForm.errors.description">
-                            <UTextarea v-model="createForm.description" placeholder="Descripción opcional" :rows="2" class="w-full" />
+                            <UTextarea v-model="createForm.description" placeholder="Descripción opcional" :rows="3" maxlength="2000" class="w-full" />
                         </UFormField>
                         <UFormField label="Activa">
                             <USwitch v-model="createForm.is_active" />
@@ -373,7 +463,7 @@ function destroy() {
                     </div>
                     <div class="flex justify-end gap-2 border-t px-6 py-4 rk-border-muted">
                         <UButton variant="ghost" color="neutral" @click="createOpen = false">Cancelar</UButton>
-                        <UButton color="neutral" variant="solid" :loading="createForm.processing" @click="create">Guardar</UButton>
+                        <UButton color="neutral" variant="solid" :disabled="!createValid" :loading="createForm.processing" @click="create">Guardar</UButton>
                     </div>
                 </div>
             </template>
@@ -392,10 +482,10 @@ function destroy() {
                             <ImageUpload v-model="editForm.image" v-model:cleared="editClearImage" :current-url="props.categories.data.find(c => c.id === editingId)?.image_url" />
                         </UFormField>
                         <UFormField label="Nombre" :error="editForm.errors.name">
-                            <UInput v-model="editForm.name" placeholder="Nombre de la categoría" class="w-full" />
+                            <UInput v-model="editForm.name" placeholder="Nombre de la categoría" maxlength="120" class="w-full" />
                         </UFormField>
                         <UFormField label="Descripción" :error="editForm.errors.description">
-                            <UTextarea v-model="editForm.description" placeholder="Descripción opcional" :rows="2" class="w-full" />
+                            <UTextarea v-model="editForm.description" placeholder="Descripción opcional" :rows="3" maxlength="2000" class="w-full" />
                         </UFormField>
                         <UFormField label="Activa">
                             <USwitch v-model="editForm.is_active" />
@@ -403,7 +493,7 @@ function destroy() {
                     </div>
                     <div class="flex justify-end gap-2 border-t px-6 py-4 rk-border-muted">
                         <UButton variant="ghost" color="neutral" @click="editOpen = false">Cancelar</UButton>
-                        <UButton color="neutral" variant="solid" :loading="editForm.processing" @click="update">Guardar</UButton>
+                        <UButton color="neutral" variant="solid" :disabled="!editValid" :loading="editForm.processing" @click="update">Guardar</UButton>
                     </div>
                 </div>
             </template>
