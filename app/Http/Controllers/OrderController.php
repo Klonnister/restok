@@ -10,7 +10,6 @@ use App\Models\Bundle;
 use App\Models\Coupon;
 use App\Models\Order;
 use App\Models\Product;
-use App\Models\ProductType;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -21,21 +20,13 @@ class OrderController extends Controller
 {
     public function index(Request $request): Response
     {
-        $typeId = (int) $request->query('tipo', 1);
-        $productType = ProductType::find($typeId);
-
-        if ($productType && ! $productType->accepts_orders) {
-            abort(403, 'Este tipo de producto no acepta orders.');
-        }
-
         $filters = $request->only(['search', 'status', 'fulfillment_type', 'sort_by', 'sort_dir']);
 
         $sortBy = in_array($filters['sort_by'] ?? '', ['created_at', 'total', 'status']) ? $filters['sort_by'] : 'created_at';
         $sortDir = ($filters['sort_dir'] ?? 'desc') === 'asc' ? 'asc' : 'desc';
 
         $query = Order::with(['customer', 'coupon', 'items.lines', 'items.product.media', 'items.bundle.media'])
-            ->where('product_type_id', $typeId)
-            ->when($filters['search'] ?? '', fn ($q, $s) => $q->where(fn ($inner) => $inner->whereHas('customer', fn ($c) => $c->where('name', 'like', "%{$s}%"))
+            ->when($filters['search'] ?? '', fn ($q, $s) => $q->where(fn ($inner) => $inner->whereHas('customer', fn ($c) => $c->where('name', 'ilike', "%{$s}%"))
                 ->orWhere('id', 'like', "%{$s}%")
             )
             )
@@ -44,10 +35,10 @@ class OrderController extends Controller
             ->orderBy($sortBy, $sortDir);
 
         $stats = [
-            'total' => Order::where('product_type_id', $typeId)->count(),
-            'pending' => Order::where('product_type_id', $typeId)->where('status', 'pending')->count(),
-            'preparing' => Order::where('product_type_id', $typeId)->where('status', 'preparing')->count(),
-            'ready' => Order::where('product_type_id', $typeId)->where('status', 'ready')->count(),
+            'total' => Order::count(),
+            'pending' => Order::where('status', 'pending')->count(),
+            'preparing' => Order::where('status', 'preparing')->count(),
+            'ready' => Order::where('status', 'ready')->count(),
         ];
 
         return Inertia::render('orders/Index', [
@@ -71,8 +62,6 @@ class OrderController extends Controller
             return back()->with('error', 'No tienes permiso para crear pedidos.');
         }
 
-        $typeId = (int) $request->input('product_type_id', 1);
-
         $coupon = null;
         $couponCode = $request->coupon_code ? Str::upper(trim($request->coupon_code)) : null;
 
@@ -85,7 +74,6 @@ class OrderController extends Controller
         }
 
         $order = Order::create([
-            'product_type_id' => $typeId,
             'customer_id' => $request->customer_id,
             'fulfillment_type' => $request->fulfillment_type,
             'notes' => $request->notes,
@@ -149,7 +137,7 @@ class OrderController extends Controller
 
         $coupon?->update(['used_at' => now()]);
 
-        return redirect()->route('orders.index', ['tipo' => $typeId]);
+        return redirect()->route('orders.index');
     }
 
     public function update(OrderRequest $request, Order $order): RedirectResponse
@@ -248,7 +236,7 @@ class OrderController extends Controller
             $coupon->update(['used_at' => now()]);
         }
 
-        return redirect()->route('orders.index', ['tipo' => $order->product_type_id]);
+        return redirect()->route('orders.index');
     }
 
     public function updateStatus(OrderStatusRequest $request, Order $order): RedirectResponse
@@ -259,7 +247,7 @@ class OrderController extends Controller
 
         $order->update(['status' => $request->status]);
 
-        return redirect()->route('orders.index', ['tipo' => $order->product_type_id]);
+        return redirect()->route('orders.index');
     }
 
     public function fulfill(FulfillOrderRequest $request, Order $order): RedirectResponse
@@ -281,7 +269,7 @@ class OrderController extends Controller
 
         $order->update($data);
 
-        return redirect()->route('orders.index', ['tipo' => $order->product_type_id]);
+        return redirect()->route('orders.index');
     }
 
     public function destroy(Order $order, Request $request): RedirectResponse
@@ -290,9 +278,8 @@ class OrderController extends Controller
             return back()->with('error', 'No tienes permiso para eliminar pedidos.');
         }
 
-        $typeId = $order->product_type_id;
         $order->delete();
 
-        return redirect()->route('orders.index', ['tipo' => $typeId]);
+        return redirect()->route('orders.index');
     }
 }

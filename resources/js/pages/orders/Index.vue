@@ -7,14 +7,12 @@ import AppLayout from '@/layouts/app/AppLayout.vue'
 import StatCard from '@/components/StatCard.vue'
 import type { Order } from '@/types'
 import { usePermissions } from '@/composables/usePermissions'
-import { useProductTypeStore } from '@/stores/productType'
 
 defineOptions({ layout: AppLayout })
 
 const toast = useToast()
 const { can } = usePermissions()
-const typeStore     = useProductTypeStore()
-const acceptsDineIn = computed(() => typeStore.currentType?.accepts_dine_in ?? true)
+const acceptsDineIn = true
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -27,7 +25,7 @@ interface PaginationMeta {
 
 type SimpleCustomer = { id: number; name: string; phone: string }
 type SimpleBundle   = { id: number; name: string; price: number; thumbnail_url: string | null }
-type ProductOption  = { id: number; name: string; thumbnail_url: string | null }
+type ProductOption  = { id: number; name: string; price: number; sale_price: number | null; thumbnail_url: string | null }
 
 // ─── Props ────────────────────────────────────────────────────────────────────
 
@@ -118,7 +116,6 @@ watch(sortDir, applyFilters)
 
 function applyFilters() {
     router.get('/pedidos', {
-        tipo:             typeStore.currentTypeId,
         search:           search.value || undefined,
         status:           filterStatus.value      ?? undefined,
         fulfillment_type: filterFulfillment.value ?? undefined,
@@ -130,7 +127,6 @@ function applyFilters() {
 
 function goToPage(n: number) {
     router.get('/pedidos', {
-        tipo:             typeStore.currentTypeId,
         search:           search.value || undefined,
         status:           filterStatus.value      ?? undefined,
         fulfillment_type: filterFulfillment.value ?? undefined,
@@ -295,7 +291,13 @@ const bundleQuery = ref('')
 
 const filteredBundles = computed(() => {
     const q = bundleQuery.value.toLowerCase()
-    return props.bundles.filter(b => !q || b.name.toLowerCase().includes(q))
+    const selectedIds = [
+        ...createForm.items.filter(i => i.type === 'bundle').map(i => i.bundle_id),
+        ...editForm.items.filter(i => i.type === 'bundle').map(i => i.bundle_id),
+    ]
+    return props.bundles.filter(b =>
+        b.name.toLowerCase().includes(q) && !selectedIds.includes(b.id)
+    )
 })
 
 // ─── Formulario de creación ───────────────────────────────────────────────────
@@ -387,7 +389,7 @@ const createTotal = computed(() =>
 
 function openCreate() {
     createForm.reset()
-    createForm.fulfillment_type  = acceptsDineIn.value ? 'dine_in' : 'takeout'
+    createForm.fulfillment_type  = 'dine_in'
     createSelectedCustomer.value = null
     clearCustomerSearch()
     clearSearch()
@@ -400,7 +402,7 @@ function openCreate() {
 function addProductItem(p: ProductOption) {
     createForm.items.push({
         type: 'product', product_id: p.id, bundle_id: null,
-        name: p.name, unit_price: 0, quantity: 1, thumbnail_url: p.thumbnail_url,
+        name: p.name, unit_price: p.sale_price ?? p.price, quantity: 1, thumbnail_url: p.thumbnail_url,
     })
     clearSearch()
 }
@@ -431,7 +433,6 @@ function create() {
                 bundle_id:  i.bundle_id,
                 quantity:   i.quantity,
             })),
-            product_type_id: typeStore.currentTypeId,
         }))
         .post('/pedidos', {
             preserveScroll: true,
@@ -523,7 +524,7 @@ function openEdit(order: Order) {
 function addProductItemToEdit(p: ProductOption) {
     editForm.items.push({
         type: 'product', product_id: p.id, bundle_id: null,
-        name: p.name, unit_price: 0, quantity: 1, thumbnail_url: p.thumbnail_url,
+        name: p.name, unit_price: p.sale_price ?? p.price, quantity: 1, thumbnail_url: p.thumbnail_url,
     })
     clearSearch()
 }
@@ -1001,7 +1002,7 @@ function fulfill() {
                             <div v-else>
                                 <UInput
                                     v-model="customerSearchQuery"
-                                    placeholder="Buscar por nombre o teléfono (mín. 4 caracteres)..."
+                                    placeholder="Buscar por nombre, correo o teléfono (mín. 4 caracteres)..."
                                     icon="i-lucide-search"
                                     class="w-full"
                                     @update:model-value="scheduleCustomerSearch"
@@ -1113,11 +1114,11 @@ function fulfill() {
                                 <div v-else>
                                     <UInput
                                         v-model="bundleQuery"
-                                        placeholder="Filtrar combo..."
+                                        placeholder="Buscar combo por nombre..."
                                         icon="i-lucide-search"
                                         class="w-full"
                                     />
-                                    <div class="mt-1 max-h-48 overflow-hidden overflow-y-auto rounded border rk-border-card">
+                                    <div v-if="bundleQuery.length >= 3" class="mt-1 max-h-48 overflow-hidden overflow-y-auto rounded border rk-border-card">
                                         <button
                                             v-for="b in filteredBundles"
                                             :key="b.id"
@@ -1133,11 +1134,12 @@ function fulfill() {
                                             <span class="shrink-0 text-xs rk-text-muted">{{ formatPrice(b.price) }}</span>
                                             <UIcon name="i-lucide-plus" class="h-3 w-3 shrink-0 rk-text-muted" />
                                         </button>
-                                        <div v-if="filteredBundles.length === 0" class="px-3 py-2 text-center text-sm rk-text-muted">Sin combos activos</div>
+                                        <div v-if="filteredBundles.length === 0" class="px-3 py-2 text-center text-sm rk-text-muted">Sin resultados</div>
                                     </div>
                                 </div>
 
-                                <div v-if="createForm.items.length > 0" class="space-y-1.5 pt-1">
+                                <div v-if="createForm.items.length > 0" class="space-y-1.5 border-t pt-3 rk-border-muted">
+                                    <p class="mb-2 text-xs font-semibold uppercase tracking-wider rk-text-muted">Seleccionados</p>
                                     <div
                                         v-for="(item, i) in createForm.items"
                                         :key="i"
@@ -1149,17 +1151,31 @@ function fulfill() {
                                         </div>
                                         <div class="min-w-0 flex-1">
                                             <p class="truncate text-sm rk-text-strong">{{ item.name }}</p>
-                                            <p v-if="item.type === 'product'" class="text-xs rk-text-muted">precio al guardar</p>
-                                            <p v-else class="text-xs rk-text-muted">{{ formatPrice(item.unit_price) }} c/u</p>
+                                            <p class="text-xs rk-text-muted">{{ formatPrice(item.unit_price) }} c/u</p>
                                         </div>
                                         <UInput v-model.number="item.quantity" type="number" min="1" max="99" class="w-20" />
                                         <UButton icon="i-lucide-x" size="xs" color="error" variant="ghost" @click="removeItem(i)" />
                                     </div>
                                 </div>
 
-                                <div v-if="createForm.items.some(i => i.type === 'bundle')" class="flex items-center justify-between border-t pt-1 rk-border-muted">
-                                    <span class="text-sm rk-text-muted">Total estimado (combos)</span>
-                                    <span class="font-semibold rk-text-strong">{{ formatPrice(createTotal) }}</span>
+                                <div v-if="createForm.items.length > 0" class="space-y-1 border-t pt-3 rk-border-muted">
+                                    <div v-if="createCouponVerified" class="flex items-center justify-between text-sm rk-text-muted">
+                                        <span>Subtotal</span>
+                                        <span>{{ formatPrice(createTotal) }}</span>
+                                    </div>
+                                    <div v-if="createCouponVerified" class="flex items-center justify-between text-sm text-green-600 dark:text-green-400">
+                                        <span class="flex items-center gap-1">
+                                            <UIcon name="i-lucide-ticket-percent" class="h-3.5 w-3.5" />
+                                            Cupón {{ createCouponVerified.code }} ({{ createCouponVerified.discount }}%)
+                                        </span>
+                                        <span>-{{ formatPrice(createTotal * createCouponVerified.discount / 100) }}</span>
+                                    </div>
+                                    <div class="flex items-center justify-between">
+                                        <span class="text-sm font-semibold rk-text-strong">Total</span>
+                                        <span class="text-base font-bold rk-text-strong">
+                                            {{ formatPrice(createCouponVerified ? createTotal * (1 - createCouponVerified.discount / 100) : createTotal) }}
+                                        </span>
+                                    </div>
                                 </div>
                             </div>
                         </UFormField>
@@ -1196,7 +1212,7 @@ function fulfill() {
                             <div v-else>
                                 <UInput
                                     v-model="customerSearchQuery"
-                                    placeholder="Buscar por nombre o teléfono (mín. 4 caracteres)..."
+                                    placeholder="Buscar por nombre, correo o teléfono (mín. 4 caracteres)..."
                                     icon="i-lucide-search"
                                     class="w-full"
                                     @update:model-value="scheduleCustomerSearch"
@@ -1307,11 +1323,11 @@ function fulfill() {
                                 <div v-else>
                                     <UInput
                                         v-model="bundleQuery"
-                                        placeholder="Filtrar combo..."
+                                        placeholder="Buscar combo por nombre..."
                                         icon="i-lucide-search"
                                         class="w-full"
                                     />
-                                    <div class="mt-1 max-h-48 overflow-hidden overflow-y-auto rounded border rk-border-card">
+                                    <div v-if="bundleQuery.length >= 3" class="mt-1 max-h-48 overflow-hidden overflow-y-auto rounded border rk-border-card">
                                         <button
                                             v-for="b in filteredBundles"
                                             :key="b.id"
@@ -1327,11 +1343,12 @@ function fulfill() {
                                             <span class="shrink-0 text-xs rk-text-muted">{{ formatPrice(b.price) }}</span>
                                             <UIcon name="i-lucide-plus" class="h-3 w-3 shrink-0 rk-text-muted" />
                                         </button>
-                                        <div v-if="filteredBundles.length === 0" class="px-3 py-2 text-center text-sm rk-text-muted">Sin combos activos</div>
+                                        <div v-if="filteredBundles.length === 0" class="px-3 py-2 text-center text-sm rk-text-muted">Sin resultados</div>
                                     </div>
                                 </div>
 
-                                <div v-if="editForm.items.length > 0" class="space-y-1.5 pt-1">
+                                <div v-if="editForm.items.length > 0" class="space-y-1.5 border-t pt-3 rk-border-muted">
+                                    <p class="mb-2 text-xs font-semibold uppercase tracking-wider rk-text-muted">Seleccionados</p>
                                     <div
                                         v-for="(item, i) in editForm.items"
                                         :key="i"
@@ -1343,17 +1360,31 @@ function fulfill() {
                                         </div>
                                         <div class="min-w-0 flex-1">
                                             <p class="truncate text-sm rk-text-strong">{{ item.name }}</p>
-                                            <p v-if="item.type === 'product'" class="text-xs rk-text-muted">precio al guardar</p>
-                                            <p v-else class="text-xs rk-text-muted">{{ formatPrice(item.unit_price) }} c/u</p>
+                                            <p class="text-xs rk-text-muted">{{ formatPrice(item.unit_price) }} c/u</p>
                                         </div>
                                         <UInput v-model.number="item.quantity" type="number" min="1" max="99" class="w-20" />
                                         <UButton icon="i-lucide-x" size="xs" color="error" variant="ghost" @click="removeEditItem(i)" />
                                     </div>
                                 </div>
 
-                                <div v-if="editForm.items.some(i => i.type === 'bundle')" class="flex items-center justify-between border-t pt-1 rk-border-muted">
-                                    <span class="text-sm rk-text-muted">Total estimado (combos)</span>
-                                    <span class="font-semibold rk-text-strong">{{ formatPrice(editTotal) }}</span>
+                                <div v-if="editForm.items.length > 0" class="space-y-1 border-t pt-3 rk-border-muted">
+                                    <div v-if="editCouponVerified" class="flex items-center justify-between text-sm rk-text-muted">
+                                        <span>Subtotal</span>
+                                        <span>{{ formatPrice(editTotal) }}</span>
+                                    </div>
+                                    <div v-if="editCouponVerified" class="flex items-center justify-between text-sm text-green-600 dark:text-green-400">
+                                        <span class="flex items-center gap-1">
+                                            <UIcon name="i-lucide-ticket-percent" class="h-3.5 w-3.5" />
+                                            Cupón {{ editCouponVerified.code }} ({{ editCouponVerified.discount }}%)
+                                        </span>
+                                        <span>-{{ formatPrice(editTotal * editCouponVerified.discount / 100) }}</span>
+                                    </div>
+                                    <div class="flex items-center justify-between">
+                                        <span class="text-sm font-semibold rk-text-strong">Total</span>
+                                        <span class="text-base font-bold rk-text-strong">
+                                            {{ formatPrice(editCouponVerified ? editTotal * (1 - editCouponVerified.discount / 100) : editTotal) }}
+                                        </span>
+                                    </div>
                                 </div>
                             </div>
                         </UFormField>
