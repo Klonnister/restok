@@ -111,12 +111,17 @@ class ProductController extends Controller
             $product->clearMediaCollection('cover');
         }
 
-        return redirect()->route('products.index', ['tipo' => $product_type_id]);
+        $page = max(1, (int) $request->input('_page', 1));
+
+        return redirect()->route('products.index', array_filter([
+            'tipo' => $product_type_id,
+            'page' => $page > 1 ? $page : null,
+        ]));
     }
 
-    public function destroy(Product $product): RedirectResponse
+    public function destroy(Product $product, Request $request): RedirectResponse
     {
-        if (! auth()->user()->can('products.delete')) {
+        if (! $request->user()->can('products.delete')) {
             return back()->with('error', 'No tienes permiso para eliminar products.');
         }
 
@@ -136,8 +141,9 @@ class ProductController extends Controller
             return response()->json([]);
         }
 
-        $products = Product::where('name', 'ilike', "%{$q}%")
-            ->select('id', 'name')
+        $products = Product::where('is_available', true)
+            ->where('name', 'ilike', "%{$q}%")
+            ->select('id', 'name', 'price', 'sale_price')
             ->with('media')
             ->orderBy('name')
             ->limit(10)
@@ -146,6 +152,8 @@ class ProductController extends Controller
         return response()->json($products->map(fn ($p) => [
             'id' => $p->id,
             'name' => $p->name,
+            'price' => (float) $p->price,
+            'sale_price' => $p->sale_price ? (float) $p->sale_price : null,
             'thumbnail_url' => $p->getFirstMediaUrl('cover', 'thumbnail') ?: null,
         ]));
     }

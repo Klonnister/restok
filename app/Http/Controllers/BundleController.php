@@ -98,7 +98,9 @@ class BundleController extends Controller
             $bundle->clearMediaCollection('cover');
         }
 
-        return redirect()->route('bundles.index');
+        $page = max(1, (int) $request->input('_page', 1));
+
+        return redirect()->route('bundles.index', $page > 1 ? ['page' => $page] : []);
     }
 
     public function destroy(Bundle $bundle, Request $request): RedirectResponse
