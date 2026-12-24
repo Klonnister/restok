@@ -34,7 +34,7 @@ type ProductOption  = { id: number; name: string; thumbnail_url: string | null }
 const props = defineProps<{
     orders:  { data: Order[], meta: PaginationMeta }
     bundles: SimpleBundle[]
-    filters: { search?: string; status?: string; fulfillment_type?: string }
+    filters: { search?: string; status?: string; fulfillment_type?: string; sort_by?: string; sort_dir?: string }
     stats:   { total: number; pending: number; preparing: number; ready: number }
 }>()
 
@@ -56,7 +56,25 @@ function setView(v: 'list' | 'cards') {
 const breakpoints   = useBreakpoints(breakpointsTailwind)
 const isMobile      = breakpoints.smaller('lg')
 const slideoverSide = computed(() => isMobile.value ? 'bottom' as const : 'right' as const)
-const slideoverUi   = computed(() => isMobile.value ? { content: 'rounded-t-2xl' } : {})
+const slideoverUi       = computed(() => isMobile.value ? { content: 'rounded-t-2xl' } : {})
+const filterOpen        = ref(false)
+const filterSlideoverUi = computed(() => isMobile.value ? { content: 'rounded-t-2xl' } : { width: 'max-w-xs' })
+
+// ─── Sort ─────────────────────────────────────────────────────────────────────
+
+const sortBy  = ref(props.filters.sort_by  ?? 'created_at')
+const sortDir = ref(props.filters.sort_dir ?? 'desc')
+
+const sortByItems = [
+    { label: 'Fecha de creación', value: 'created_at' },
+    { label: 'Total',             value: 'total' },
+    { label: 'Estado',            value: 'status' },
+]
+
+const sortDirItems = [
+    { label: 'Descendente', value: 'desc' },
+    { label: 'Ascendente',  value: 'asc' },
+]
 
 // ─── Stats ────────────────────────────────────────────────────────────────────
 
@@ -73,9 +91,11 @@ const search            = ref(props.filters.search           ?? '')
 const filterStatus      = ref<string | null>(props.filters.status           ?? null)
 const filterFulfillment = ref<string | null>(props.filters.fulfillment_type ?? null)
 
-const hasActiveFilters = computed(() =>
-    !!search.value || filterStatus.value !== null || filterFulfillment.value !== null
+const activeFiltersCount = computed(() =>
+    [filterStatus.value, filterFulfillment.value].filter(v => v !== null).length
 )
+
+const hasActiveFilters = computed(() => !!search.value || activeFiltersCount.value > 0)
 
 function clearFilters() {
     search.value            = ''
@@ -93,6 +113,8 @@ watch(search, () => {
 
 watch(filterStatus,      () => applyFilters())
 watch(filterFulfillment, () => applyFilters())
+watch(sortBy,  applyFilters)
+watch(sortDir, applyFilters)
 
 function applyFilters() {
     router.get('/pedidos', {
@@ -100,6 +122,8 @@ function applyFilters() {
         search:           search.value || undefined,
         status:           filterStatus.value      ?? undefined,
         fulfillment_type: filterFulfillment.value ?? undefined,
+        sort_by:          sortBy.value  !== 'created_at' ? sortBy.value  : undefined,
+        sort_dir:         sortDir.value !== 'desc'       ? sortDir.value : undefined,
         page:             1,
     }, { preserveState: true, preserveScroll: true, replace: true })
 }
@@ -110,6 +134,8 @@ function goToPage(n: number) {
         search:           search.value || undefined,
         status:           filterStatus.value      ?? undefined,
         fulfillment_type: filterFulfillment.value ?? undefined,
+        sort_by:          sortBy.value  !== 'created_at' ? sortBy.value  : undefined,
+        sort_dir:         sortDir.value !== 'desc'       ? sortDir.value : undefined,
         page:             n,
     }, { preserveState: true, preserveScroll: false })
 }
@@ -414,6 +440,13 @@ function create() {
                 createForm.reset()
                 toast.add({ title: 'Pedido creado exitosamente', color: 'success' })
             },
+            onError: () => {
+                toast.add({
+                    title: 'No se pudo crear el pedido',
+                    description: 'Revisa la información ingresada e intenta de nuevo.',
+                    color: 'error',
+                })
+            },
         })
 }
 
@@ -531,6 +564,13 @@ function update() {
                 editForm.reset()
                 toast.add({ title: 'Pedido actualizado exitosamente', color: 'success' })
             },
+            onError: () => {
+                toast.add({
+                    title: 'No se pudo actualizar el pedido',
+                    description: 'Revisa la información ingresada e intenta de nuevo.',
+                    color: 'error',
+                })
+            },
         })
 }
 
@@ -611,43 +651,84 @@ function fulfill() {
         </div>
 
         <!-- Filtros -->
-        <div class="mb-4 flex flex-col items-start gap-3 sm:flex-row sm:items-center">
+        <div class="mb-4 flex items-center gap-2">
             <UInput
                 v-model="search"
                 placeholder="Buscar por cliente o #"
                 icon="i-lucide-search"
                 class="w-full sm:max-w-sm"
             />
-            <USelect
-                v-model="filterStatus"
-                :items="[
-                    { label: 'Pendiente',      value: 'pending' },
-                    { label: 'En preparación', value: 'preparing' },
-                    { label: 'Listo',          value: 'ready' },
-                    { label: 'Entregado',      value: 'delivered' },
-                    { label: 'Cancelado',      value: 'cancelled' },
-                ]"
-                placeholder="Por estado"
-                class="w-full sm:w-48"
-            />
-            <USelect
-                v-if="acceptsDineIn"
-                v-model="filterFulfillment"
-                :items="[
-                    { label: 'Para comer aquí', value: 'dine_in' },
-                    { label: 'Para llevar',     value: 'takeout' },
-                ]"
-                placeholder="Por entrega"
-                class="w-full sm:w-44"
-            />
-            <UButton
-                v-if="hasActiveFilters"
-                icon="i-lucide-filter-x"
-                color="error"
-                variant="soft"
-                @click="clearFilters"
-            />
+            <UButton color="neutral" variant="outline" icon="i-lucide-sliders-horizontal" @click="filterOpen = true">
+                Filtros
+                <UBadge v-if="activeFiltersCount > 0" :label="String(activeFiltersCount)" color="neutral" variant="solid" size="xs" class="ml-1" />
+            </UButton>
+            <UButton v-if="hasActiveFilters" icon="i-lucide-filter-x" color="error" variant="ghost" @click="clearFilters" />
         </div>
+
+        <!-- Drawer de filtros -->
+        <USlideover v-model:open="filterOpen" title="Filtros y orden" :side="slideoverSide" :ui="filterSlideoverUi">
+            <template #content>
+                <div class="flex h-full flex-col">
+                    <div class="flex items-center justify-between border-b px-6 py-4 rk-border-muted">
+                        <h2 class="text-base font-semibold rk-text-strong">Filtros y orden</h2>
+                        <UButton icon="i-lucide-x" variant="ghost" size="sm" @click="filterOpen = false" />
+                    </div>
+
+                    <div class="flex-1 space-y-6 overflow-y-auto px-6 py-5">
+                        <div>
+                            <p class="mb-3 text-xs font-semibold uppercase tracking-wider rk-text-muted">Filtrar</p>
+                            <div class="space-y-4">
+                                <UFormField label="Estado">
+                                    <USelect
+                                        v-model="filterStatus"
+                                        :items="[
+                                            { label: 'Pendiente',      value: 'pending' },
+                                            { label: 'En preparación', value: 'preparing' },
+                                            { label: 'Listo',          value: 'ready' },
+                                            { label: 'Entregado',      value: 'delivered' },
+                                            { label: 'Cancelado',      value: 'cancelled' },
+                                        ]"
+                                        placeholder="Todos"
+                                        class="w-full"
+                                    />
+                                </UFormField>
+                                <UFormField v-if="acceptsDineIn" label="Tipo de entrega">
+                                    <USelect
+                                        v-model="filterFulfillment"
+                                        :items="[
+                                            { label: 'Para comer aquí', value: 'dine_in' },
+                                            { label: 'Para llevar',     value: 'takeout' },
+                                        ]"
+                                        placeholder="Todos"
+                                        class="w-full"
+                                    />
+                                </UFormField>
+                            </div>
+                        </div>
+
+                        <USeparator />
+
+                        <div>
+                            <p class="mb-3 text-xs font-semibold uppercase tracking-wider rk-text-muted">Ordenar</p>
+                            <div class="space-y-4">
+                                <UFormField label="Ordenar por">
+                                    <USelect v-model="sortBy" :items="sortByItems" class="w-full" />
+                                </UFormField>
+                                <UFormField label="Dirección">
+                                    <USelect v-model="sortDir" :items="sortDirItems" class="w-full" />
+                                </UFormField>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center justify-between border-t px-6 py-4 rk-border-muted">
+                        <UButton v-if="hasActiveFilters" color="error" variant="ghost" icon="i-lucide-filter-x" @click="clearFilters">Limpiar</UButton>
+                        <span v-else />
+                        <UButton color="neutral" variant="solid" @click="filterOpen = false">Cerrar</UButton>
+                    </div>
+                </div>
+            </template>
+        </USlideover>
 
         <!-- ── Vista: Lista ───────────────────────────────────────────────── -->
         <div v-if="view === 'list'" class="overflow-x-auto rounded rk-border-card">
@@ -707,7 +788,7 @@ function fulfill() {
                         </td>
                     </tr>
                     <tr v-if="props.orders.data.length === 0">
-                        <td colspan="8" class="px-4 py-8 text-center rk-text-muted">No se encontraron orders.</td>
+                        <td colspan="8" class="px-4 py-8 text-center rk-text-muted">No se encontraron pedidos.</td>
                     </tr>
                 </tbody>
             </table>
@@ -728,7 +809,7 @@ function fulfill() {
         <div v-if="view === 'cards'">
             <div
                 v-if="props.orders.data.length > 0"
-                class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
+                class="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5"
             >
                 <div
                     v-for="order in props.orders.data"
@@ -780,7 +861,7 @@ function fulfill() {
                     </div>
                 </div>
             </div>
-            <p v-else class="py-8 text-center text-sm rk-text-muted">No se encontraron orders.</p>
+            <p v-else class="py-8 text-center text-sm rk-text-muted">No se encontraron pedidos.</p>
 
             <!-- Paginación (cards) -->
             <div v-if="props.orders.meta.last_page > 1" class="mt-4 flex justify-center">

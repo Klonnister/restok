@@ -28,7 +28,10 @@ class OrderController extends Controller
             abort(403, 'Este tipo de producto no acepta orders.');
         }
 
-        $filters = $request->only(['search', 'status', 'fulfillment_type']);
+        $filters = $request->only(['search', 'status', 'fulfillment_type', 'sort_by', 'sort_dir']);
+
+        $sortBy = in_array($filters['sort_by'] ?? '', ['created_at', 'total', 'status']) ? $filters['sort_by'] : 'created_at';
+        $sortDir = ($filters['sort_dir'] ?? 'desc') === 'asc' ? 'asc' : 'desc';
 
         $query = Order::with(['customer', 'coupon', 'items.lines', 'items.product.media', 'items.bundle.media'])
             ->where('product_type_id', $typeId)
@@ -38,7 +41,7 @@ class OrderController extends Controller
             )
             ->when($filters['status'] ?? '', fn ($q, $s) => $q->where('status', $s))
             ->when($filters['fulfillment_type'] ?? '', fn ($q, $s) => $q->where('fulfillment_type', $s))
-            ->latest();
+            ->orderBy($sortBy, $sortDir);
 
         $stats = [
             'total' => Order::where('product_type_id', $typeId)->count(),
@@ -48,7 +51,7 @@ class OrderController extends Controller
         ];
 
         return Inertia::render('orders/Index', [
-            'orders' => OrderResource::collection($query->paginate(15)),
+            'orders' => OrderResource::collection($query->paginate(12)),
             'filters' => $filters,
             'stats' => $stats,
             'bundles' => Bundle::where('is_active', true)->with('media')->orderBy('name')->get()->map(fn ($b) => [
@@ -65,7 +68,7 @@ class OrderController extends Controller
     public function store(OrderRequest $request): RedirectResponse
     {
         if (! $request->user()->can('orders.create')) {
-            return back()->with('error', 'No tienes permiso para crear orders.');
+            return back()->with('error', 'No tienes permiso para crear pedidos.');
         }
 
         $typeId = (int) $request->input('product_type_id', 1);
@@ -146,13 +149,13 @@ class OrderController extends Controller
 
         $coupon?->update(['used_at' => now()]);
 
-        return redirect()->route('orders.index');
+        return redirect()->route('orders.index', ['tipo' => $typeId]);
     }
 
     public function update(OrderRequest $request, Order $order): RedirectResponse
     {
         if (! $request->user()->can('orders.update')) {
-            return back()->with('error', 'No tienes permiso para editar orders.');
+            return back()->with('error', 'No tienes permiso para editar pedidos.');
         }
 
         $couponCode = $request->coupon_code ? Str::upper(trim($request->coupon_code)) : null;
@@ -245,18 +248,18 @@ class OrderController extends Controller
             $coupon->update(['used_at' => now()]);
         }
 
-        return redirect()->route('orders.index');
+        return redirect()->route('orders.index', ['tipo' => $order->product_type_id]);
     }
 
     public function updateStatus(OrderStatusRequest $request, Order $order): RedirectResponse
     {
         if (! $request->user()->can('orders.update')) {
-            return back()->with('error', 'No tienes permiso para actualizar orders.');
+            return back()->with('error', 'No tienes permiso para actualizar pedidos.');
         }
 
         $order->update(['status' => $request->status]);
 
-        return redirect()->route('orders.index');
+        return redirect()->route('orders.index', ['tipo' => $order->product_type_id]);
     }
 
     public function fulfill(FulfillOrderRequest $request, Order $order): RedirectResponse
@@ -278,17 +281,18 @@ class OrderController extends Controller
 
         $order->update($data);
 
-        return redirect()->route('orders.index');
+        return redirect()->route('orders.index', ['tipo' => $order->product_type_id]);
     }
 
     public function destroy(Order $order, Request $request): RedirectResponse
     {
         if (! $request->user()->can('orders.delete')) {
-            return back()->with('error', 'No tienes permiso para eliminar orders.');
+            return back()->with('error', 'No tienes permiso para eliminar pedidos.');
         }
 
+        $typeId = $order->product_type_id;
         $order->delete();
 
-        return redirect()->route('orders.index');
+        return redirect()->route('orders.index', ['tipo' => $typeId]);
     }
 }
