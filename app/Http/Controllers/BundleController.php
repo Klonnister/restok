@@ -17,7 +17,7 @@ class BundleController extends Controller
 
     public function index(Request $request): Response
     {
-        $filters = $request->only(['search', 'is_active']);
+        $filters = $request->only(['search', 'is_active', 'on_sale', 'price_min', 'price_max']);
         $search = $filters['search'] ?? '';
 
         $query = Bundle::with('products.media', 'media')
@@ -33,6 +33,20 @@ class BundleController extends Controller
             ->when(
                 isset($filters['is_active']) && $filters['is_active'] !== '',
                 fn ($q) => $q->where('is_active', $filters['is_active'] === '1')
+            )
+            ->when(
+                isset($filters['on_sale']) && $filters['on_sale'] !== '',
+                fn ($q) => $filters['on_sale'] === '1'
+                    ? $q->whereNotNull('sale_price')
+                    : $q->whereNull('sale_price')
+            )
+            ->when(
+                isset($filters['price_min']) && $filters['price_min'] !== '',
+                fn ($q) => $q->whereRaw('COALESCE(sale_price, price) >= ?', [(float) $filters['price_min']])
+            )
+            ->when(
+                isset($filters['price_max']) && $filters['price_max'] !== '',
+                fn ($q) => $q->whereRaw('COALESCE(sale_price, price) <= ?', [(float) $filters['price_max']])
             )
             ->orderBy('name');
 

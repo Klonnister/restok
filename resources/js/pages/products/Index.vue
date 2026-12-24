@@ -78,7 +78,7 @@ const props = defineProps<{
     products:   { data: Product[], meta: PaginationMeta }
     categories: Category[]
     brands:     Brand[]
-    filters:    { search?: string; category_id?: string; brand_id?: string; is_available?: string }
+    filters:    { search?: string; category_id?: string; brand_id?: string; is_available?: string; on_sale?: string; price_min?: string; price_max?: string; sort_by?: string; sort_dir?: string }
     stats:      { total: number; available: number; unavailable: number }
 }>()
 
@@ -86,8 +86,9 @@ const props = defineProps<{
 
 const breakpoints  = useBreakpoints(breakpointsTailwind)
 const isMobile     = breakpoints.smaller('lg')
-const slideoverSide = computed(() => isMobile.value ? 'bottom' as const : 'right' as const)
-const slideoverUi   = computed(() => isMobile.value ? { content: 'rounded-t-2xl' } : {})
+const slideoverSide     = computed(() => isMobile.value ? 'bottom' as const : 'right' as const)
+const slideoverUi       = computed(() => isMobile.value ? { content: 'rounded-t-2xl' } : {})
+const filterSlideoverUi = computed(() => isMobile.value ? { content: 'rounded-t-2xl' } : { width: 'max-w-xs' })
 
 // ─── Vista ────────────────────────────────────────────────────────────────────
 
@@ -122,10 +123,17 @@ const stats = computed(() => [
 
 // ─── Filtros server-side ─────────────────────────────────────────────────────
 
+const filterOpen  = ref(false)
+
 const search      = ref(props.filters.search ?? '')
 const categoryId  = ref<string | null>(props.filters.category_id ?? null)
 const brandId     = ref<string | null>(props.filters.brand_id ?? null)
 const isAvailable = ref<string | null>(props.filters.is_available ?? null)
+const onSale      = ref<string | null>(props.filters.on_sale ?? null)
+const priceMin    = ref(props.filters.price_min ?? '')
+const priceMax    = ref(props.filters.price_max ?? '')
+const sortBy      = ref(props.filters.sort_by  ?? 'created_at')
+const sortDir     = ref(props.filters.sort_dir ?? 'desc')
 
 const categoryFilterItems = computed(() =>
     props.categories.map(c => ({ label: c.name, value: String(c.id) }))
@@ -136,12 +144,38 @@ const brandFilterItems = computed(() =>
 )
 
 const availabilityFilterItems = [
-    { label: 'Disponibles',      value: '1' },
-    { label: 'No disponibles',   value: '0' },
+    { label: 'Disponibles',    value: '1' },
+    { label: 'No disponibles', value: '0' },
 ]
 
+const onSaleFilterItems = [
+    { label: 'En oferta',  value: '1' },
+    { label: 'Sin oferta', value: '0' },
+]
+
+const sortByItems = [
+    { label: 'Nombre',           value: 'name' },
+    { label: 'Precio',           value: 'price' },
+    { label: 'Fecha de creación', value: 'created_at' },
+]
+
+const sortDirItems = [
+    { label: 'Ascendente',  value: 'asc' },
+    { label: 'Descendente', value: 'desc' },
+]
+
+const activeFiltersCount = computed(() => [
+    categoryId.value !== null,
+    brandId.value !== null,
+    isAvailable.value !== null,
+    onSale.value !== null,
+    !!priceMin.value,
+    !!priceMax.value,
+    sortBy.value !== 'created_at' || sortDir.value !== 'desc',
+].filter(Boolean).length)
+
 const hasActiveFilters = computed(() =>
-    !!search.value || categoryId.value !== null || brandId.value !== null || isAvailable.value !== null
+    !!search.value || activeFiltersCount.value > 0
 )
 
 function clearFilters() {
@@ -149,19 +183,33 @@ function clearFilters() {
     categoryId.value  = null
     brandId.value     = null
     isAvailable.value = null
+    onSale.value      = null
+    priceMin.value    = ''
+    priceMax.value    = ''
+    sortBy.value      = 'created_at'
+    sortDir.value     = 'desc'
     applyFilters()
 }
 
 let searchTimer: ReturnType<typeof setTimeout>
+let priceTimer:  ReturnType<typeof setTimeout>
 
 watch(search, () => {
     clearTimeout(searchTimer)
     searchTimer = setTimeout(applyFilters, 350)
 })
 
-watch(categoryId,  () => applyFilters())
-watch(brandId,     () => applyFilters())
-watch(isAvailable, () => applyFilters())
+watch([priceMin, priceMax], () => {
+    clearTimeout(priceTimer)
+    priceTimer = setTimeout(applyFilters, 500)
+})
+
+watch(categoryId,  applyFilters)
+watch(brandId,     applyFilters)
+watch(isAvailable, applyFilters)
+watch(onSale,      applyFilters)
+watch(sortBy,      applyFilters)
+watch(sortDir,     applyFilters)
 
 function applyFilters() {
     router.get('/productos', {
@@ -170,6 +218,11 @@ function applyFilters() {
         category_id:  categoryId.value ?? undefined,
         brand_id:     brandId.value ?? undefined,
         is_available: isAvailable.value ?? undefined,
+        on_sale:      onSale.value ?? undefined,
+        price_min:    priceMin.value || undefined,
+        price_max:    priceMax.value || undefined,
+        sort_by:      sortBy.value !== 'created_at' ? sortBy.value  : undefined,
+        sort_dir:     sortDir.value !== 'desc'      ? sortDir.value : undefined,
         page:         1,
     }, { preserveState: true, preserveScroll: true, replace: true })
 }
@@ -181,9 +234,19 @@ function goToPage(n: number) {
         category_id:  categoryId.value ?? undefined,
         brand_id:     brandId.value ?? undefined,
         is_available: isAvailable.value ?? undefined,
+        on_sale:      onSale.value ?? undefined,
+        price_min:    priceMin.value || undefined,
+        price_max:    priceMax.value || undefined,
+        sort_by:      sortBy.value !== 'created_at' ? sortBy.value  : undefined,
+        sort_dir:     sortDir.value !== 'desc'      ? sortDir.value : undefined,
         page:         n,
     }, { preserveState: true, preserveScroll: false })
 }
+
+// ─── Validación paso 0 ───────────────────────────────────────────────────────
+
+const createStep0Valid = computed(() => !!createForm.name)
+const editStep0Valid   = computed(() => !!editForm.name)
 
 // ─── Steps ────────────────────────────────────────────────────────────────────
 
@@ -239,6 +302,9 @@ function create() {
                 createOpen.value = false
                 createForm.reset()
                 toast.add({ title: 'Producto creado exitosamente', color: 'success' })
+            },
+            onError: () => {
+                toast.add({ title: 'No se pudo crear el producto', description: 'Revisa la información ingresada e intenta de nuevo.', color: 'error' })
             },
         })
 }
@@ -306,6 +372,9 @@ function update() {
             onSuccess: () => {
                 editOpen.value = false
                 toast.add({ title: 'Producto actualizado exitosamente', color: 'success' })
+            },
+            onError: () => {
+                toast.add({ title: 'No se pudo actualizar el producto', description: 'Revisa la información ingresada e intenta de nuevo.', color: 'error' })
             },
         })
 }
@@ -381,34 +450,23 @@ function availabilityColor(available: boolean) {
             />
         </div>
 
-        <!-- Filtros -->
-        <div class="flex flex-col sm:flex-row gap-3 mb-4">
+        <!-- Barra de búsqueda + filtros -->
+        <div class="mb-4 flex items-center gap-3">
             <UInput
                 v-model="search"
                 placeholder="Buscar producto"
                 icon="i-lucide-search"
-                class="w-full sm:max-w-sm"
+                class="flex-1 max-w-sm"
             />
-            <USelect
-                v-if="acceptsCategory"
-                v-model="categoryId"
-                :items="categoryFilterItems"
-                class="w-full sm:w-52"
-                placeholder="Por categoría"
-            />
-            <USelect
-                v-if="acceptsBrand"
-                v-model="brandId"
-                :items="brandFilterItems"
-                class="w-full sm:w-48"
-                placeholder="Por marca"
-            />
-            <USelect
-                v-model="isAvailable"
-                :items="availabilityFilterItems"
-                class="w-full sm:w-44"
-                placeholder="Por disponibilidad"
-            />
+            <UButton
+                icon="i-lucide-sliders-horizontal"
+                color="neutral"
+                variant="outline"
+                @click="filterOpen = true"
+            >
+                Filtros
+                <UBadge v-if="activeFiltersCount > 0" :label="String(activeFiltersCount)" color="neutral" size="xs" class="ml-1" />
+            </UButton>
             <UButton
                 v-if="hasActiveFilters"
                 icon="i-lucide-filter-x"
@@ -417,6 +475,70 @@ function availabilityColor(available: boolean) {
                 @click="clearFilters"
             />
         </div>
+
+        <!-- Drawer de filtros -->
+        <USlideover v-model:open="filterOpen" :side="slideoverSide" :ui="filterSlideoverUi">
+            <template #content>
+                <div class="flex h-full flex-col">
+                    <div class="flex items-center justify-between border-b px-6 py-4 rk-border-muted">
+                        <h2 class="text-base font-semibold rk-text-strong">Filtros y orden</h2>
+                        <UButton icon="i-lucide-x" variant="ghost" size="sm" @click="filterOpen = false" />
+                    </div>
+
+                    <div class="flex-1 space-y-6 overflow-y-auto px-6 py-5">
+                        <!-- Filtros -->
+                        <div>
+                            <p class="mb-3 text-xs font-semibold uppercase tracking-wide rk-text-muted">Filtrar</p>
+                            <div class="space-y-3">
+                                <UFormField v-if="acceptsCategory" label="Categoría">
+                                    <USelect v-model="categoryId" :items="categoryFilterItems" placeholder="Todas" class="w-full" />
+                                </UFormField>
+                                <UFormField v-if="acceptsBrand" label="Marca">
+                                    <USelect v-model="brandId" :items="brandFilterItems" placeholder="Todas" class="w-full" />
+                                </UFormField>
+                                <UFormField label="Disponibilidad">
+                                    <USelect v-model="isAvailable" :items="availabilityFilterItems" placeholder="Todas" class="w-full" />
+                                </UFormField>
+                                <UFormField label="Oferta">
+                                    <USelect v-model="onSale" :items="onSaleFilterItems" placeholder="Todas" class="w-full" />
+                                </UFormField>
+                                <UFormField label="Rango de precio">
+                                    <div class="flex items-center gap-2">
+                                        <UInput v-model="priceMin" type="number" min="0" step="0.01" placeholder="Mín" class="flex-1" />
+                                        <span class="text-sm rk-text-muted">—</span>
+                                        <UInput v-model="priceMax" type="number" min="0" step="0.01" placeholder="Máx" class="flex-1" />
+                                    </div>
+                                </UFormField>
+                            </div>
+                        </div>
+
+                        <USeparator />
+
+                        <!-- Ordenar -->
+                        <div>
+                            <p class="mb-3 text-xs font-semibold uppercase tracking-wide rk-text-muted">Ordenar</p>
+                            <div class="space-y-3">
+                                <UFormField label="Ordenar por">
+                                    <USelect v-model="sortBy" :items="sortByItems" class="w-full" />
+                                </UFormField>
+                                <UFormField label="Dirección">
+                                    <USelect v-model="sortDir" :items="sortDirItems" class="w-full" />
+                                </UFormField>
+                            </div>
+                        </div>
+
+                    </div>
+
+                    <div class="flex items-center justify-between border-t px-6 py-4 rk-border-muted">
+                        <UButton v-if="hasActiveFilters" color="error" variant="ghost" icon="i-lucide-filter-x" @click="clearFilters">
+                            Limpiar
+                        </UButton>
+                        <span v-else />
+                        <UButton color="neutral" variant="solid" @click="filterOpen = false">Cerrar</UButton>
+                    </div>
+                </div>
+            </template>
+        </USlideover>
 
         <!-- ── Vista: Lista ───────────────────────────────────────────────── -->
         <div v-if="view === 'list'" class="rk-border-card rounded overflow-x-auto">
@@ -496,7 +618,7 @@ function availabilityColor(available: boolean) {
         <div v-if="view === 'cards'">
             <div
                 v-if="props.products.data.length > 0"
-                class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4"
+                class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5 gap-4"
             >
                 <div
                     v-for="product in props.products.data"
@@ -575,10 +697,11 @@ function availabilityColor(available: boolean) {
                     <div class="flex-1 overflow-y-auto px-6 py-5">
                         <UStepper v-model="createStep" :items="productStepItems" color="neutral" :linear="false" size="xs" class="w-full mb-6" />
 
+                        <Transition name="fade" mode="out-in">
                         <!-- Step 0: General -->
-                        <div v-if="createStep === 0" class="space-y-4">
+                        <div v-if="createStep === 0" key="create-step-0" class="space-y-4">
                             <UFormField label="Nombre" :error="createForm.errors.name">
-                                <UInput v-model="createForm.name" placeholder="Nombre del producto" class="w-full" />
+                                <UInput v-model="createForm.name" placeholder="Nombre del producto" maxlength="120" class="w-full" />
                             </UFormField>
 
                             <UFormField v-if="acceptsCategory" label="Categoría" :error="createForm.errors.category_id">
@@ -586,19 +709,19 @@ function availabilityColor(available: boolean) {
                             </UFormField>
 
                             <UFormField v-if="acceptsBrand" label="Marca" :error="createForm.errors.brand_id">
-                                <USelect v-model="createForm.brand_id" :items="brandItems" placeholder="Selecciona una marca (opcional)" class="w-full" />
+                                <USelect v-model="createForm.brand_id" :items="brandItems" placeholder="Selecciona una marca" class="w-full" />
                             </UFormField>
 
                             <UFormField label="Precio (Q)" :error="createForm.errors.price">
-                                <UInput v-model.number="createForm.price" type="number" step="0.01" min="0" class="w-full" />
+                                <UInput v-model.number="createForm.price" type="number" step="0.01" min="0.01" class="w-full" />
                             </UFormField>
 
                             <div class="flex gap-3">
                                 <UFormField label="Precio oferta (Q)" :error="createForm.errors.sale_price" class="flex-1">
-                                    <UInput v-model.number="createForm.sale_price" type="number" step="0.01" min="0" placeholder="Opcional" class="w-full" />
+                                    <UInput v-model.number="createForm.sale_price" type="number" step="0.01" min="0.01" placeholder="Opcional" class="w-full" />
                                 </UFormField>
                                 <UFormField label="Descuento (%)" :error="createForm.errors.sale_percentage" class="flex-1">
-                                    <UInput v-model.number="createForm.sale_percentage" type="number" step="0.01" min="0" max="99.99" placeholder="Opcional" class="w-full" />
+                                    <UInput v-model.number="createForm.sale_percentage" type="number" step="0.01" min="0.01" max="99.99" placeholder="Opcional" class="w-full" />
                                 </UFormField>
                             </div>
 
@@ -608,7 +731,7 @@ function availabilityColor(available: boolean) {
                         </div>
 
                         <!-- Step 1: Descripción -->
-                        <div v-else class="space-y-4">
+                        <div v-else key="create-step-1" class="space-y-4">
                             <div>
                                 <div class="flex items-center justify-between mb-1.5">
                                     <span class="text-sm font-medium rk-text-strong">Imagen</span>
@@ -629,17 +752,18 @@ function availabilityColor(available: boolean) {
                                         Generar
                                     </button>
                                 </div>
-                                <UTextarea v-model="createForm.description" placeholder="Descripción opcional" :rows="10" class="w-full" />
+                                <UTextarea v-model="createForm.description" placeholder="Descripción opcional" :rows="10" maxlength="2500" class="w-full" />
                                 <p v-if="createForm.errors.description" class="text-sm text-red-500 mt-1">{{ createForm.errors.description }}</p>
                             </div>
                         </div>
+                        </Transition>
                     </div>
 
                     <div class="flex justify-between gap-2 px-6 py-4 border-t rk-border-muted">
                         <UButton v-if="createStep === 0" variant="ghost" color="neutral" @click="createOpen = false">Cancelar</UButton>
                         <UButton v-else icon="i-lucide-arrow-left" color="neutral" variant="outline" @click="createStep = 0">Regresar</UButton>
 
-                        <UButton v-if="createStep === 0" icon="i-lucide-arrow-right" trailing color="neutral" variant="solid" :disabled="!createForm.name" @click="createStep = 1">Continuar</UButton>
+                        <UButton v-if="createStep === 0" icon="i-lucide-arrow-right" trailing color="neutral" variant="solid" :disabled="!createStep0Valid" @click="createStep = 1">Continuar</UButton>
                         <UButton v-else color="neutral" variant="solid" :loading="createForm.processing" @click="create">Guardar</UButton>
                     </div>
                 </div>
@@ -658,10 +782,11 @@ function availabilityColor(available: boolean) {
                     <div class="flex-1 overflow-y-auto px-6 py-5">
                         <UStepper v-model="editStep" :items="productStepItems" color="neutral" :linear="false" size="xs" class="w-full mb-6" />
 
+                        <Transition name="fade" mode="out-in">
                         <!-- Step 0: General -->
-                        <div v-if="editStep === 0" class="space-y-4">
+                        <div v-if="editStep === 0" key="edit-step-0" class="space-y-4">
                             <UFormField label="Nombre" :error="editForm.errors.name">
-                                <UInput v-model="editForm.name" placeholder="Nombre del producto" class="w-full" />
+                                <UInput v-model="editForm.name" placeholder="Nombre del producto" maxlength="120" class="w-full" />
                             </UFormField>
 
                             <UFormField v-if="acceptsCategory" label="Categoría" :error="editForm.errors.category_id">
@@ -669,19 +794,19 @@ function availabilityColor(available: boolean) {
                             </UFormField>
 
                             <UFormField v-if="acceptsBrand" label="Marca" :error="editForm.errors.brand_id">
-                                <USelect v-model="editForm.brand_id" :items="brandItems" placeholder="Selecciona una marca (opcional)" class="w-full" />
+                                <USelect v-model="editForm.brand_id" :items="brandItems" placeholder="Selecciona una marca" class="w-full" />
                             </UFormField>
 
                             <UFormField label="Precio (Q)" :error="editForm.errors.price">
-                                <UInput v-model.number="editForm.price" type="number" step="0.01" min="0" class="w-full" />
+                                <UInput v-model.number="editForm.price" type="number" step="0.01" min="0.01" class="w-full" />
                             </UFormField>
 
                             <div class="flex gap-3">
                                 <UFormField label="Precio oferta (Q)" :error="editForm.errors.sale_price" class="flex-1">
-                                    <UInput v-model.number="editForm.sale_price" type="number" step="0.01" min="0" placeholder="Opcional" class="w-full" />
+                                    <UInput v-model.number="editForm.sale_price" type="number" step="0.01" min="0.01" placeholder="Opcional" class="w-full" />
                                 </UFormField>
                                 <UFormField label="Descuento (%)" :error="editForm.errors.sale_percentage" class="flex-1">
-                                    <UInput v-model.number="editForm.sale_percentage" type="number" step="0.01" min="0" max="99.99" placeholder="Opcional" class="w-full" />
+                                    <UInput v-model.number="editForm.sale_percentage" type="number" step="0.01" min="0.01" max="99.99" placeholder="Opcional" class="w-full" />
                                 </UFormField>
                             </div>
 
@@ -691,7 +816,7 @@ function availabilityColor(available: boolean) {
                         </div>
 
                         <!-- Step 1: Descripción -->
-                        <div v-else class="space-y-4">
+                        <div v-else key="edit-step-1" class="space-y-4">
                             <div>
                                 <div class="flex items-center justify-between mb-1.5">
                                     <span class="text-sm font-medium rk-text-strong">Imagen</span>
@@ -716,17 +841,18 @@ function availabilityColor(available: boolean) {
                                         Generar
                                     </button>
                                 </div>
-                                <UTextarea v-model="editForm.description" placeholder="Descripción opcional" :rows="10" class="w-full" />
+                                <UTextarea v-model="editForm.description" placeholder="Descripción opcional" :rows="10" maxlength="2500" class="w-full" />
                                 <p v-if="editForm.errors.description" class="text-sm text-red-500 mt-1">{{ editForm.errors.description }}</p>
                             </div>
                         </div>
+                        </Transition>
                     </div>
 
                     <div class="flex justify-between gap-2 px-6 py-4 border-t rk-border-muted">
                         <UButton v-if="editStep === 0" variant="ghost" color="neutral" @click="editOpen = false">Cancelar</UButton>
                         <UButton v-else icon="i-lucide-arrow-left" color="neutral" variant="outline" @click="editStep = 0">Regresar</UButton>
 
-                        <UButton v-if="editStep === 0" icon="i-lucide-arrow-right" trailing color="neutral" variant="solid" :disabled="!editForm.name" @click="editStep = 1">Continuar</UButton>
+                        <UButton v-if="editStep === 0" icon="i-lucide-arrow-right" trailing color="neutral" variant="solid" :disabled="!editStep0Valid" @click="editStep = 1">Continuar</UButton>
                         <UButton v-else color="neutral" variant="solid" :loading="editForm.processing" @click="update">Guardar</UButton>
                     </div>
                 </div>
@@ -760,5 +886,15 @@ function availabilityColor(available: boolean) {
 .btn-ai-gradient {
     background: linear-gradient(135deg, #60a5fa, #8b5cf6, #ec4899);
     color: white;
+}
+
+.fade-enter-active,
+.fade-leave-active {
+    transition: opacity 0.15s ease;
+}
+
+.fade-enter-from,
+.fade-leave-to {
+    opacity: 0;
 }
 </style>

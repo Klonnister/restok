@@ -53,7 +53,7 @@ interface PaginationMeta {
 
 const props = defineProps<{
     bundles: { data: Bundle[], meta: PaginationMeta }
-    filters: { search?: string; is_active?: string }
+    filters: { search?: string; is_active?: string; on_sale?: string; price_min?: string; price_max?: string }
     stats:   { total: number; active: number; inactive: number }
 }>()
 
@@ -88,31 +88,52 @@ const slideoverUi   = computed(() => isMobile.value ? { content: 'rounded-t-2xl'
 // ─── Filtros server-side ─────────────────────────────────────────────────────
 
 const search         = ref(props.filters.search    ?? '')
-const isActiveFilter = ref<string | null>(props.filters.is_active ?? null)
+const isActiveFilter = ref<string | null>(props.filters.is_active  ?? null)
+const onSale         = ref<string | null>(props.filters.on_sale    ?? null)
+const priceMin       = ref(props.filters.price_min ?? '')
+const priceMax       = ref(props.filters.price_max ?? '')
+
+const onSaleFilterItems = [
+    { label: 'En oferta',  value: '1' },
+    { label: 'Sin oferta', value: '0' },
+]
 
 const hasActiveFilters = computed(() =>
-    !!search.value || isActiveFilter.value !== null
+    !!search.value || isActiveFilter.value !== null || onSale.value !== null || !!priceMin.value || !!priceMax.value
 )
 
 function clearFilters() {
-    search.value = ''
+    search.value         = ''
     isActiveFilter.value = null
+    onSale.value         = null
+    priceMin.value       = ''
+    priceMax.value       = ''
     applyFilters()
 }
 
 let searchTimer: ReturnType<typeof setTimeout>
+let priceTimer:  ReturnType<typeof setTimeout>
 
 watch(search, () => {
     clearTimeout(searchTimer)
     searchTimer = setTimeout(applyFilters, 350)
 })
 
+watch([priceMin, priceMax], () => {
+    clearTimeout(priceTimer)
+    priceTimer = setTimeout(applyFilters, 500)
+})
+
 watch(isActiveFilter, applyFilters)
+watch(onSale,         applyFilters)
 
 function applyFilters() {
     router.get('/combos', {
         search:    search.value || undefined,
         is_active: isActiveFilter.value ?? undefined,
+        on_sale:   onSale.value ?? undefined,
+        price_min: priceMin.value || undefined,
+        price_max: priceMax.value || undefined,
         page:      1,
     }, { preserveState: true, preserveScroll: true, replace: true })
 }
@@ -121,6 +142,9 @@ function goToPage(n: number) {
     router.get('/combos', {
         search:    search.value || undefined,
         is_active: isActiveFilter.value ?? undefined,
+        on_sale:   onSale.value ?? undefined,
+        price_min: priceMin.value || undefined,
+        price_max: priceMax.value || undefined,
         page:      n,
     }, { preserveState: true, preserveScroll: false })
 }
@@ -381,7 +405,7 @@ function destroy() {
         </div>
 
         <!-- Filtros -->
-        <div class="mb-4 flex flex-col items-start gap-3 sm:flex-row sm:items-center">
+        <div class="mb-4 flex flex-wrap items-center gap-3">
             <UInput v-model="search" placeholder="Buscar combo" icon="i-lucide-search" class="w-full sm:max-w-sm" />
             <USelect
                 v-model="isActiveFilter"
@@ -392,6 +416,17 @@ function destroy() {
                 placeholder="Por estado"
                 class="w-full sm:w-36"
             />
+            <USelect
+                v-model="onSale"
+                :items="onSaleFilterItems"
+                class="w-full sm:w-36"
+                placeholder="Oferta"
+            />
+            <div class="flex items-center gap-1.5">
+                <UInput v-model="priceMin" type="number" min="0" step="0.01" placeholder="Precio mín" class="w-32" />
+                <span class="text-sm rk-text-muted">—</span>
+                <UInput v-model="priceMax" type="number" min="0" step="0.01" placeholder="Precio máx" class="w-32" />
+            </div>
             <UButton
                 v-if="hasActiveFilters"
                 icon="i-lucide-filter-x"
@@ -587,7 +622,7 @@ function destroy() {
                             <UFormField label="Activo">
                                 <USwitch
                                     v-model="createForm.is_active"
-                                    @update:model-value="v => { if (v) createForm.disabled_at = '' }"
+                                    @update:model-value="(v: boolean) => { if (v) createForm.disabled_at = '' }"
                                 />
                             </UFormField>
 
@@ -732,7 +767,7 @@ function destroy() {
                             <UFormField label="Activo">
                                 <USwitch
                                     v-model="editForm.is_active"
-                                    @update:model-value="v => { if (v) editForm.disabled_at = '' }"
+                                    @update:model-value="(v: boolean) => { if (v) editForm.disabled_at = '' }"
                                 />
                             </UFormField>
 
