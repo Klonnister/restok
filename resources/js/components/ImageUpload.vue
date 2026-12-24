@@ -5,6 +5,7 @@ const props = defineProps<{
     modelValue: File | null
     currentUrl?: string | null
     cleared?: boolean
+    height?: number
 }>()
 
 const emit = defineEmits<{
@@ -15,6 +16,9 @@ const emit = defineEmits<{
 const inputRef = ref<HTMLInputElement | null>(null)
 const isDragging = ref(false)
 const error = ref('')
+
+const previewHeight  = computed(() => `${props.height ?? 160}px`)
+const dropzoneHeight = computed(() => `${props.height ?? 128}px`)
 
 const preview = computed(() => {
     if (props.cleared) return null
@@ -63,7 +67,8 @@ function remove() {
         <!-- Vista previa -->
         <div
             v-if="preview"
-            class="relative w-full h-40 rounded-lg overflow-hidden rk-border-card"
+            class="relative w-full rounded-lg overflow-hidden rk-border-card"
+            :style="{ height: previewHeight }"
         >
             <img :src="preview" class="w-full h-full object-cover" alt="Vista previa" />
             <button
@@ -78,7 +83,8 @@ function remove() {
         <!-- Zona de drag & drop -->
         <div
             v-else
-            class="relative flex flex-col items-center justify-center gap-2 w-full h-32 rounded-lg border-2 border-dashed transition-colors cursor-pointer"
+            class="relative flex flex-col items-center justify-center gap-2 w-full rounded-lg border-2 border-dashed transition-colors cursor-pointer"
+            :style="{ height: dropzoneHeight }"
             :class="isDragging
                 ? 'border-zinc-500 bg-zinc-100 dark:bg-zinc-800'
                 : 'rk-border-muted hover:border-zinc-400 dark:hover:border-zinc-500'"
