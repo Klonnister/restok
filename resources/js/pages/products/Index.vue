@@ -629,7 +629,7 @@ function availabilityColor(available: boolean) {
                                         Generar
                                     </button>
                                 </div>
-                                <UTextarea v-model="createForm.description" placeholder="Descripción opcional" :rows="4" class="w-full" />
+                                <UTextarea v-model="createForm.description" placeholder="Descripción opcional" :rows="10" class="w-full" />
                                 <p v-if="createForm.errors.description" class="text-sm text-red-500 mt-1">{{ createForm.errors.description }}</p>
                             </div>
                         </div>
@@ -716,7 +716,7 @@ function availabilityColor(available: boolean) {
                                         Generar
                                     </button>
                                 </div>
-                                <UTextarea v-model="editForm.description" placeholder="Descripción opcional" :rows="4" class="w-full" />
+                                <UTextarea v-model="editForm.description" placeholder="Descripción opcional" :rows="10" class="w-full" />
                                 <p v-if="editForm.errors.description" class="text-sm text-red-500 mt-1">{{ editForm.errors.description }}</p>
                             </div>
                         </div>
