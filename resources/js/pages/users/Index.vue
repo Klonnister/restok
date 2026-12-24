@@ -6,10 +6,12 @@ import { useBreakpoints, breakpointsTailwind } from '@vueuse/core'
 import AppLayout from '@/layouts/app/AppLayout.vue'
 import StatCard from '@/components/StatCard.vue'
 import type { User } from '@/types'
+import { usePermissions } from '@/composables/usePermissions'
 
 defineOptions({ layout: AppLayout })
 
-const toast = useToast()
+const toast    = useToast()
+const { can }  = usePermissions()
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -25,7 +27,7 @@ interface PaginationMeta {
 const props = defineProps<{
     users:   { data: User[], meta: PaginationMeta }
     roles:   string[]
-    filters: { search?: string; status?: string; role?: string }
+    filters: { search?: string; status?: string; role?: string; sort_by?: string; sort_dir?: string }
     stats:   { total: number; pending: number; active: number; blocked: number }
 }>()
 
@@ -40,19 +42,41 @@ const stats = computed(() => [
 
 // ─── Responsive ───────────────────────────────────────────────────────────────
 
-const breakpoints   = useBreakpoints(breakpointsTailwind)
-const isMobile      = breakpoints.smaller('lg')
-const slideoverSide = computed(() => isMobile.value ? 'bottom' as const : 'right' as const)
-const slideoverUi   = computed(() => isMobile.value ? { content: 'rounded-t-2xl' } : {})
+const breakpoints       = useBreakpoints(breakpointsTailwind)
+const isMobile          = breakpoints.smaller('lg')
+const slideoverSide     = computed(() => isMobile.value ? 'bottom' as const : 'right' as const)
+const slideoverUi       = computed(() => isMobile.value ? { content: 'rounded-t-2xl' } : {})
+const filterSlideoverUi = computed(() => isMobile.value ? { content: 'rounded-t-2xl' } : { width: 'max-w-xs' })
 
 // ─── Filtros server-side ─────────────────────────────────────────────────────
 
-const search       = ref(props.filters.search ?? '')
-const filterStatus = ref<string | null>(props.filters.status ?? null)
-const filterRole   = ref<string | null>(props.filters.role   ?? null)
+const search       = ref(props.filters.search   ?? '')
+const filterStatus = ref<string | null>(props.filters.status  ?? null)
+const filterRole   = ref<string | null>(props.filters.role    ?? null)
+const sortBy       = ref(props.filters.sort_by  ?? 'created_at')
+const sortDir      = ref(props.filters.sort_dir ?? 'desc')
+
+const filterOpen = ref(false)
+
+const sortByItems = [
+    { label: 'Nombre',            value: 'name' },
+    { label: 'Email',             value: 'email' },
+    { label: 'Estado',            value: 'status' },
+    { label: 'Fecha de creación', value: 'created_at' },
+]
+
+const sortDirItems = [
+    { label: 'Ascendente',  value: 'asc' },
+    { label: 'Descendente', value: 'desc' },
+]
+
+const activeFiltersCount = computed(() => [
+    filterStatus.value !== null,
+    filterRole.value !== null,
+].filter(Boolean).length)
 
 const hasActiveFilters = computed(() =>
-    !!search.value || filterStatus.value !== null || filterRole.value !== null
+    !!search.value || activeFiltersCount.value > 0
 )
 
 function clearFilters() {
@@ -73,24 +97,30 @@ watch(search, () => {
     searchTimer = setTimeout(applyFilters, 350)
 })
 
-watch(filterStatus, () => applyFilters())
-watch(filterRole,   () => applyFilters())
+watch(filterStatus, applyFilters)
+watch(filterRole,   applyFilters)
+watch(sortBy,       applyFilters)
+watch(sortDir,      applyFilters)
 
 function applyFilters() {
     router.get('/usuarios', {
-        search: search.value || undefined,
-        status: filterStatus.value ?? undefined,
-        role:   filterRole.value   ?? undefined,
-        page:   1,
+        search:   search.value || undefined,
+        status:   filterStatus.value ?? undefined,
+        role:     filterRole.value   ?? undefined,
+        sort_by:  sortBy.value !== 'created_at' ? sortBy.value  : undefined,
+        sort_dir: sortDir.value !== 'desc'      ? sortDir.value : undefined,
+        page:     1,
     }, { preserveState: true, preserveScroll: true, replace: true })
 }
 
 function goToPage(n: number) {
     router.get('/usuarios', {
-        search: search.value || undefined,
-        status: filterStatus.value ?? undefined,
-        role:   filterRole.value   ?? undefined,
-        page:   n,
+        search:   search.value || undefined,
+        status:   filterStatus.value ?? undefined,
+        role:     filterRole.value   ?? undefined,
+        sort_by:  sortBy.value !== 'created_at' ? sortBy.value  : undefined,
+        sort_dir: sortDir.value !== 'desc'      ? sortDir.value : undefined,
+        page:     n,
     }, { preserveState: true, preserveScroll: false })
 }
 
@@ -210,7 +240,7 @@ function destroy() {
                 <h1 class="text-2xl font-bold rk-text-strong">Usuarios</h1>
                 <p class="mt-1 text-sm rk-text-muted">Gestión de acceso a la plataforma</p>
             </div>
-            <UButton color="neutral" variant="solid" icon="i-lucide-plus" @click="openCreate">
+            <UButton v-if="can('users.create')" color="neutral" variant="solid" icon="i-lucide-plus" @click="openCreate">
                 Nuevo usuario
             </UButton>
         </div>
@@ -226,29 +256,31 @@ function destroy() {
         </div>
 
         <!-- Filtros -->
-        <div class="mb-4 flex flex-col items-start gap-3 sm:flex-row sm:items-center">
+        <div class="mb-4 flex items-center gap-3">
             <UInput
+                type="search"
                 v-model="search"
-                placeholder="Buscar por nombre o email"
+                placeholder="Buscar por nombre o correo"
                 icon="i-lucide-search"
                 class="w-full sm:max-w-sm"
             />
-            <USelect
-                v-model="filterStatus"
-                :items="[
-                    { label: 'Pendientes', value: 'pending' },
-                    { label: 'Activos',    value: 'active' },
-                    { label: 'Bloqueados', value: 'blocked' },
-                ]"
-                placeholder="Por estado"
-                class="w-full sm:w-44"
-            />
-            <USelect
-                v-model="filterRole"
-                :items="roleFilterItems"
-                placeholder="Por rol"
-                class="w-full sm:w-48"
-            />
+            <UButton
+                icon="i-lucide-sliders-horizontal"
+                color="neutral"
+                variant="outline"
+                class="relative"
+                @click="filterOpen = true"
+            >
+                Filtros
+                <UBadge
+                    v-if="activeFiltersCount > 0"
+                    :label="String(activeFiltersCount)"
+                    color="neutral"
+                    variant="solid"
+                    size="xs"
+                    class="absolute -right-1.5 -top-1.5"
+                />
+            </UButton>
             <UButton
                 v-if="hasActiveFilters"
                 icon="i-lucide-filter-x"
@@ -257,6 +289,58 @@ function destroy() {
                 @click="clearFilters"
             />
         </div>
+
+        <!-- Slideover: Filtros y orden -->
+        <USlideover
+            v-model:open="filterOpen"
+            :side="slideoverSide"
+            :ui="filterSlideoverUi"
+        >
+            <template #content>
+                <div class="flex h-full flex-col">
+                    <div class="flex items-center justify-between border-b px-6 py-4 rk-border-muted">
+                        <h2 class="text-base font-semibold rk-text-strong">Filtros y orden</h2>
+                        <UButton icon="i-lucide-x" variant="ghost" size="sm" @click="filterOpen = false" />
+                    </div>
+
+                    <div class="flex-1 space-y-6 overflow-y-auto px-6 py-5">
+                        <div>
+                            <p class="mb-3 text-xs font-semibold uppercase tracking-wide rk-text-muted">Filtrar</p>
+                            <div class="space-y-3">
+                                <UFormField label="Por estado">
+                                    <USelect v-model="filterStatus" :items="statusOptions" placeholder="Todos" class="w-full" />
+                                </UFormField>
+                                <UFormField label="Por rol">
+                                    <USelect v-model="filterRole" :items="roleFilterItems" placeholder="Todos" class="w-full" />
+                                </UFormField>
+                            </div>
+                        </div>
+
+                        <USeparator />
+
+                        <div>
+                            <p class="mb-3 text-xs font-semibold uppercase tracking-wide rk-text-muted">Ordenar</p>
+                            <div class="space-y-3">
+                                <UFormField label="Ordenar por">
+                                    <USelect v-model="sortBy" :items="sortByItems" class="w-full" />
+                                </UFormField>
+                                <UFormField label="Dirección">
+                                    <USelect v-model="sortDir" :items="sortDirItems" class="w-full" />
+                                </UFormField>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center justify-between border-t px-6 py-4 rk-border-muted">
+                        <UButton v-if="hasActiveFilters" color="error" variant="ghost" icon="i-lucide-filter-x" @click="clearFilters">
+                            Limpiar
+                        </UButton>
+                        <span v-else />
+                        <UButton color="neutral" variant="solid" @click="filterOpen = false">Cerrar</UButton>
+                    </div>
+                </div>
+            </template>
+        </USlideover>
 
         <!-- Tabla -->
         <div class="overflow-x-auto rounded rk-border-card">
@@ -293,8 +377,8 @@ function destroy() {
                         </td>
                         <td class="px-4 py-3 text-right">
                             <div class="flex items-center justify-end gap-1">
-                                <UButton icon="i-lucide-pencil" size="xs" color="neutral" variant="ghost" @click="openEdit(user)" />
-                                <UButton icon="i-lucide-trash-2" size="xs" color="error" variant="ghost" @click="confirmDelete(user)" />
+                                <UButton v-if="can('users.update')" icon="i-lucide-pencil" size="xs" color="neutral" variant="ghost" @click="openEdit(user)" />
+                                <UButton v-if="can('users.delete')" icon="i-lucide-trash-2" size="xs" color="error" variant="ghost" @click="confirmDelete(user)" />
                             </div>
                         </td>
                     </tr>
@@ -329,15 +413,15 @@ function destroy() {
 
                     <div class="flex-1 space-y-4 overflow-y-auto px-6 py-5">
                         <UFormField label="Nombre" :error="createForm.errors.name">
-                            <UInput v-model="createForm.name" placeholder="Nombre completo" class="w-full" />
+                            <UInput v-model="createForm.name" placeholder="Nombre completo" maxlength="150" class="w-full" />
                         </UFormField>
 
                         <UFormField label="Email" :error="createForm.errors.email">
-                            <UInput v-model="createForm.email" type="email" placeholder="correo@ejemplo.com" class="w-full" />
+                            <UInput v-model="createForm.email" type="email" placeholder="correo@ejemplo.com" maxlength="150" class="w-full" />
                         </UFormField>
 
                         <UFormField label="Contraseña" :error="createForm.errors.password">
-                            <UInput v-model="createForm.password" type="password" placeholder="Mínimo 8 caracteres" class="w-full" />
+                            <UInput v-model="createForm.password" type="password" placeholder="Mínimo 8 caracteres" maxlength="255" class="w-full" />
                         </UFormField>
 
                         <UFormField label="Rol" :error="createForm.errors.role">
@@ -353,7 +437,7 @@ function destroy() {
                             :error="createForm.errors.notes"
                             :hint="createForm.status === 'blocked' ? 'Requerido al bloquear' : undefined"
                         >
-                            <UTextarea v-model="createForm.notes" placeholder="Motivo u observaciones" :rows="3" class="w-full" />
+                            <UTextarea v-model="createForm.notes" placeholder="Motivo u observaciones" maxlength="1000" :rows="3" class="w-full" />
                         </UFormField>
                     </div>
 
@@ -376,15 +460,15 @@ function destroy() {
 
                     <div class="flex-1 space-y-4 overflow-y-auto px-6 py-5">
                         <UFormField label="Nombre" :error="editForm.errors.name">
-                            <UInput v-model="editForm.name" placeholder="Nombre completo" class="w-full" />
+                            <UInput v-model="editForm.name" placeholder="Nombre completo" maxlength="150" class="w-full" />
                         </UFormField>
 
                         <UFormField label="Email" :error="editForm.errors.email">
-                            <UInput v-model="editForm.email" type="email" placeholder="correo@ejemplo.com" class="w-full" />
+                            <UInput v-model="editForm.email" type="email" placeholder="correo@ejemplo.com" maxlength="150" class="w-full" />
                         </UFormField>
 
                         <UFormField label="Contraseña" :error="editForm.errors.password" hint="Dejar vacío para no cambiarla">
-                            <UInput v-model="editForm.password" type="password" placeholder="Nueva contraseña" class="w-full" />
+                            <UInput v-model="editForm.password" type="password" placeholder="Nueva contraseña" maxlength="255" class="w-full" />
                         </UFormField>
 
                         <UFormField label="Rol" :error="editForm.errors.role">
@@ -400,7 +484,7 @@ function destroy() {
                             :error="editForm.errors.notes"
                             :hint="editForm.status === 'blocked' ? 'Requerido al bloquear' : undefined"
                         >
-                            <UTextarea v-model="editForm.notes" placeholder="Motivo u observaciones" :rows="3" class="w-full" />
+                            <UTextarea v-model="editForm.notes" placeholder="Motivo u observaciones" maxlength="1000" :rows="3" class="w-full" />
                         </UFormField>
                     </div>
 

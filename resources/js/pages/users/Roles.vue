@@ -129,9 +129,12 @@ const actionLabels: Record<string, string> = {
 }
 
 const specialPermissionLabels: Record<string, string> = {
-    'orders.fulfill':   'Gestionar estado',
-    'ai.text.create':   'Generar texto',
-    'ai.image.create':  'Generar imagen',
+    'orders.fulfill':      'Gestionar estado',
+    'ai.text.create':      'Generar texto',
+    'ai.image.create':     'Generar imagen',
+    'ai.templates.create': 'Gestionar plantillas',
+    'ai.tokens.read':      'Ver consumo de tokens',
+    'ai.usage.read':       'Ver historial de uso',
 }
 
 const permissionLabels = computed<Record<string, string>>(() => {

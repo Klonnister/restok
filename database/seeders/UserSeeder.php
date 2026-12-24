@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
+use Spatie\Permission\Models\Role;
 
 class UserSeeder extends Seeder
 {
@@ -44,5 +45,14 @@ class UserSeeder extends Seeder
         );
 
         $staff->syncRoles('staff');
+
+        $staffRole = Role::where('name', 'staff')->first();
+
+        if ($staffRole) {
+            User::factory(12)->create([
+                'status' => 'active',
+                'email_verified_at' => now(),
+            ])->each(fn ($u) => $u->syncRoles('staff'));
+        }
     }
 }

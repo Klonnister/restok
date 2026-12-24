@@ -16,7 +16,11 @@ class UserController extends Controller
 {
     public function index(Request $request): Response
     {
-        $filters = $request->only(['search', 'status', 'role']);
+        $filters = $request->only(['search', 'status', 'role', 'sort_by', 'sort_dir']);
+
+        $allowedSort = ['name', 'email', 'status', 'created_at'];
+        $sortBy = in_array($filters['sort_by'] ?? '', $allowedSort) ? $filters['sort_by'] : 'created_at';
+        $sortDir = in_array($filters['sort_dir'] ?? '', ['asc', 'desc']) ? $filters['sort_dir'] : 'desc';
 
         $query = User::with('roles')
             ->when($filters['search'] ?? '', fn ($q, $s) => $q->where(fn ($inner) => $inner->where('name', 'like', "%{$s}%")
@@ -25,7 +29,7 @@ class UserController extends Controller
             )
             ->when($filters['status'] ?? '', fn ($q, $s) => $q->where('status', $s))
             ->when($filters['role'] ?? '', fn ($q, $s) => $q->role($s))
-            ->orderBy('name');
+            ->orderBy($sortBy, $sortDir);
 
         $stats = [
             'total' => User::count(),
@@ -35,7 +39,7 @@ class UserController extends Controller
         ];
 
         return Inertia::render('users/Index', [
-            'users' => UserResource::collection($query->paginate(15)),
+            'users' => UserResource::collection($query->paginate(12)),
             'filters' => $filters,
             'stats' => $stats,
             'roles' => Role::orderBy('name')->pluck('name'),
