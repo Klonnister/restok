@@ -7,6 +7,7 @@ use App\Http\Requests\OrderRequest;
 use App\Http\Requests\OrderStatusRequest;
 use App\Http\Resources\OrderResource;
 use App\Models\Bundle;
+use App\Models\CompanyMeta;
 use App\Models\Coupon;
 use App\Models\Order;
 use App\Models\Product;
@@ -32,7 +33,8 @@ class OrderController extends Controller
             )
             ->when($filters['status'] ?? '', fn ($q, $s) => $q->where('status', $s))
             ->when($filters['fulfillment_type'] ?? '', fn ($q, $s) => $q->where('fulfillment_type', $s))
-            ->orderBy($sortBy, $sortDir);
+            ->orderBy($sortBy, $sortDir)
+            ->orderBy('id', 'desc');
 
         $stats = [
             'total' => Order::count(),
@@ -45,6 +47,7 @@ class OrderController extends Controller
             'orders' => OrderResource::collection($query->paginate(12)),
             'filters' => $filters,
             'stats' => $stats,
+            'fulfillment_types' => CompanyMeta::activeFulfillmentTypes(),
             'bundles' => Bundle::where('is_active', true)->with('media')->orderBy('name')->get()->map(fn ($b) => [
                 'id' => $b->id,
                 'name' => $b->name,

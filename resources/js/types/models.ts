@@ -20,7 +20,6 @@ export type ProductType = {
     accepts_orders: boolean
     accepts_brand: boolean
     accepts_category: boolean
-    accepts_dine_in: boolean
     name: string
 }
 

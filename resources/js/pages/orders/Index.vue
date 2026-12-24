@@ -12,7 +12,6 @@ defineOptions({ layout: AppLayout })
 
 const toast = useToast()
 const { can } = usePermissions()
-const acceptsDineIn = true
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -30,10 +29,11 @@ type ProductOption  = { id: number; name: string; price: number; sale_price: num
 // ─── Props ────────────────────────────────────────────────────────────────────
 
 const props = defineProps<{
-    orders:  { data: Order[], meta: PaginationMeta }
-    bundles: SimpleBundle[]
-    filters: { search?: string; status?: string; fulfillment_type?: string; sort_by?: string; sort_dir?: string }
-    stats:   { total: number; pending: number; preparing: number; ready: number }
+    orders:            { data: Order[], meta: PaginationMeta }
+    bundles:           SimpleBundle[]
+    filters:           { search?: string; status?: string; fulfillment_type?: string; sort_by?: string; sort_dir?: string }
+    stats:             { total: number; pending: number; preparing: number; ready: number }
+    fulfillment_types: { value: string; label: string }[]
 }>()
 
 // ─── Vista ────────────────────────────────────────────────────────────────────
@@ -174,7 +174,10 @@ function updateStatus(order: Order, status: string) {
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
 function formatDate(iso: string) {
-    return new Date(iso).toLocaleDateString('es-GT', { day: '2-digit', month: 'short', year: 'numeric' })
+    return new Date(iso).toLocaleString('es-GT', {
+        day: '2-digit', month: '2-digit', year: 'numeric',
+        hour: '2-digit', minute: '2-digit', hour12: true,
+    })
 }
 
 function formatPrice(n: number) {
@@ -191,11 +194,7 @@ const createCouponError    = ref('')
 const isVerifyingCreate    = ref(false)
 let   createCouponDebounce: ReturnType<typeof setTimeout> | undefined
 
-const editCouponInput    = ref('')
-const editCouponVerified = ref<VerifiedCoupon | null>(null)
-const editCouponError    = ref('')
-const isVerifyingEdit    = ref(false)
-let   editCouponDebounce: ReturnType<typeof setTimeout> | undefined
+const editOrderCoupon = ref<VerifiedCoupon | null>(null)
 
 async function checkCoupon(
     code: string,
@@ -232,15 +231,6 @@ watch(createCouponInput, (v) => {
     }, 450)
 })
 
-watch(editCouponInput, (v) => {
-    clearTimeout(editCouponDebounce)
-    editCouponVerified.value = null
-    if (v.length < 4) { editCouponError.value = ''; return }
-    editCouponDebounce = setTimeout(() => {
-        checkCoupon(v, c => { editCouponVerified.value = c }, e => { editCouponError.value = e }, l => { isVerifyingEdit.value = l })
-    }, 450)
-})
-
 function clearCreateCoupon() {
     clearTimeout(createCouponDebounce)
     createCouponInput.value    = ''
@@ -249,13 +239,6 @@ function clearCreateCoupon() {
     isVerifyingCreate.value    = false
 }
 
-function clearEditCoupon() {
-    clearTimeout(editCouponDebounce)
-    editCouponInput.value    = ''
-    editCouponVerified.value = null
-    editCouponError.value    = ''
-    isVerifyingEdit.value    = false
-}
 
 // ─── Búsqueda asíncrona de productos ─────────────────────────────────────────
 
@@ -378,18 +361,13 @@ function clearEditCustomer() {
     clearCustomerSearch()
 }
 
-const fulfillmentOptions = [
-    { label: 'Para comer aquí', value: 'dine_in' },
-    { label: 'Para llevar',     value: 'takeout' },
-]
-
 const createTotal = computed(() =>
     createForm.items.reduce((sum, i) => sum + i.unit_price * i.quantity, 0)
 )
 
 function openCreate() {
     createForm.reset()
-    createForm.fulfillment_type  = 'dine_in'
+    createForm.fulfillment_type  = props.fulfillment_types[0]?.value ?? 'pickup'
     createSelectedCustomer.value = null
     clearCustomerSearch()
     clearSearch()
@@ -483,7 +461,6 @@ const editForm = useForm({
     customer_id:      null as number | null,
     fulfillment_type: 'dine_in',
     notes:            '',
-    coupon_code:      null as string | null,
     items:            [] as FormItem[],
 })
 
@@ -496,7 +473,6 @@ function openEdit(order: Order) {
     editForm.customer_id      = order.customer?.id ?? null
     editForm.fulfillment_type = order.fulfillment_type
     editForm.notes            = order.notes ?? ''
-    editForm.coupon_code      = order.coupon_code
     editForm.items            = order.items.map(i => ({
         type:          i.type as 'product' | 'bundle',
         product_id:    i.product_id,
@@ -509,13 +485,11 @@ function openEdit(order: Order) {
     editSelectedCustomer.value = order.customer
         ? { id: order.customer.id, name: order.customer.name, phone: order.customer.phone }
         : null
+    editOrderCoupon.value = (order.coupon_code && order.coupon_discount != null)
+        ? { code: order.coupon_code, discount: order.coupon_discount! }
+        : null
     clearCustomerSearch()
     clearSearch()
-    clearEditCoupon()
-    if (order.coupon_code && order.coupon_discount !== null) {
-        editCouponInput.value    = order.coupon_code
-        editCouponVerified.value = { code: order.coupon_code, discount: order.coupon_discount! }
-    }
     bundleQuery.value = ''
     editAddType.value = 'product'
     editOpen.value    = true
@@ -549,7 +523,7 @@ function update() {
             customer_id:      data.customer_id,
             fulfillment_type: data.fulfillment_type,
             notes:            data.notes || null,
-            coupon_code:      editCouponVerified.value?.code ?? null,
+            coupon_code:      editOrderCoupon.value?.code ?? null,
             items: data.items.map(i => ({
                 type:       i.type,
                 product_id: i.product_id,
@@ -693,13 +667,10 @@ function fulfill() {
                                         class="w-full"
                                     />
                                 </UFormField>
-                                <UFormField v-if="acceptsDineIn" label="Tipo de entrega">
+                                <UFormField label="Tipo de entrega">
                                     <USelect
                                         v-model="filterFulfillment"
-                                        :items="[
-                                            { label: 'Para comer aquí', value: 'dine_in' },
-                                            { label: 'Para llevar',     value: 'takeout' },
-                                        ]"
+                                        :items="props.fulfillment_types"
                                         placeholder="Todos"
                                         class="w-full"
                                     />
@@ -752,7 +723,7 @@ function fulfill() {
                         :key="order.id"
                         class="border-b last:border-0 rk-border-muted"
                     >
-                        <td class="px-4 py-3 font-mono text-xs rk-text-muted">#{{ order.id }}</td>
+                        <td class="px-4 py-3 font-mono text-base font-bold rk-text-strong">#{{ order.id }}</td>
                         <td class="px-4 py-3">
                             <p class="rk-text-strong">{{ order.customer?.name ?? '—' }}</p>
                             <p v-if="order.customer?.phone" class="text-xs rk-text-muted">{{ order.customer.phone }}</p>
@@ -763,7 +734,7 @@ function fulfill() {
                             <p v-if="order.coupon_code" class="text-xs text-green-600 dark:text-green-400">Cupón {{ order.coupon_code }}</p>
                         </td>
                         <td class="px-4 py-3 rk-text-muted">
-                            <span v-if="acceptsDineIn">{{ order.fulfillment_label }}</span>
+                            {{ order.fulfillment_label }}
                         </td>
                         <td class="px-4 py-3">
                             <USelect
@@ -849,7 +820,7 @@ function fulfill() {
                     <!-- Info -->
                     <div class="flex flex-1 flex-col gap-1 p-3 text-xs">
                         <div class="flex items-center justify-between rk-text-muted">
-                            <span v-if="acceptsDineIn">{{ order.fulfillment_label }}</span>
+                            <span>{{ order.fulfillment_label }}</span>
                             <span>{{ order.items.length }} item{{ order.items.length !== 1 ? 's' : '' }}</span>
                         </div>
                         <div class="mt-auto flex items-center justify-between border-t pt-2 rk-border-muted">
@@ -897,7 +868,7 @@ function fulfill() {
                                 <p class="rk-text-strong">{{ detailOrder.customer?.name ?? '—' }}</p>
                                 <p v-if="detailOrder.customer?.phone" class="text-xs rk-text-muted">{{ detailOrder.customer.phone }}</p>
                             </div>
-                            <div v-if="acceptsDineIn">
+                            <div>
                                 <p class="mb-0.5 text-xs rk-text-muted">Tipo de entrega</p>
                                 <p class="rk-text-strong">{{ detailOrder.fulfillment_label }}</p>
                             </div>
@@ -1030,11 +1001,10 @@ function fulfill() {
                             </div>
                         </UFormField>
 
-                        <UFormField v-if="acceptsDineIn" label="Tipo de entrega" :error="createForm.errors.fulfillment_type">
+                        <UFormField label="Tipo de entrega" :error="createForm.errors.fulfillment_type">
                             <USelect
                                 v-model="createForm.fulfillment_type"
-                                :items="fulfillmentOptions"
-                                value-key="value"
+                                :items="props.fulfillment_types"
                                 class="w-full"
                             />
                         </UFormField>
@@ -1151,7 +1121,10 @@ function fulfill() {
                                         </div>
                                         <div class="min-w-0 flex-1">
                                             <p class="truncate text-sm rk-text-strong">{{ item.name }}</p>
-                                            <p class="text-xs rk-text-muted">{{ formatPrice(item.unit_price) }} c/u</p>
+                                            <p class="text-xs rk-text-muted">
+                                                {{ formatPrice(item.unit_price) }} c/u
+                                                <span class="ml-1.5 font-semibold rk-text-strong">{{ formatPrice(item.unit_price * item.quantity) }}</span>
+                                            </p>
                                         </div>
                                         <UInput v-model.number="item.quantity" type="number" min="1" max="99" class="w-20" />
                                         <UButton icon="i-lucide-x" size="xs" color="error" variant="ghost" @click="removeItem(i)" />
@@ -1240,10 +1213,10 @@ function fulfill() {
                             </div>
                         </UFormField>
 
-                        <UFormField v-if="acceptsDineIn" label="Tipo de entrega" :error="editForm.errors.fulfillment_type">
+                        <UFormField label="Tipo de entrega" :error="editForm.errors.fulfillment_type">
                             <USelect
                                 v-model="editForm.fulfillment_type"
-                                :items="fulfillmentOptions"
+                                :items="props.fulfillment_types"
                                 class="w-full"
                             />
                         </UFormField>
@@ -1252,24 +1225,15 @@ function fulfill() {
                             <UTextarea v-model="editForm.notes" placeholder="Instrucciones especiales..." :rows="2" class="w-full" />
                         </UFormField>
 
-                        <UFormField label="Cupón de descuento" :error="editCouponError || editForm.errors.coupon_code">
-                            <div v-if="editCouponVerified" class="flex items-center gap-2 rounded border px-3 py-2 rk-border-card">
+                        <UFormField label="Cupón de descuento">
+                            <div v-if="editOrderCoupon" class="flex items-center gap-2 rounded border px-3 py-2 rk-border-card">
                                 <UIcon name="i-lucide-ticket-percent" class="h-4 w-4 shrink-0 text-green-600 dark:text-green-400" />
                                 <div class="min-w-0 flex-1">
-                                    <p class="font-mono text-sm font-semibold tracking-widest rk-text-strong">{{ editCouponVerified.code }}</p>
-                                    <p class="text-xs text-green-600 dark:text-green-400">{{ editCouponVerified.discount }}% de descuento aplicado</p>
+                                    <p class="font-mono text-sm font-semibold tracking-widest rk-text-strong">{{ editOrderCoupon.code }}</p>
+                                    <p class="text-xs text-green-600 dark:text-green-400">{{ editOrderCoupon.discount }}% de descuento aplicado</p>
                                 </div>
-                                <UButton icon="i-lucide-x" size="xs" color="neutral" variant="ghost" @click="clearEditCoupon" />
                             </div>
-                            <div v-else>
-                                <UInput
-                                    v-model="editCouponInput"
-                                    class="w-full font-mono uppercase"
-                                    maxlength="10"
-                                    placeholder="Ej. VERANO24"
-                                />
-                                <p v-if="isVerifyingEdit" class="mt-1 text-xs rk-text-muted">Verificando cupón...</p>
-                            </div>
+                            <p v-else class="text-sm rk-text-muted">Sin cupón aplicado</p>
                         </UFormField>
 
                         <UFormField label="Items" :error="(editForm.errors as any).items">
@@ -1360,7 +1324,10 @@ function fulfill() {
                                         </div>
                                         <div class="min-w-0 flex-1">
                                             <p class="truncate text-sm rk-text-strong">{{ item.name }}</p>
-                                            <p class="text-xs rk-text-muted">{{ formatPrice(item.unit_price) }} c/u</p>
+                                            <p class="text-xs rk-text-muted">
+                                                {{ formatPrice(item.unit_price) }} c/u
+                                                <span class="ml-1.5 font-semibold rk-text-strong">{{ formatPrice(item.unit_price * item.quantity) }}</span>
+                                            </p>
                                         </div>
                                         <UInput v-model.number="item.quantity" type="number" min="1" max="99" class="w-20" />
                                         <UButton icon="i-lucide-x" size="xs" color="error" variant="ghost" @click="removeEditItem(i)" />
@@ -1368,21 +1335,21 @@ function fulfill() {
                                 </div>
 
                                 <div v-if="editForm.items.length > 0" class="space-y-1 border-t pt-3 rk-border-muted">
-                                    <div v-if="editCouponVerified" class="flex items-center justify-between text-sm rk-text-muted">
+                                    <div v-if="editOrderCoupon" class="flex items-center justify-between text-sm rk-text-muted">
                                         <span>Subtotal</span>
                                         <span>{{ formatPrice(editTotal) }}</span>
                                     </div>
-                                    <div v-if="editCouponVerified" class="flex items-center justify-between text-sm text-green-600 dark:text-green-400">
+                                    <div v-if="editOrderCoupon" class="flex items-center justify-between text-sm text-green-600 dark:text-green-400">
                                         <span class="flex items-center gap-1">
                                             <UIcon name="i-lucide-ticket-percent" class="h-3.5 w-3.5" />
-                                            Cupón {{ editCouponVerified.code }} ({{ editCouponVerified.discount }}%)
+                                            Cupón {{ editOrderCoupon.code }} ({{ editOrderCoupon.discount }}%)
                                         </span>
-                                        <span>-{{ formatPrice(editTotal * editCouponVerified.discount / 100) }}</span>
+                                        <span>-{{ formatPrice(editTotal * editOrderCoupon.discount / 100) }}</span>
                                     </div>
                                     <div class="flex items-center justify-between">
                                         <span class="text-sm font-semibold rk-text-strong">Total</span>
                                         <span class="text-base font-bold rk-text-strong">
-                                            {{ formatPrice(editCouponVerified ? editTotal * (1 - editCouponVerified.discount / 100) : editTotal) }}
+                                            {{ formatPrice(editOrderCoupon ? editTotal * (1 - editOrderCoupon.discount / 100) : editTotal) }}
                                         </span>
                                     </div>
                                 </div>
@@ -1419,10 +1386,10 @@ function fulfill() {
                             />
                         </UFormField>
 
-                        <UFormField v-if="acceptsDineIn" label="Tipo de entrega" :error="fulfillForm.errors.fulfillment_type">
+                        <UFormField label="Tipo de entrega" :error="fulfillForm.errors.fulfillment_type">
                             <USelect
                                 v-model="fulfillForm.fulfillment_type"
-                                :items="fulfillmentOptions"
+                                :items="props.fulfillment_types"
                                 class="w-full"
                             />
                         </UFormField>

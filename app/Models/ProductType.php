@@ -10,7 +10,7 @@ class ProductType extends Model
 {
     use HasFactory;
 
-    protected $fillable = ['code', 'icon', 'accepts_orders', 'accepts_brand', 'accepts_category', 'accepts_dine_in', 'name'];
+    protected $fillable = ['code', 'icon', 'accepts_orders', 'accepts_brand', 'accepts_category', 'name'];
 
     protected function casts(): array
     {
@@ -18,7 +18,6 @@ class ProductType extends Model
             'accepts_orders' => 'boolean',
             'accepts_brand' => 'boolean',
             'accepts_category' => 'boolean',
-            'accepts_dine_in' => 'boolean',
         ];
     }
 

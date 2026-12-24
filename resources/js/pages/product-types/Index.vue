@@ -62,7 +62,7 @@ const filtered = computed(() => {
 
 const createOpen = ref(false)
 
-const createForm = useForm({ code: '', icon: '', accepts_orders: true, accepts_brand: true, accepts_category: true, accepts_dine_in: true, name: '' })
+const createForm = useForm({ code: '', icon: '', accepts_orders: true, accepts_brand: true, accepts_category: true, name: '' })
 
 const createValid = computed(() => !!createForm.code && !!createForm.name)
 
@@ -90,7 +90,7 @@ function create() {
 const editOpen  = ref(false)
 const editingId = ref<number | null>(null)
 
-const editForm = useForm({ code: '', icon: '', accepts_orders: true, accepts_brand: true, accepts_category: true, accepts_dine_in: true, name: '' })
+const editForm = useForm({ code: '', icon: '', accepts_orders: true, accepts_brand: true, accepts_category: true, name: '' })
 
 const editValid = computed(() => !!editForm.code && !!editForm.name)
 
@@ -101,7 +101,6 @@ function openEdit(productType: ProductType) {
     editForm.accepts_orders      = productType.accepts_orders
     editForm.accepts_brand       = productType.accepts_brand
     editForm.accepts_category    = productType.accepts_category
-    editForm.accepts_dine_in     = productType.accepts_dine_in
     editForm.name                = productType.name
     editOpen.value               = true
 }
@@ -206,7 +205,6 @@ function destroy() {
                         <th class="px-4 py-3 text-center font-normal rk-text-muted">Pedidos</th>
                         <th class="px-4 py-3 text-center font-normal rk-text-muted">Marcas</th>
                         <th class="px-4 py-3 text-center font-normal rk-text-muted">Categorías</th>
-                        <th class="px-4 py-3 text-center font-normal rk-text-muted">Comer aquí</th>
                         <th class="px-4 py-3 text-right font-normal rk-text-muted">Acciones</th>
                     </tr>
                 </thead>
@@ -235,11 +233,6 @@ function destroy() {
                         <td class="px-4 py-3 text-center">
                             <UBadge :color="pt.accepts_category ? 'success' : 'neutral'" variant="subtle" size="sm">
                                 {{ pt.accepts_category ? 'Sí' : 'No' }}
-                            </UBadge>
-                        </td>
-                        <td class="px-4 py-3 text-center">
-                            <UBadge :color="pt.accepts_dine_in ? 'success' : 'neutral'" variant="subtle" size="sm">
-                                {{ pt.accepts_dine_in ? 'Sí' : 'No' }}
                             </UBadge>
                         </td>
                         <td class="px-4 py-3 text-right">
@@ -292,9 +285,6 @@ function destroy() {
                             <UBadge :color="pt.accepts_category ? 'success' : 'neutral'" variant="subtle" size="xs">
                                 {{ pt.accepts_category ? 'Categorías' : 'Sin categorías' }}
                             </UBadge>
-                            <UBadge :color="pt.accepts_dine_in ? 'success' : 'neutral'" variant="subtle" size="xs">
-                                {{ pt.accepts_dine_in ? 'Comer aquí' : 'Solo llevar' }}
-                            </UBadge>
                         </div>
                     </div>
                 </div>
@@ -342,9 +332,6 @@ function destroy() {
                             <USwitch v-model="createForm.accepts_category" />
                         </UFormField>
 
-                        <UFormField label="Acepta consumo en el lugar">
-                            <USwitch v-model="createForm.accepts_dine_in" />
-                        </UFormField>
                     </div>
 
                     <div class="flex justify-end gap-2 border-t px-6 py-4 rk-border-muted">
@@ -395,9 +382,6 @@ function destroy() {
                             <USwitch v-model="editForm.accepts_category" />
                         </UFormField>
 
-                        <UFormField label="Acepta consumo en el lugar">
-                            <USwitch v-model="editForm.accepts_dine_in" />
-                        </UFormField>
                     </div>
 
                     <div class="flex justify-end gap-2 border-t px-6 py-4 rk-border-muted">

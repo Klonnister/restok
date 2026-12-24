@@ -49,7 +49,7 @@ class HandleInertiaRequests extends Middleware
                     : [],
             ],
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
-            'productTypes' => ProductType::orderBy('id')->get(['id', 'code', 'icon', 'name', 'accepts_orders', 'accepts_brand', 'accepts_category', 'accepts_dine_in']),
+            'productTypes' => ProductType::orderBy('id')->get(['id', 'code', 'icon', 'name', 'accepts_orders', 'accepts_brand', 'accepts_category']),
             'flash' => [
                 'error' => fn () => session('error'),
                 'success' => fn () => session('success'),

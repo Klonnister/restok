@@ -4,14 +4,16 @@ namespace App\Enums;
 
 enum FulfillmentType: string
 {
+    case Pickup = 'pickup';
     case DineIn = 'dine_in';
-    case Takeout = 'takeout';
+    case Delivery = 'delivery';
 
     public function label(): string
     {
         return match ($this) {
-            self::DineIn => 'Para comer aquí',
-            self::Takeout => 'Para llevar',
+            self::Pickup => 'Recoger en tienda',
+            self::DineIn => 'Consumir en tienda',
+            self::Delivery => 'A domicilio',
         };
     }
 }

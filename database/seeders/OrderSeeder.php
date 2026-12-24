@@ -28,7 +28,7 @@ class OrderSeeder extends Seeder
         Order::create([
             'customer_id' => $carlos->id,
             'status' => OrderStatus::Delivered,
-            'fulfillment_type' => FulfillmentType::Takeout,
+            'fulfillment_type' => FulfillmentType::Pickup,
             'order_type' => OrderType::Food,
             'notes' => null,
             'total' => 53.00,
