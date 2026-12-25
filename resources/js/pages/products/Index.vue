@@ -557,9 +557,9 @@ function updateAvailability(product: Product, value: string) {
                 <thead>
                     <tr class="border-b rk-border-muted">
                         <th class="text-left px-4 py-3 rk-text-muted font-normal">Producto</th>
+                        <th class="text-left px-4 py-3 rk-text-muted font-normal">Precio</th>
                         <th v-if="acceptsCategory" class="text-left px-4 py-3 rk-text-muted font-normal">Categoría</th>
                         <th v-if="acceptsBrand"    class="text-left px-4 py-3 rk-text-muted font-normal">Marca</th>
-                        <th class="text-right px-4 py-3 rk-text-muted font-normal">Precio</th>
                         <th class="text-center px-4 py-3 rk-text-muted font-normal">Disponible</th>
                         <th class="text-right px-4 py-3 rk-text-muted font-normal">Acciones</th>
                     </tr>
@@ -584,15 +584,15 @@ function updateAvailability(product: Product, value: string) {
                                 <span class="rk-text-strong">{{ product.name }}</span>
                             </div>
                         </td>
-                        <td v-if="acceptsCategory" class="px-4 py-3 rk-text-muted">{{ product.category?.name ?? '—' }}</td>
-                        <td v-if="acceptsBrand"    class="px-4 py-3 rk-text-muted">{{ product.brand?.name    ?? '—' }}</td>
-                        <td class="px-4 py-3 text-right">
+                        <td class="px-4 py-3">
                             <div v-if="product.sale_price">
                                 <p class="text-sm font-semibold text-green-600 dark:text-green-400">Q{{ product.sale_price.toFixed(2) }}</p>
                                 <p class="text-xs line-through rk-text-muted">Q{{ product.price.toFixed(2) }}</p>
                             </div>
                             <span v-else class="rk-text-strong">Q{{ product.price.toFixed(2) }}</span>
                         </td>
+                        <td v-if="acceptsCategory" class="px-4 py-3 rk-text-muted">{{ product.category?.name ?? '—' }}</td>
+                        <td v-if="acceptsBrand"    class="px-4 py-3 rk-text-muted">{{ product.brand?.name    ?? '—' }}</td>
                         <td class="px-4 py-3 text-center">
                             <USelect
                                 v-if="can('products.update')"
@@ -671,29 +671,37 @@ function updateAvailability(product: Product, value: string) {
                     </div>
 
                     <!-- Info -->
-                    <div class="p-3 flex flex-col gap-1 flex-1">
+                    <div class="p-3 flex flex-col gap-2 flex-1">
                         <p class="text-sm font-medium rk-text-strong leading-snug">{{ product.name }}</p>
-                        <p v-if="acceptsCategory && product.category" class="text-xs rk-text-muted">{{ product.category.name }}</p>
-                        <p v-if="acceptsBrand    && product.brand"    class="text-xs rk-text-muted">{{ product.brand.name }}</p>
 
-                        <div class="flex items-center justify-between mt-auto pt-2">
-                            <div>
-                                <span v-if="product.sale_price" class="text-sm font-semibold text-green-600 dark:text-green-400">Q{{ product.sale_price.toFixed(2) }}</span>
-                                <span :class="product.sale_price ? 'ml-1 text-xs line-through rk-text-muted' : 'text-sm font-semibold rk-text-strong'">
-                                    Q{{ product.price.toFixed(2) }}
-                                </span>
+                        <div class="flex flex-col gap-1.5 mt-auto pt-1 sm:flex-row sm:items-center sm:justify-between sm:gap-2">
+                            <div class="flex items-baseline gap-1.5">
+                                <p class="text-lg font-bold" :class="product.sale_price ? 'text-green-600 dark:text-green-400' : 'rk-text-strong'">
+                                    Q{{ (product.sale_price ?? product.price).toFixed(2) }}
+                                </p>
+                                <p v-if="product.sale_price" class="text-xs line-through rk-text-muted">Q{{ product.price.toFixed(2) }}</p>
                             </div>
                             <USelect
                                 v-if="can('products.update')"
                                 :model-value="product.is_available ? '1' : '0'"
                                 :items="availabilityOptions"
-                                size="sm"
-                                class="w-36"
+                                size="xs"
+                                class="w-28 shrink-0"
                                 @update:model-value="(v: string) => updateAvailability(product, v)"
                             />
-                            <UBadge v-else :color="availabilityColor(product.is_available)" variant="subtle" size="xs">
+                            <UBadge v-else :color="availabilityColor(product.is_available)" variant="subtle" size="xs" class="shrink-0 self-start">
                                 {{ product.is_available ? 'Disponible' : 'No disponible' }}
                             </UBadge>
+                        </div>
+                        <div v-if="(acceptsCategory && product.category) || (acceptsBrand && product.brand)" class="flex items-center justify-between gap-2">
+                            <span v-if="acceptsCategory && product.category" class="flex items-center gap-1 text-xs rk-text-muted">
+                                <UIcon name="i-lucide-layers" class="h-3 w-3 shrink-0" />
+                                {{ product.category.name }}
+                            </span>
+                            <span v-if="acceptsBrand && product.brand" class="flex items-center gap-1 text-xs rk-text-muted">
+                                <UIcon name="i-lucide-tag" class="h-3 w-3 shrink-0" />
+                                {{ product.brand.name }}
+                            </span>
                         </div>
                     </div>
                 </div>

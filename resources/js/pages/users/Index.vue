@@ -475,9 +475,9 @@ function destroy() {
                                 <img
                                     v-if="user.avatar_url"
                                     :src="user.avatar_url as string"
-                                    class="h-8 w-8 shrink-0 rounded-full object-cover"
+                                    class="h-8 w-8 shrink-0 rounded object-cover"
                                 />
-                                <div v-else class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full rk-bg-elevated">
+                                <div v-else class="flex h-8 w-8 shrink-0 items-center justify-center rounded rk-bg-elevated">
                                     <span class="text-xs font-semibold rk-text-strong">{{ user.name.charAt(0).toUpperCase() }}</span>
                                 </div>
                                 <span class="rk-text-strong">{{ user.name }}</span>

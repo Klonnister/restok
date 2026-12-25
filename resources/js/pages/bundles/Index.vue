@@ -502,12 +502,11 @@ function destroy() {
                             </div>
                         </td>
                         <td class="px-4 py-3">
-                            <span v-if="bundle.sale_price" class="font-medium text-green-600 dark:text-green-400">
-                                {{ formatPrice(bundle.sale_price) }}
-                            </span>
-                            <span :class="bundle.sale_price ? 'text-xs line-through rk-text-muted' : 'rk-text-strong'">
-                                {{ formatPrice(bundle.price) }}
-                            </span>
+                            <div v-if="bundle.sale_price">
+                                <p class="text-sm font-semibold text-green-600 dark:text-green-400">{{ formatPrice(bundle.sale_price) }}</p>
+                                <p class="text-xs line-through rk-text-muted">{{ formatPrice(bundle.price) }}</p>
+                            </div>
+                            <span v-else class="rk-text-strong">{{ formatPrice(bundle.price) }}</span>
                         </td>
                         <td class="px-4 py-3 rk-text-muted">
                             <span v-if="bundle.products.length === 0">—</span>
@@ -555,9 +554,9 @@ function destroy() {
                     class="group relative flex flex-col overflow-hidden rounded-lg rk-border-card"
                 >
                     <!-- Imagen -->
-                    <div class="relative aspect-5/3 overflow-hidden rk-bg-elevated flex items-center justify-center">
+                    <div class="relative aspect-5/4 overflow-hidden rk-bg-elevated flex items-center justify-center">
                         <img v-if="bundle.image_url" :src="bundle.image_url" :alt="bundle.name" class="h-full w-full object-cover" />
-                        <UIcon v-else name="i-lucide-package" class="h-10 w-10 rk-text-muted" />
+                        <UIcon v-else name="i-lucide-boxes" class="h-10 w-10 rk-text-muted" />
                         <!-- Badges superiores izquierdos -->
                         <div class="absolute left-2 top-2 z-10 flex gap-1">
                             <UBadge v-if="bundle.sale_price" color="success" variant="subtle" size="xs">
@@ -574,8 +573,14 @@ function destroy() {
                     </div>
                     <!-- Info + Productos -->
                     <div class="flex flex-col gap-1 p-3">
-                        <div class="flex items-start justify-between gap-2">
-                            <p class="font-semibold leading-snug rk-text-strong">{{ bundle.name }}</p>
+                        <p class="text-sm font-medium leading-snug rk-text-strong">{{ bundle.name }}</p>
+                        <div class="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:justify-between sm:gap-2">
+                            <div class="flex items-baseline gap-1.5">
+                                <p class="text-lg font-bold" :class="bundle.sale_price ? 'text-green-600 dark:text-green-400' : 'rk-text-strong'">
+                                    {{ formatPrice(bundle.sale_price ?? bundle.price) }}
+                                </p>
+                                <p v-if="bundle.sale_price" class="text-xs line-through rk-text-muted">{{ formatPrice(bundle.price) }}</p>
+                            </div>
                             <USelect
                                 v-if="can('bundles.update')"
                                 :model-value="bundle.is_active ? '1' : '0'"
@@ -584,15 +589,9 @@ function destroy() {
                                 class="w-24 shrink-0"
                                 @update:model-value="(v: string) => updateStatus(bundle, v)"
                             />
-                            <UBadge v-else :color="bundle.is_active ? 'success' : 'neutral'" variant="subtle" size="xs" class="shrink-0">
+                            <UBadge v-else :color="bundle.is_active ? 'success' : 'neutral'" variant="subtle" size="xs" class="shrink-0 self-start">
                                 {{ bundle.is_active ? 'Activo' : 'Inactivo' }}
                             </UBadge>
-                        </div>
-                        <div class="flex items-baseline gap-1.5">
-                            <p class="text-lg font-bold" :class="bundle.sale_price ? 'text-green-600 dark:text-green-400' : 'rk-text-strong'">
-                                {{ formatPrice(bundle.sale_price ?? bundle.price) }}
-                            </p>
-                            <p v-if="bundle.sale_price" class="text-xs line-through rk-text-muted">{{ formatPrice(bundle.price) }}</p>
                         </div>
                         <p class="mb-1 text-xs font-medium rk-text-muted">Incluye</p>
                         <template v-if="bundle.products.length > 0">
