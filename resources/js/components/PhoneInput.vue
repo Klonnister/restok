@@ -114,6 +114,7 @@ onBeforeUnmount(() => document.removeEventListener('mousedown', onOutside))
             type="tel"
             :value="formatLocal(localNumber)"
             placeholder="1234 5678"
+            autocomplete="off"
             class="flex-1 min-w-0 px-3 py-2 text-sm border border-l-0 rk-border-card rounded-r bg-transparent rk-text-strong placeholder:rk-text-muted focus:outline-none focus:ring-1 focus:ring-zinc-400 dark:focus:ring-zinc-500"
             @input="onInput"
         />

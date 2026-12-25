@@ -59,6 +59,8 @@ export type Customer = {
     email: string | null
     status: 'active' | 'blocked'
     notes: string | null
+    orders_count: number
+    bg_color: string | null
 }
 
 export type BundleProduct = {
@@ -112,7 +114,7 @@ export type Coupon = {
 
 export type Order = {
     id: number
-    customer: { id: number; name: string; phone: string } | null
+    customer: { id: number; name: string; phone: string; email: string | null } | null
     status: string
     status_label: string
     fulfillment_type: string
@@ -122,6 +124,16 @@ export type Order = {
     coupon_discount: number | null
     discount_amount: number
     total: number
+    is_resolved: boolean
+    resolved_at: string | null
+    can_update_status: boolean
+    payment_status: 'pending' | 'paid'
+    payment_status_label: string
+    payment_method: 'cash' | 'transfer' | 'deposit' | 'credit' | null
+    payment_method_label: string | null
+    paid_at: string | null
+    can_update_payment_status: boolean
+    can_update_payment_method: boolean
     created_at: string
     items: OrderItem[]
 }
