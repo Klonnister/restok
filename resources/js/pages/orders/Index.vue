@@ -814,7 +814,9 @@ function fulfill() {
                         <th class="px-4 py-3 text-left font-normal rk-text-muted">Total</th>
                         <th class="px-4 py-3 text-left font-normal rk-text-muted">Entrega</th>
                         <th class="px-4 py-3 text-left font-normal rk-text-muted">Estado</th>
-                        <th class="px-4 py-3 text-left font-normal rk-text-muted">Pago</th>
+                        <th class="px-4 py-3 text-left font-normal rk-text-muted">Estado pago</th>
+                        <th class="px-4 py-3 text-left font-normal rk-text-muted">Método pago</th>
+                        <th class="px-4 py-3 text-left font-normal rk-text-muted">Cupón</th>
                         <th class="px-4 py-3 text-left font-normal rk-text-muted">Fecha</th>
                         <th class="px-4 py-3 text-right font-normal rk-text-muted">Acciones</th>
                     </tr>
@@ -833,7 +835,6 @@ function fulfill() {
                         <td class="px-4 py-3 rk-text-muted">{{ order.items.length }} item{{ order.items.length !== 1 ? 's' : '' }}</td>
                         <td class="px-4 py-3">
                             <p class="font-medium rk-text-strong">{{ formatPrice(order.total) }}</p>
-                            <p v-if="order.coupon_code" class="text-xs text-green-600 dark:text-green-400">Cupón {{ order.coupon_code }}</p>
                         </td>
                         <td class="px-4 py-3 rk-text-muted">
                             {{ order.fulfillment_label }}
@@ -863,7 +864,20 @@ function fulfill() {
                             <UBadge v-else :color="(paymentStatusColor[order.payment_status] as any)" variant="subtle" size="sm">
                                 {{ order.payment_status_label }}
                             </UBadge>
-                            <p v-if="order.payment_method_label" class="mt-0.5 text-xs rk-text-muted">{{ order.payment_method_label }}</p>
+                        </td>
+                        <td class="px-4 py-3 text-sm rk-text-muted">
+                            {{ order.payment_method_label ?? '—' }}
+                        </td>
+                        <td class="px-4 py-3">
+                            <UBadge
+                                v-if="order.coupon_code"
+                                :label="order.coupon_code"
+                                icon="i-lucide-ticket-percent"
+                                color="success"
+                                variant="subtle"
+                                size="sm"
+                            />
+                            <span v-else class="text-sm rk-text-muted">—</span>
                         </td>
                         <td class="px-4 py-3 text-xs rk-text-muted">{{ formatDate(order.created_at) }}</td>
                         <td class="px-4 py-3 text-right">
@@ -877,7 +891,7 @@ function fulfill() {
                         </td>
                     </tr>
                     <tr v-if="props.orders.data.length === 0">
-                        <td colspan="9" class="px-4 py-8 text-center rk-text-muted">No se encontraron pedidos.</td>
+                        <td colspan="11" class="px-4 py-8 text-center rk-text-muted">No se encontraron pedidos.</td>
                     </tr>
                 </tbody>
             </table>
@@ -941,7 +955,6 @@ function fulfill() {
                             </div>
                             <div class="shrink-0 text-right">
                                 <p class="text-base font-bold text-white">{{ formatPrice(order.total) }}</p>
-                                <UBadge v-if="order.coupon_code" :label="order.coupon_code" icon="i-lucide-ticket-percent" color="success" variant="subtle" size="xs" class="mt-0.5" />
                             </div>
                         </div>
                     </div>
@@ -997,6 +1010,15 @@ function fulfill() {
                             <div class="flex items-center justify-between">
                                 <span class="rk-text-muted">Entrega</span>
                                 <span class="truncate text-right rk-text-strong">{{ order.fulfillment_label }}</span>
+                            </div>
+                            <div class="flex items-center justify-between">
+                                <span class="rk-text-muted">Método de pago</span>
+                                <span class="rk-text-strong">{{ order.payment_method_label ?? '—' }}</span>
+                            </div>
+                            <div class="flex items-center justify-between">
+                                <span class="rk-text-muted">Cupón</span>
+                                <UBadge v-if="order.coupon_code" :label="order.coupon_code" icon="i-lucide-ticket-percent" color="success" variant="subtle" size="xs" />
+                                <span v-else class="rk-text-strong">—</span>
                             </div>
                             <div class="flex items-center justify-between">
                                 <span class="rk-text-muted">Fecha</span>

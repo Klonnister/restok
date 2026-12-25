@@ -443,7 +443,7 @@ function destroy() {
         <template v-else>
             <div
                 v-if="props.customers.data.length > 0"
-                class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5"
+                class="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4"
             >
                 <div
                     v-for="customer in props.customers.data"
@@ -548,7 +548,7 @@ function destroy() {
 
                         <UFormField label="Color de avatar" :error="createForm.errors.bg_color">
                             <div class="flex items-center gap-3">
-                                <input v-model="createForm.bg_color" type="color" class="h-9 w-14 cursor-pointer rounded border rk-border-muted" />
+                                <input v-model="createForm.bg_color" type="color" class="color-input h-9 w-14 cursor-pointer overflow-hidden rounded border rk-border-muted" />
                                 <span class="font-mono text-sm rk-text-muted">{{ createForm.bg_color }}</span>
                             </div>
                         </UFormField>
@@ -594,7 +594,7 @@ function destroy() {
 
                         <UFormField label="Color de avatar" :error="editForm.errors.bg_color">
                             <div class="flex items-center gap-3">
-                                <input v-model="editForm.bg_color" type="color" class="h-9 w-14 cursor-pointer rounded border rk-border-muted" />
+                                <input v-model="editForm.bg_color" type="color" class="color-input h-9 w-14 cursor-pointer overflow-hidden rounded border rk-border-muted" />
                                 <span class="font-mono text-sm rk-text-muted">{{ editForm.bg_color }}</span>
                             </div>
                         </UFormField>
@@ -627,3 +627,15 @@ function destroy() {
 
     </div>
 </template>
+
+<style scoped>
+.color-input {
+    padding: 0;
+}
+.color-input::-webkit-color-swatch-wrapper {
+    padding: 0;
+}
+.color-input::-webkit-color-swatch {
+    border: none;
+}
+</style>
