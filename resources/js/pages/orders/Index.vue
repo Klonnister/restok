@@ -23,8 +23,20 @@ interface PaginationMeta {
     total:        number
 }
 
-type SimpleCustomer = { id: number; name: string; phone: string; email: string | null }
+type SimpleCustomer = { id: number; name: string; phone: string; email: string | null; bg_color: string | null }
 type SimpleBundle   = { id: number; name: string; price: number; thumbnail_url: string | null }
+
+const avatarColors = ['#3b82f6', '#10b981', '#8b5cf6', '#f97316', '#ec4899', '#14b8a6', '#ef4444', '#6366f1']
+
+function getInitials(name: string): string {
+    return name.split(' ').slice(0, 2).map(w => w[0]).join('').toUpperCase()
+}
+
+function getCustomerAvatarStyle(c: SimpleCustomer): Record<string, string> {
+    if (c.bg_color) { return { backgroundColor: c.bg_color } }
+    const idx = [...c.name].reduce((acc, ch) => acc + ch.charCodeAt(0), 0) % avatarColors.length
+    return { backgroundColor: avatarColors[idx] }
+}
 type ProductOption  = { id: number; name: string; price: number; sale_price: number | null; thumbnail_url: string | null }
 
 // ─── Props ────────────────────────────────────────────────────────────────────
@@ -234,7 +246,19 @@ function formatPrice(n: number) {
 
 // ─── Cupón ────────────────────────────────────────────────────────────────────
 
-type VerifiedCoupon = { code: string; discount: number }
+type VerifiedCoupon = { code: string; discount: number; discount_type: 'percentage' | 'amount' }
+
+function couponDiscountAmount(subtotal: number, coupon: VerifiedCoupon): number {
+    return coupon.discount_type === 'percentage'
+        ? subtotal * coupon.discount / 100
+        : Math.min(coupon.discount, subtotal)
+}
+
+function couponDiscountLabel(coupon: VerifiedCoupon): string {
+    return coupon.discount_type === 'percentage'
+        ? `${coupon.discount}%`
+        : `Q${coupon.discount.toFixed(2)}`
+}
 
 const createCouponInput    = ref('')
 const createCouponVerified = ref<VerifiedCoupon | null>(null)
@@ -255,9 +279,9 @@ async function checkCoupon(
     setError('')
     try {
         const res  = await fetch(`/api/cupones/verificar?code=${encodeURIComponent(code)}`)
-        const data = await res.json() as { valid: boolean; message?: string; code?: string; discount?: number }
+        const data = await res.json() as { valid: boolean; message?: string; code?: string; discount?: number; discount_type?: 'percentage' | 'amount' }
         if (data.valid) {
-            setVerified({ code: data.code!, discount: data.discount! })
+            setVerified({ code: data.code!, discount: data.discount!, discount_type: data.discount_type! })
             setError('')
         } else {
             setVerified(null)
@@ -573,10 +597,10 @@ function openEdit(order: Order) {
         thumbnail_url: i.thumbnail_url,
     }))
     editSelectedCustomer.value = order.customer
-        ? { id: order.customer.id, name: order.customer.name, phone: order.customer.phone, email: order.customer.email ?? null }
+        ? { id: order.customer.id, name: order.customer.name, phone: order.customer.phone, email: order.customer.email ?? null, bg_color: null }
         : null
     editOrderCoupon.value = (order.coupon_code && order.coupon_discount != null)
-        ? { code: order.coupon_code, discount: order.coupon_discount! }
+        ? { code: order.coupon_code, discount: order.coupon_discount!, discount_type: order.coupon_discount_type ?? 'percentage' }
         : null
     clearCustomerSearch()
     clearSearch()
@@ -1132,7 +1156,7 @@ function fulfill() {
                                 <span class="flex items-center gap-1 rk-text-muted">
                                     <UIcon name="i-lucide-ticket-percent" class="h-3.5 w-3.5" />
                                     Cupón {{ detailOrder.coupon_code }}
-                                    <span v-if="detailOrder.coupon_discount" class="text-xs">({{ detailOrder.coupon_discount }}%)</span>
+                                    <span v-if="detailOrder.coupon_discount" class="text-xs">({{ detailOrder.coupon_discount_type === 'amount' ? `Q${detailOrder.coupon_discount.toFixed(2)}` : `${detailOrder.coupon_discount}%` }})</span>
                                 </span>
                                 <span class="text-green-600 dark:text-green-400">-{{ formatPrice(detailOrder.discount_amount) }}</span>
                             </div>
@@ -1174,7 +1198,9 @@ function fulfill() {
 
                             <UFormField label="Cliente" :error="createForm.errors.customer_id">
                                 <div v-if="createSelectedCustomer" class="flex items-center gap-2 rounded border px-3 py-2 rk-border-card">
-                                    <UIcon name="i-lucide-user" class="h-4 w-4 shrink-0 rk-text-muted" />
+                                    <div class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-semibold text-white" :style="getCustomerAvatarStyle(createSelectedCustomer)">
+                                        {{ getInitials(createSelectedCustomer.name) }}
+                                    </div>
                                     <div class="min-w-0 flex-1">
                                         <p class="text-sm rk-text-strong">{{ createSelectedCustomer.name }}</p>
                                         <p class="text-xs rk-text-muted">{{ createSelectedCustomer.phone }}</p>
@@ -1199,7 +1225,9 @@ function fulfill() {
                                                 class="flex w-full items-center gap-2 border-b px-3 py-2 text-left text-sm last:border-0 hover:bg-zinc-100 dark:hover:bg-zinc-800 rk-border-muted"
                                                 @click="selectCreateCustomer(c)"
                                             >
-                                                <UIcon name="i-lucide-user" class="h-4 w-4 shrink-0 rk-text-muted" />
+                                                <div class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-semibold text-white" :style="getCustomerAvatarStyle(c)">
+                                                    {{ getInitials(c.name) }}
+                                                </div>
                                                 <div class="min-w-0 flex-1">
                                                     <p class="rk-text-strong">{{ c.name }}</p>
                                                     <p class="text-xs rk-text-muted">{{ c.phone }}</p>
@@ -1354,7 +1382,7 @@ function fulfill() {
                                     <UIcon name="i-lucide-ticket-percent" class="h-4 w-4 shrink-0 text-green-600 dark:text-green-400" />
                                     <div class="min-w-0 flex-1">
                                         <p class="font-mono text-sm font-semibold tracking-widest rk-text-strong">{{ createCouponVerified.code }}</p>
-                                        <p class="text-xs text-green-600 dark:text-green-400">{{ createCouponVerified.discount }}% de descuento aplicado</p>
+                                        <p class="text-xs text-green-600 dark:text-green-400">{{ couponDiscountLabel(createCouponVerified) }} de descuento aplicado</p>
                                     </div>
                                     <UButton icon="i-lucide-x" size="xs" color="neutral" variant="ghost" @click="clearCreateCoupon" />
                                 </div>
@@ -1372,14 +1400,14 @@ function fulfill() {
                                 <div v-if="createCouponVerified" class="flex items-center justify-between text-sm text-green-600 dark:text-green-400">
                                     <span class="flex items-center gap-1">
                                         <UIcon name="i-lucide-ticket-percent" class="h-3.5 w-3.5" />
-                                        Cupón {{ createCouponVerified.code }} ({{ createCouponVerified.discount }}%)
+                                        Cupón {{ createCouponVerified.code }} ({{ couponDiscountLabel(createCouponVerified) }})
                                     </span>
-                                    <span>-{{ formatPrice(createTotal * createCouponVerified.discount / 100) }}</span>
+                                    <span>-{{ formatPrice(couponDiscountAmount(createTotal, createCouponVerified)) }}</span>
                                 </div>
                                 <div class="flex items-center justify-between">
                                     <span class="text-sm font-semibold rk-text-strong">Total</span>
                                     <span class="text-base font-bold rk-text-strong">
-                                        {{ formatPrice(createCouponVerified ? createTotal * (1 - createCouponVerified.discount / 100) : createTotal) }}
+                                        {{ formatPrice(createCouponVerified ? createTotal - couponDiscountAmount(createTotal, createCouponVerified) : createTotal) }}
                                     </span>
                                 </div>
                             </div>
@@ -1418,7 +1446,9 @@ function fulfill() {
 
                             <UFormField label="Cliente" :error="editForm.errors.customer_id">
                                 <div v-if="editSelectedCustomer" class="flex items-center gap-2 rounded border px-3 py-2 rk-border-card">
-                                    <UIcon name="i-lucide-user" class="h-4 w-4 shrink-0 rk-text-muted" />
+                                    <div class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-semibold text-white" :style="getCustomerAvatarStyle(editSelectedCustomer)">
+                                        {{ getInitials(editSelectedCustomer.name) }}
+                                    </div>
                                     <div class="min-w-0 flex-1">
                                         <p class="text-sm rk-text-strong">{{ editSelectedCustomer.name }}</p>
                                         <p class="text-xs rk-text-muted">{{ editSelectedCustomer.phone }}</p>
@@ -1443,7 +1473,9 @@ function fulfill() {
                                                 class="flex w-full items-center gap-2 border-b px-3 py-2 text-left text-sm last:border-0 hover:bg-zinc-100 dark:hover:bg-zinc-800 rk-border-muted"
                                                 @click="selectEditCustomer(c)"
                                             >
-                                                <UIcon name="i-lucide-user" class="h-4 w-4 shrink-0 rk-text-muted" />
+                                                <div class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-semibold text-white" :style="getCustomerAvatarStyle(c)">
+                                                    {{ getInitials(c.name) }}
+                                                </div>
                                                 <div class="min-w-0 flex-1">
                                                     <p class="rk-text-strong">{{ c.name }}</p>
                                                     <p class="text-xs rk-text-muted">{{ c.phone }}</p>
@@ -1614,7 +1646,7 @@ function fulfill() {
                                     <UIcon name="i-lucide-ticket-percent" class="h-4 w-4 shrink-0 text-green-600 dark:text-green-400" />
                                     <div class="min-w-0 flex-1">
                                         <p class="font-mono text-sm font-semibold tracking-widest rk-text-strong">{{ editOrderCoupon.code }}</p>
-                                        <p class="text-xs text-green-600 dark:text-green-400">{{ editOrderCoupon.discount }}% de descuento aplicado</p>
+                                        <p class="text-xs text-green-600 dark:text-green-400">{{ couponDiscountLabel(editOrderCoupon) }} de descuento aplicado</p>
                                     </div>
                                 </div>
                                 <p v-else class="text-sm rk-text-muted">Sin cupón aplicado</p>
@@ -1628,14 +1660,14 @@ function fulfill() {
                                 <div v-if="editOrderCoupon" class="flex items-center justify-between text-sm text-green-600 dark:text-green-400">
                                     <span class="flex items-center gap-1">
                                         <UIcon name="i-lucide-ticket-percent" class="h-3.5 w-3.5" />
-                                        Cupón {{ editOrderCoupon.code }} ({{ editOrderCoupon.discount }}%)
+                                        Cupón {{ editOrderCoupon.code }} ({{ couponDiscountLabel(editOrderCoupon) }})
                                     </span>
-                                    <span>-{{ formatPrice(editTotal * editOrderCoupon.discount / 100) }}</span>
+                                    <span>-{{ formatPrice(couponDiscountAmount(editTotal, editOrderCoupon)) }}</span>
                                 </div>
                                 <div class="flex items-center justify-between">
                                     <span class="text-sm font-semibold rk-text-strong">Total</span>
                                     <span class="text-base font-bold rk-text-strong">
-                                        {{ formatPrice(editOrderCoupon ? editTotal * (1 - editOrderCoupon.discount / 100) : editTotal) }}
+                                        {{ formatPrice(editOrderCoupon ? editTotal - couponDiscountAmount(editTotal, editOrderCoupon) : editTotal) }}
                                     </span>
                                 </div>
                             </div>

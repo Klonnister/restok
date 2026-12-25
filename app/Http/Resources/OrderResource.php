@@ -27,6 +27,7 @@ class OrderResource extends JsonResource
             'notes' => $this->notes,
             'coupon_code' => $this->coupon_code,
             'coupon_discount' => $this->coupon ? (float) $this->coupon->discount : null,
+            'coupon_discount_type' => $this->coupon?->discount_type,
             'discount_amount' => (float) $this->discount_amount,
             'total' => (float) $this->total,
             'is_resolved' => $this->isResolved(),

@@ -127,6 +127,7 @@ export type Order = {
     notes: string | null
     coupon_code: string | null
     coupon_discount: number | null
+    coupon_discount_type: 'percentage' | 'amount' | null
     discount_amount: number
     total: number
     is_resolved: boolean
