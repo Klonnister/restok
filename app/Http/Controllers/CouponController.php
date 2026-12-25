@@ -27,7 +27,7 @@ class CouponController extends Controller
                     $q->whereNotNull('used_at');
                 }
             })
-            ->latest();
+            ->orderBy('id', 'desc');
 
         return Inertia::render('coupons/Index', [
             'coupons' => CouponResource::collection($query->paginate(20)),

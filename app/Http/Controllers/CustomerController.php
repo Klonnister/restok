@@ -25,7 +25,8 @@ class CustomerController extends Controller
             )
             )
             ->when($filters['status'] ?? '', fn ($q, $s) => $q->where('status', $s))
-            ->orderBy('name');
+            ->orderBy('name')
+            ->orderBy('id', 'desc');
 
         $stats = [
             'total' => Customer::count(),

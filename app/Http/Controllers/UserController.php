@@ -29,7 +29,8 @@ class UserController extends Controller
             )
             ->when($filters['status'] ?? '', fn ($q, $s) => $q->where('status', $s))
             ->when($filters['role'] ?? '', fn ($q, $s) => $q->role($s))
-            ->orderBy($sortBy, $sortDir);
+            ->orderBy($sortBy, $sortDir)
+            ->orderBy('id', 'desc');
 
         $stats = [
             'total' => User::count(),

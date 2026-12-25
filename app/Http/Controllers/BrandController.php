@@ -39,7 +39,8 @@ class BrandController extends Controller
                 isset($filters['is_active']) && $filters['is_active'] !== '',
                 fn ($q) => $q->where('is_active', $filters['is_active'] === '1')
             )
-            ->orderBy($sortBy, $sortDir);
+            ->orderBy($sortBy, $sortDir)
+            ->orderBy('id', 'desc');
 
         $stats = [
             'total' => Brand::where('product_type_id', $typeId)->count(),

@@ -57,7 +57,8 @@ class ProductController extends Controller
                 isset($filters['price_max']) && $filters['price_max'] !== '',
                 fn ($q) => $q->whereRaw('COALESCE(sale_price, price) <= ?', [(float) $filters['price_max']])
             )
-            ->orderBy($sortBy, $sortDir);
+            ->orderBy($sortBy, $sortDir)
+            ->orderBy('id', 'desc');
 
         $stats = [
             'total' => Product::where('product_type_id', $typeId)->count(),

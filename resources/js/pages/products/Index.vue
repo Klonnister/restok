@@ -363,6 +363,7 @@ function update() {
         ...data,
         _method: 'put',
         _page: props.products.meta.current_page,
+        product_type_id: typeStore.currentTypeId,
         ...(editClearImage.value && !data.image ? { remove_image: '1' } : {}),
     }))
         .post(`/productos/${editingId.value}`, {

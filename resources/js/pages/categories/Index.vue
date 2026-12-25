@@ -445,14 +445,14 @@ function destroy() {
                         <UButton icon="i-lucide-x" variant="ghost" size="sm" @click="createOpen = false" />
                     </div>
                     <div class="flex-1 space-y-4 overflow-y-auto px-6 py-5">
-                        <UFormField label="Imagen" :error="createForm.errors.image">
-                            <ImageUpload v-model="createForm.image" />
-                        </UFormField>
                         <UFormField label="Nombre" :error="createForm.errors.name">
                             <UInput v-model="createForm.name" placeholder="Nombre de la categoría" maxlength="120" class="w-full" />
                         </UFormField>
                         <UFormField label="Descripción" :error="createForm.errors.description">
                             <UTextarea v-model="createForm.description" placeholder="Descripción opcional" :rows="3" maxlength="2000" class="w-full" />
+                        </UFormField>
+                        <UFormField label="Imagen" :error="createForm.errors.image">
+                            <ImageUpload v-model="createForm.image" />
                         </UFormField>
                         <UFormField label="Activa">
                             <USwitch v-model="createForm.is_active" />
@@ -475,14 +475,14 @@ function destroy() {
                         <UButton icon="i-lucide-x" variant="ghost" size="sm" @click="editOpen = false" />
                     </div>
                     <div class="flex-1 space-y-4 overflow-y-auto px-6 py-5">
-                        <UFormField label="Imagen" :error="editForm.errors.image">
-                            <ImageUpload v-model="editForm.image" v-model:cleared="editClearImage" :current-url="props.categories.data.find(c => c.id === editingId)?.image_url" />
-                        </UFormField>
                         <UFormField label="Nombre" :error="editForm.errors.name">
                             <UInput v-model="editForm.name" placeholder="Nombre de la categoría" maxlength="120" class="w-full" />
                         </UFormField>
                         <UFormField label="Descripción" :error="editForm.errors.description">
                             <UTextarea v-model="editForm.description" placeholder="Descripción opcional" :rows="3" maxlength="2000" class="w-full" />
+                        </UFormField>
+                        <UFormField label="Imagen" :error="editForm.errors.image">
+                            <ImageUpload v-model="editForm.image" v-model:cleared="editClearImage" :current-url="props.categories.data.find(c => c.id === editingId)?.image_url" />
                         </UFormField>
                         <UFormField label="Activa">
                             <USwitch v-model="editForm.is_active" />
