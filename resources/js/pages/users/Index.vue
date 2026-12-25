@@ -8,13 +8,39 @@ import AppLayout from '@/layouts/app/AppLayout.vue'
 import StatCard from '@/components/StatCard.vue'
 import PhoneInput from '@/components/PhoneInput.vue'
 import ImageUpload from '@/components/ImageUpload.vue'
+import AiImageModal from '@/components/AiImageModal.vue'
 import type { User } from '@/types'
 import { usePermissions } from '@/composables/usePermissions'
+import { useAiImageStore } from '@/stores/aiImage'
 
 defineOptions({ layout: AppLayout })
 
-const toast    = useToast()
-const { can }  = usePermissions()
+const toast        = useToast()
+const { can }      = usePermissions()
+const aiImageStore = useAiImageStore()
+
+async function urlToFile(url: string): Promise<File> {
+    const res  = await fetch(url)
+    const blob = await res.blob()
+    const ext  = blob.type.split('/')[1] ?? 'png'
+    return new File([blob], `avatar-ia.${ext}`, { type: blob.type })
+}
+
+function openAiImageForCreate() {
+    aiImageStore.openModal({
+        onSelect: (url: string) => {
+            urlToFile(url).then(file => { createForm.avatar = file })
+        },
+    })
+}
+
+function openAiImageForEdit() {
+    aiImageStore.openModal({
+        onSelect: (url: string) => {
+            urlToFile(url).then(file => { editForm.avatar = file })
+        },
+    })
+}
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -147,6 +173,13 @@ const roleOptions = computed(() =>
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
+function updateStatus(user: User, value: string) {
+    router.patch(`/usuarios/${user.id}/estado`, { status: value }, {
+        preserveScroll: true,
+        onSuccess: () => toast.add({ title: 'Estado actualizado', color: 'success' }),
+    })
+}
+
 function formatPhone(phone: string | null): string {
     if (!phone) return '—'
     try {
@@ -169,9 +202,17 @@ function setView(v: 'list' | 'cards') {
     localStorage.setItem(STORAGE_KEY, v)
 }
 
+// ─── Steps ────────────────────────────────────────────────────────────────────
+
+const userStepItems = [
+    { title: 'General',   value: 0 },
+    { title: 'Seguridad', value: 1 },
+]
+
 // ─── Crear ────────────────────────────────────────────────────────────────────
 
 const createOpen = ref(false)
+const createStep = ref(0)
 
 const createForm = useForm({
     name:     '',
@@ -184,10 +225,13 @@ const createForm = useForm({
     avatar:   null as File | null,
 })
 
+const createStep0Valid = computed(() => !!createForm.name && !!createForm.email)
+
 function openCreate() {
     createForm.reset()
     createForm.status = 'active'
-    createOpen.value = true
+    createStep.value  = 0
+    createOpen.value  = true
 }
 
 function create() {
@@ -204,6 +248,7 @@ function create() {
 // ─── Editar ───────────────────────────────────────────────────────────────────
 
 const editOpen        = ref(false)
+const editStep        = ref(0)
 const editingId       = ref<number | null>(null)
 const editAvatarUrl   = ref<string>('')
 const editClearAvatar = ref(false)
@@ -219,8 +264,11 @@ const editForm = useForm({
     avatar:   null as File | null,
 })
 
+const editStep0Valid = computed(() => !!editForm.name && !!editForm.email)
+
 function openEdit(user: User) {
     editingId.value      = user.id
+    editStep.value       = 0
     editAvatarUrl.value  = user.avatar_url as string
     editClearAvatar.value = false
     editForm.name        = user.name
@@ -503,13 +551,31 @@ function destroy() {
                     <!-- Info -->
                     <div class="flex flex-col gap-1 p-3">
                         <p class="font-semibold leading-snug rk-text-strong">{{ user.name }}</p>
-                        <p class="truncate text-xs rk-text-muted">{{ user.email }}</p>
-                        <p v-if="user.phone" class="truncate text-xs rk-text-muted">{{ formatPhone(user.phone as string) }}</p>
-                        <div class="mt-1.5 flex flex-wrap gap-1.5">
+
+                        <div class="mt-1 space-y-1 text-xs rk-text-muted">
+                            <div class="flex items-center gap-2">
+                                <UIcon name="i-lucide-mail" class="h-3.5 w-3.5 shrink-0" />
+                                <span class="truncate">{{ user.email }}</span>
+                            </div>
+                            <div v-if="user.phone" class="flex items-center gap-2">
+                                <UIcon name="i-lucide-phone" class="h-3.5 w-3.5 shrink-0" />
+                                <span>{{ formatPhone(user.phone as string) }}</span>
+                            </div>
+                        </div>
+
+                        <div class="mt-2 flex items-center gap-1.5">
                             <UBadge v-if="user.role" color="neutral" variant="subtle" size="xs">
                                 {{ user.role_alias ?? user.role }}
                             </UBadge>
-                            <UBadge :color="statusConfig[user.status as 'pending'|'active'|'blocked'].color" variant="subtle" size="xs">
+                            <USelect
+                                v-if="can('users.update')"
+                                :model-value="user.status"
+                                :items="statusOptions"
+                                size="xs"
+                                class="ml-auto w-28 shrink-0"
+                                @update:model-value="(v: string) => updateStatus(user, v)"
+                            />
+                            <UBadge v-else :color="statusConfig[user.status as 'pending'|'active'|'blocked'].color" variant="subtle" size="xs">
                                 {{ statusConfig[user.status as 'pending'|'active'|'blocked'].label }}
                             </UBadge>
                         </div>
@@ -540,47 +606,68 @@ function destroy() {
                         <UButton icon="i-lucide-x" variant="ghost" size="sm" @click="createOpen = false" />
                     </div>
 
-                    <div class="flex-1 space-y-4 overflow-y-auto px-6 py-5">
-                        <UFormField label="Nombre" :error="createForm.errors.name">
-                            <UInput v-model="createForm.name" placeholder="Nombre completo" maxlength="150" class="w-full" />
-                        </UFormField>
+                    <div class="flex-1 overflow-y-auto px-6 py-5">
+                        <UStepper v-model="createStep" :items="userStepItems" color="neutral" :linear="false" size="xs" class="mb-6 w-full" />
 
-                        <UFormField label="Email" :error="createForm.errors.email">
-                            <UInput v-model="createForm.email" type="email" placeholder="correo@ejemplo.com" maxlength="150" class="w-full" />
-                        </UFormField>
+                        <Transition name="fade" mode="out-in">
+                        <!-- Step 0: General -->
+                        <div v-if="createStep === 0" key="create-step-0" class="space-y-4">
+                            <UFormField label="Nombre" :error="createForm.errors.name">
+                                <UInput v-model="createForm.name" placeholder="Nombre completo" maxlength="150" class="w-full" />
+                            </UFormField>
 
-                        <UFormField label="Teléfono" :error="createForm.errors.phone">
-                            <PhoneInput v-model="createForm.phone" />
-                        </UFormField>
+                            <UFormField label="Email" :error="createForm.errors.email">
+                                <UInput v-model="createForm.email" type="email" placeholder="correo@ejemplo.com" maxlength="150" class="w-full" />
+                            </UFormField>
 
-                        <UFormField label="Contraseña" :error="createForm.errors.password">
-                            <UInput v-model="createForm.password" type="password" autocomplete="new-password" placeholder="Mínimo 8 caracteres" maxlength="255" class="w-full" />
-                        </UFormField>
+                            <UFormField label="Teléfono" :error="createForm.errors.phone">
+                                <PhoneInput v-model="createForm.phone" />
+                            </UFormField>
 
-                        <UFormField label="Rol" :error="createForm.errors.role">
-                            <USelect v-model="createForm.role" :items="roleOptions" value-key="value" placeholder="Seleccionar rol" class="w-full" />
-                        </UFormField>
+                            <div>
+                                <div class="mb-1.5 flex items-center justify-between">
+                                    <span class="text-sm font-medium rk-text-strong">Foto de perfil</span>
+                                    <button v-if="can('ai.image.create')" type="button" class="btn-ai-gradient inline-flex items-center gap-1 rounded px-2 py-1 text-xs font-medium" @click="openAiImageForCreate">
+                                        <UIcon name="i-lucide-sparkles" class="h-3.5 w-3.5" />
+                                        Generar
+                                    </button>
+                                </div>
+                                <ImageUpload v-model="createForm.avatar" :height="220" />
+                                <p v-if="createForm.errors.avatar" class="mt-1 text-sm text-red-500">{{ createForm.errors.avatar }}</p>
+                            </div>
+                        </div>
 
-                        <UFormField label="Estado" :error="createForm.errors.status">
-                            <USelect v-model="createForm.status" :items="statusOptions" value-key="value" class="w-full" />
-                        </UFormField>
+                        <!-- Step 1: Seguridad -->
+                        <div v-else key="create-step-1" class="space-y-4">
+                            <UFormField label="Contraseña" :error="createForm.errors.password">
+                                <UInput v-model="createForm.password" type="password" autocomplete="new-password" placeholder="Mínimo 8 caracteres" maxlength="255" class="w-full" />
+                            </UFormField>
 
-                        <UFormField
-                            label="Notas"
-                            :error="createForm.errors.notes"
-                            :hint="createForm.status === 'blocked' ? 'Requerido al bloquear' : undefined"
-                        >
-                            <UTextarea v-model="createForm.notes" placeholder="Motivo u observaciones" maxlength="1000" :rows="3" class="w-full" />
-                        </UFormField>
+                            <UFormField label="Rol" :error="createForm.errors.role">
+                                <USelect v-model="createForm.role" :items="roleOptions" value-key="value" placeholder="Seleccionar rol" class="w-full" />
+                            </UFormField>
 
-                        <UFormField label="Foto de perfil" :error="createForm.errors.avatar">
-                            <ImageUpload v-model="createForm.avatar" :height="220" />
-                        </UFormField>
+                            <UFormField label="Estado" :error="createForm.errors.status">
+                                <USelect v-model="createForm.status" :items="statusOptions" value-key="value" class="w-full" />
+                            </UFormField>
+
+                            <UFormField
+                                label="Notas"
+                                :error="createForm.errors.notes"
+                                :hint="createForm.status === 'blocked' ? 'Requerido al bloquear' : undefined"
+                            >
+                                <UTextarea v-model="createForm.notes" placeholder="Motivo u observaciones" maxlength="1000" :rows="3" class="w-full" />
+                            </UFormField>
+                        </div>
+                        </Transition>
                     </div>
 
-                    <div class="flex justify-end gap-2 border-t px-6 py-4 rk-border-muted">
-                        <UButton variant="ghost" color="neutral" @click="createOpen = false">Cancelar</UButton>
-                        <UButton color="neutral" variant="solid" :loading="createForm.processing" @click="create">Guardar</UButton>
+                    <div class="flex justify-between gap-2 border-t px-6 py-4 rk-border-muted">
+                        <UButton v-if="createStep === 0" variant="ghost" color="neutral" @click="createOpen = false">Cancelar</UButton>
+                        <UButton v-else icon="i-lucide-arrow-left" color="neutral" variant="outline" @click="createStep = 0">Regresar</UButton>
+
+                        <UButton v-if="createStep === 0" icon="i-lucide-arrow-right" trailing color="neutral" variant="solid" :disabled="!createStep0Valid" @click="createStep = 1">Continuar</UButton>
+                        <UButton v-else color="neutral" variant="solid" :loading="createForm.processing" @click="create">Guardar</UButton>
                     </div>
                 </div>
             </template>
@@ -595,52 +682,73 @@ function destroy() {
                         <UButton icon="i-lucide-x" variant="ghost" size="sm" @click="editOpen = false" />
                     </div>
 
-                    <div class="flex-1 space-y-4 overflow-y-auto px-6 py-5">
-                        <UFormField label="Nombre" :error="editForm.errors.name">
-                            <UInput v-model="editForm.name" placeholder="Nombre completo" maxlength="150" class="w-full" />
-                        </UFormField>
+                    <div class="flex-1 overflow-y-auto px-6 py-5">
+                        <UStepper v-model="editStep" :items="userStepItems" color="neutral" :linear="false" size="xs" class="mb-6 w-full" />
 
-                        <UFormField label="Email" :error="editForm.errors.email">
-                            <UInput v-model="editForm.email" type="email" placeholder="correo@ejemplo.com" maxlength="150" class="w-full" />
-                        </UFormField>
+                        <Transition name="fade" mode="out-in">
+                        <!-- Step 0: General -->
+                        <div v-if="editStep === 0" key="edit-step-0" class="space-y-4">
+                            <UFormField label="Nombre" :error="editForm.errors.name">
+                                <UInput v-model="editForm.name" placeholder="Nombre completo" maxlength="150" class="w-full" />
+                            </UFormField>
 
-                        <UFormField label="Teléfono" :error="editForm.errors.phone">
-                            <PhoneInput v-model="editForm.phone" />
-                        </UFormField>
+                            <UFormField label="Email" :error="editForm.errors.email">
+                                <UInput v-model="editForm.email" type="email" placeholder="correo@ejemplo.com" maxlength="150" class="w-full" />
+                            </UFormField>
 
-                        <UFormField label="Contraseña" :error="editForm.errors.password" hint="Dejar vacío para no cambiarla">
-                            <UInput v-model="editForm.password" type="password" autocomplete="new-password" placeholder="Nueva contraseña" maxlength="255" class="w-full" />
-                        </UFormField>
+                            <UFormField label="Teléfono" :error="editForm.errors.phone">
+                                <PhoneInput v-model="editForm.phone" />
+                            </UFormField>
 
-                        <UFormField label="Rol" :error="editForm.errors.role">
-                            <USelect v-model="editForm.role" :items="roleOptions" value-key="value" class="w-full" />
-                        </UFormField>
+                            <div>
+                                <div class="mb-1.5 flex items-center justify-between">
+                                    <span class="text-sm font-medium rk-text-strong">Foto de perfil</span>
+                                    <button v-if="can('ai.image.create')" type="button" class="btn-ai-gradient inline-flex items-center gap-1 rounded px-2 py-1 text-xs font-medium" @click="openAiImageForEdit">
+                                        <UIcon name="i-lucide-sparkles" class="h-3.5 w-3.5" />
+                                        Generar
+                                    </button>
+                                </div>
+                                <ImageUpload
+                                    v-model="editForm.avatar"
+                                    v-model:cleared="editClearAvatar"
+                                    :current-url="editAvatarUrl || null"
+                                    :height="220"
+                                />
+                                <p v-if="editForm.errors.avatar" class="mt-1 text-sm text-red-500">{{ editForm.errors.avatar }}</p>
+                            </div>
+                        </div>
 
-                        <UFormField label="Estado" :error="editForm.errors.status">
-                            <USelect v-model="editForm.status" :items="statusOptions" value-key="value" class="w-full" />
-                        </UFormField>
+                        <!-- Step 1: Seguridad -->
+                        <div v-else key="edit-step-1" class="space-y-4">
+                            <UFormField label="Contraseña" :error="editForm.errors.password" hint="Dejar vacío para no cambiarla">
+                                <UInput v-model="editForm.password" type="password" autocomplete="new-password" placeholder="Nueva contraseña" maxlength="255" class="w-full" />
+                            </UFormField>
 
-                        <UFormField
-                            label="Notas"
-                            :error="editForm.errors.notes"
-                            :hint="editForm.status === 'blocked' ? 'Requerido al bloquear' : undefined"
-                        >
-                            <UTextarea v-model="editForm.notes" placeholder="Motivo u observaciones" maxlength="1000" :rows="3" class="w-full" />
-                        </UFormField>
+                            <UFormField label="Rol" :error="editForm.errors.role">
+                                <USelect v-model="editForm.role" :items="roleOptions" value-key="value" class="w-full" />
+                            </UFormField>
 
-                        <UFormField label="Foto de perfil" :error="editForm.errors.avatar">
-                            <ImageUpload
-                                v-model="editForm.avatar"
-                                v-model:cleared="editClearAvatar"
-                                :current-url="editAvatarUrl || null"
-                                :height="220"
-                            />
-                        </UFormField>
+                            <UFormField label="Estado" :error="editForm.errors.status">
+                                <USelect v-model="editForm.status" :items="statusOptions" value-key="value" class="w-full" />
+                            </UFormField>
+
+                            <UFormField
+                                label="Notas"
+                                :error="editForm.errors.notes"
+                                :hint="editForm.status === 'blocked' ? 'Requerido al bloquear' : undefined"
+                            >
+                                <UTextarea v-model="editForm.notes" placeholder="Motivo u observaciones" maxlength="1000" :rows="3" class="w-full" />
+                            </UFormField>
+                        </div>
+                        </Transition>
                     </div>
 
-                    <div class="flex justify-end gap-2 border-t px-6 py-4 rk-border-muted">
-                        <UButton variant="ghost" color="neutral" @click="editOpen = false">Cancelar</UButton>
-                        <UButton color="neutral" variant="solid" :loading="editForm.processing" @click="update">Guardar</UButton>
+                    <div class="flex justify-between gap-2 border-t px-6 py-4 rk-border-muted">
+                        <UButton v-if="editStep === 0" variant="ghost" color="neutral" @click="editOpen = false">Cancelar</UButton>
+                        <UButton v-else icon="i-lucide-arrow-left" color="neutral" variant="outline" @click="editStep = 0">Regresar</UButton>
+
+                        <UButton v-if="editStep === 0" icon="i-lucide-arrow-right" trailing color="neutral" variant="solid" :disabled="!editStep0Valid" @click="editStep = 1">Continuar</UButton>
+                        <UButton v-else color="neutral" variant="solid" :loading="editForm.processing" @click="update">Guardar</UButton>
                     </div>
                 </div>
             </template>
@@ -664,4 +772,23 @@ function destroy() {
         </UModal>
 
     </div>
+
+    <AiImageModal />
 </template>
+
+<style scoped>
+.btn-ai-gradient {
+    background: linear-gradient(135deg, #60a5fa, #8b5cf6, #ec4899);
+    color: white;
+}
+
+.fade-enter-active,
+.fade-leave-active {
+    transition: opacity 0.15s ease;
+}
+
+.fade-enter-from,
+.fade-leave-to {
+    opacity: 0;
+}
+</style>

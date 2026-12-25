@@ -103,6 +103,19 @@ class UserController extends Controller
         return redirect()->back();
     }
 
+    public function updateStatus(User $user, Request $request): RedirectResponse
+    {
+        if (! $request->user()->can('users.update')) {
+            return back()->with('error', 'No tienes permiso para editar usuarios.');
+        }
+
+        $request->validate(['status' => ['required', 'in:pending,active,blocked']]);
+
+        $user->update(['status' => $request->status]);
+
+        return redirect()->back();
+    }
+
     public function destroy(User $user, Request $request): RedirectResponse
     {
         if (! $request->user()->can('users.delete')) {

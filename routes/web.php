@@ -93,6 +93,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/usuarios', [UserController::class, 'index'])->name('users.index');
         Route::post('/usuarios', [UserController::class, 'store'])->name('users.store');
         Route::put('/usuarios/{user}', [UserController::class, 'update'])->name('users.update');
+        Route::patch('/usuarios/{user}/estado', [UserController::class, 'updateStatus'])->name('users.updateStatus');
         Route::delete('/usuarios/{user}', [UserController::class, 'destroy'])->name('users.destroy');
     });
 
