@@ -19,6 +19,7 @@ class Customer extends Model
         'email',
         'status',
         'notes',
+        'bg_color',
     ];
 
     public function scopeActive(Builder $query): Builder

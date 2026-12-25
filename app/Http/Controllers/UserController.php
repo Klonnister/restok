@@ -23,8 +23,9 @@ class UserController extends Controller
         $sortDir = in_array($filters['sort_dir'] ?? '', ['asc', 'desc']) ? $filters['sort_dir'] : 'desc';
 
         $query = User::with('roles')
-            ->when($filters['search'] ?? '', fn ($q, $s) => $q->where(fn ($inner) => $inner->where('name', 'like', "%{$s}%")
-                ->orWhere('email', 'like', "%{$s}%")
+            ->when($filters['search'] ?? '', fn ($q, $s) => $q->where(fn ($inner) => $inner->where('name', 'ilike', "%{$s}%")
+                ->orWhere('email', 'ilike', "%{$s}%")
+                ->orWhere('phone', 'ilike', "%{$s}%")
             )
             )
             ->when($filters['status'] ?? '', fn ($q, $s) => $q->where('status', $s))
@@ -68,7 +69,7 @@ class UserController extends Controller
             $user->addMediaFromRequest('avatar')->toMediaCollection('avatar');
         }
 
-        return redirect()->route('users.index');
+        return redirect()->back();
     }
 
     public function update(UserRequest $request, User $user): RedirectResponse
@@ -99,7 +100,7 @@ class UserController extends Controller
             $user->clearMediaCollection('avatar');
         }
 
-        return redirect()->route('users.index');
+        return redirect()->back();
     }
 
     public function destroy(User $user, Request $request): RedirectResponse
@@ -110,6 +111,6 @@ class UserController extends Controller
 
         $user->delete();
 
-        return redirect()->route('users.index');
+        return redirect()->back();
     }
 }

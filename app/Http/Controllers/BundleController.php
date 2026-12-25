@@ -80,7 +80,7 @@ class BundleController extends Controller
             $bundle->addMediaFromRequest('image')->toMediaCollection('cover');
         }
 
-        return redirect()->route('bundles.index');
+        return redirect()->back();
     }
 
     public function update(BundleRequest $request, Bundle $bundle): RedirectResponse
@@ -99,9 +99,24 @@ class BundleController extends Controller
             $bundle->clearMediaCollection('cover');
         }
 
-        $page = max(1, (int) $request->input('_page', 1));
+        return redirect()->back();
+    }
 
-        return redirect()->route('bundles.index', $page > 1 ? ['page' => $page] : []);
+    public function updateStatus(Bundle $bundle, Request $request): RedirectResponse
+    {
+        if (! $request->user()->can('bundles.update')) {
+            return back()->with('error', 'No tienes permiso para editar combos.');
+        }
+
+        $bundle->update(['is_active' => $request->boolean('is_active')]);
+
+        if ($request->boolean('is_active')) {
+            $bundle->update(['disabled_at' => null]);
+        } else {
+            $bundle->update(['disabled_at' => $bundle->disabled_at ?? now()]);
+        }
+
+        return redirect()->back();
     }
 
     public function destroy(Bundle $bundle, Request $request): RedirectResponse
@@ -112,7 +127,7 @@ class BundleController extends Controller
 
         $bundle->delete();
 
-        return redirect()->route('bundles.index');
+        return redirect()->back();
     }
 
     private function resolveData(BundleRequest $request): array

@@ -16,16 +16,18 @@ class CustomerController extends Controller
 {
     public function index(Request $request): Response
     {
-        $filters = $request->only(['search', 'status']);
+        $filters = $request->only(['search', 'status', 'sort_by', 'sort_dir']);
 
-        $query = Customer::query()
-            ->when($filters['search'] ?? '', fn ($q, $s) => $q->where(fn ($inner) => $inner->where('name', 'like', "%{$s}%")
-                ->orWhere('phone', 'like', "%{$s}%")
-                ->orWhere('email', 'like', "%{$s}%")
-            )
-            )
+        $sortBy = in_array($filters['sort_by'] ?? '', ['name', 'created_at']) ? $filters['sort_by'] : 'created_at';
+        $sortDir = ($filters['sort_dir'] ?? 'desc') === 'asc' ? 'asc' : 'desc';
+
+        $query = Customer::withCount('orders')
+            ->when($filters['search'] ?? '', fn ($q, $s) => $q->where(fn ($inner) => $inner->where('name', 'ilike', "%{$s}%")
+                ->orWhere('phone', 'ilike', "%{$s}%")
+                ->orWhere('email', 'ilike', "%{$s}%")
+            ))
             ->when($filters['status'] ?? '', fn ($q, $s) => $q->where('status', $s))
-            ->orderBy('name')
+            ->orderBy($sortBy, $sortDir)
             ->orderBy('id', 'desc');
 
         $stats = [
@@ -35,7 +37,7 @@ class CustomerController extends Controller
         ];
 
         return Inertia::render('customers/Index', [
-            'customers' => CustomerResource::collection($query->paginate(15)),
+            'customers' => CustomerResource::collection($query->paginate(12)),
             'filters' => $filters,
             'stats' => $stats,
         ]);
@@ -44,34 +46,45 @@ class CustomerController extends Controller
     public function store(CustomerRequest $request): RedirectResponse
     {
         if (! $request->user()->can('customers.create')) {
-            return back()->with('error', 'No tienes permiso para crear customers.');
+            return back()->with('error', 'No tienes permiso para crear clientes.');
         }
 
         Customer::create($this->normalizePhone($request->validated()));
 
-        return redirect()->route('customers.index');
+        return redirect()->back();
     }
 
     public function update(CustomerRequest $request, Customer $customer): RedirectResponse
     {
         if (! $request->user()->can('customers.update')) {
-            return back()->with('error', 'No tienes permiso para editar customers.');
+            return back()->with('error', 'No tienes permiso para editar clientes.');
         }
 
         $customer->update($this->normalizePhone($request->validated()));
 
-        return redirect()->route('customers.index');
+        return redirect()->back();
+    }
+
+    public function updateStatus(Customer $customer, Request $request): RedirectResponse
+    {
+        if (! $request->user()?->can('customers.update')) {
+            return back()->with('error', 'No tienes permiso para editar clientes.');
+        }
+
+        $customer->update(['status' => $request->input('status')]);
+
+        return redirect()->back();
     }
 
     public function destroy(Customer $customer, Request $request): RedirectResponse
     {
         if (! $request->user()->can('customers.delete')) {
-            return back()->with('error', 'No tienes permiso para eliminar customers.');
+            return back()->with('error', 'No tienes permiso para eliminar clientes.');
         }
 
         $customer->delete();
 
-        return redirect()->route('customers.index');
+        return redirect()->back();
     }
 
     public function search(Request $request): JsonResponse
@@ -87,7 +100,7 @@ class CustomerController extends Controller
                 ->where(fn ($inner) => $inner->where('name', 'ilike', "%{$q}%")
                     ->orWhere('email', 'ilike', "%{$q}%")
                     ->orWhere('phone', 'ilike', "%{$q}%"))
-                ->select('id', 'name', 'phone')
+                ->select('id', 'name', 'phone', 'email')
                 ->orderBy('name')
                 ->limit(10)
                 ->get()
@@ -96,7 +109,7 @@ class CustomerController extends Controller
 
     private function normalizePhone(array $data): array
     {
-        $data['phone'] = PhoneNumber::make($data['phone'])->formatE164();
+        $data['phone'] = (new PhoneNumber($data['phone']))->formatE164();
 
         return $data;
     }

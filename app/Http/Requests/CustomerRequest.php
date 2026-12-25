@@ -18,31 +18,32 @@ class CustomerRequest extends FormRequest
         $customer = $this->route('customer');
 
         return [
-            'name'   => ['required', 'string', 'min:2', 'max:150'],
-            'phone'  => ['required', (new Phone)->international(), Rule::unique('customers', 'phone')->ignore($customer)],
-            'email'  => ['nullable', 'email', 'max:150'],
+            'name' => ['required', 'string', 'min:2', 'max:150'],
+            'phone' => ['required', (new Phone)->international(), Rule::unique('customers', 'phone')->ignore($customer)],
+            'email' => ['nullable', 'email', 'max:150'],
             'status' => ['required', 'in:active,blocked'],
-            'notes'  => ['nullable', 'string', 'max:1000'],
+            'notes' => ['nullable', 'string', 'max:1000'],
+            'bg_color' => ['nullable', 'string', 'regex:/^#[0-9A-Fa-f]{6}$/'],
         ];
     }
 
     public function attributes(): array
     {
         return [
-            'name'   => 'nombre',
-            'phone'  => 'teléfono',
-            'email'  => 'correo electrónico',
+            'name' => 'nombre',
+            'phone' => 'teléfono',
+            'email' => 'correo electrónico',
             'status' => 'estado',
-            'notes'  => 'notas',
+            'notes' => 'notas',
         ];
     }
 
     public function messages(): array
     {
         return [
-            'phone.phone'  => 'El número de teléfono no es válido. Incluye el código de país (ej: +502 1234 5678).',
+            'phone.phone' => 'El número de teléfono no es válido. Incluye el código de país (ej: +502 1234 5678).',
             'phone.unique' => 'Ya existe un cliente con ese número de teléfono.',
-            'status.in'    => 'El estado debe ser activo o bloqueado.',
+            'status.in' => 'El estado debe ser activo o bloqueado.',
         ];
     }
 }

@@ -10,12 +10,14 @@ class CustomerResource extends JsonResource
     public function toArray(Request $request): array
     {
         return [
-            'id'     => $this->id,
-            'name'   => $this->name,
-            'phone'  => $this->phone,
-            'email'  => $this->email,
+            'id' => $this->id,
+            'name' => $this->name,
+            'phone' => $this->phone,
+            'email' => $this->email,
             'status' => $this->status,
-            'notes'  => $this->notes,
+            'notes' => $this->notes,
+            'orders_count' => $this->orders_count ?? 0,
+            'bg_color' => $this->bg_color,
         ];
     }
 }

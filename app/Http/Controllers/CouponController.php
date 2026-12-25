@@ -16,10 +16,13 @@ class CouponController extends Controller
 {
     public function index(Request $request): Response
     {
-        $filters = $request->only(['search', 'status']);
+        $filters = $request->only(['search', 'status', 'sort_by', 'sort_dir']);
+
+        $sortBy = in_array($filters['sort_by'] ?? '', ['code', 'discount', 'created_at']) ? $filters['sort_by'] : 'created_at';
+        $sortDir = ($filters['sort_dir'] ?? 'desc') === 'asc' ? 'asc' : 'desc';
 
         $query = Coupon::query()
-            ->when($filters['search'] ?? '', fn ($q, $s) => $q->where('code', 'like', "%{$s}%"))
+            ->when($filters['search'] ?? '', fn ($q, $s) => $q->where('code', 'ilike', "%{$s}%"))
             ->when($filters['status'] ?? '', function ($q, $s) {
                 if ($s === 'available') {
                     $q->whereNull('used_at');
@@ -27,18 +30,26 @@ class CouponController extends Controller
                     $q->whereNotNull('used_at');
                 }
             })
+            ->orderBy($sortBy, $sortDir)
             ->orderBy('id', 'desc');
 
+        $stats = [
+            'total' => Coupon::count(),
+            'available' => Coupon::whereNull('used_at')->count(),
+            'used' => Coupon::whereNotNull('used_at')->count(),
+        ];
+
         return Inertia::render('coupons/Index', [
-            'coupons' => CouponResource::collection($query->paginate(20)),
+            'coupons' => CouponResource::collection($query->paginate(12)),
             'filters' => $filters,
+            'stats' => $stats,
         ]);
     }
 
     public function store(CouponRequest $request): RedirectResponse
     {
         if (! $request->user()->can('coupons.create')) {
-            return back()->with('error', 'No tienes permiso para crear coupons.');
+            return back()->with('error', 'No tienes permiso para crear cupones.');
         }
 
         Coupon::create([
@@ -46,13 +57,13 @@ class CouponController extends Controller
             'discount' => $request->discount,
         ]);
 
-        return back()->with('success', 'Cupón creado exitosamente.');
+        return back()->with('success', 'CupÃ³n creado exitosamente.');
     }
 
     public function update(CouponRequest $request, Coupon $coupon): RedirectResponse
     {
         if (! $request->user()->can('coupons.update')) {
-            return back()->with('error', 'No tienes permiso para editar coupons.');
+            return back()->with('error', 'No tienes permiso para editar cupones.');
         }
 
         $coupon->update([
@@ -60,18 +71,18 @@ class CouponController extends Controller
             'discount' => $request->discount,
         ]);
 
-        return back()->with('success', 'Cupón actualizado exitosamente.');
+        return back()->with('success', 'CupÃ³n actualizado exitosamente.');
     }
 
     public function destroy(Coupon $coupon, Request $request): RedirectResponse
     {
         if (! $request->user()->can('coupons.delete')) {
-            return back()->with('error', 'No tienes permiso para eliminar coupons.');
+            return back()->with('error', 'No tienes permiso para eliminar cupones.');
         }
 
         $coupon->delete();
 
-        return back()->with('success', 'Cupón eliminado.');
+        return back()->with('success', 'CupÃ³n eliminado.');
     }
 
     public function check(Request $request): JsonResponse
@@ -79,17 +90,17 @@ class CouponController extends Controller
         $code = Str::upper(trim($request->query('code', '')));
 
         if (strlen($code) < 4) {
-            return response()->json(['valid' => false, 'message' => 'Código inválido.']);
+            return response()->json(['valid' => false, 'message' => 'CÃ³digo invÃ¡lido.']);
         }
 
         $coupon = Coupon::where('code', $code)->first();
 
         if (! $coupon) {
-            return response()->json(['valid' => false, 'message' => 'El cupón no existe.']);
+            return response()->json(['valid' => false, 'message' => 'El cupÃ³n no existe.']);
         }
 
         if ($coupon->isUsed()) {
-            return response()->json(['valid' => false, 'message' => 'Este cupón ya fue utilizado.']);
+            return response()->json(['valid' => false, 'message' => 'Este cupÃ³n ya fue utilizado.']);
         }
 
         return response()->json([

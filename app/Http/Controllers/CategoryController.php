@@ -72,7 +72,7 @@ class CategoryController extends Controller
             $category->addMediaFromRequest('image')->toMediaCollection('image');
         }
 
-        return redirect()->route('categories.index', ['tipo' => $typeId]);
+        return redirect()->back();
     }
 
     public function update(CategoryRequest $request, Category $category): RedirectResponse
@@ -90,18 +90,34 @@ class CategoryController extends Controller
             $category->clearMediaCollection('image');
         }
 
-        return redirect()->route('categories.index', ['tipo' => $category->product_type_id]);
+        return redirect()->back();
     }
 
-    public function destroy(Category $category): RedirectResponse
+    public function updateStatus(Category $category, Request $request): RedirectResponse
     {
-        if (! auth()->user()->can('categories.delete')) {
+        if (! $request->user()?->can('categories.update')) {
+            return back()->with('error', 'No tienes permiso para editar categorías.');
+        }
+
+        $isActive = $request->boolean('is_active');
+        $category->update(['is_active' => $isActive]);
+
+        if (! $isActive) {
+            $category->products()->update(['is_available' => false]);
+        }
+
+        return redirect()->back();
+    }
+
+    public function destroy(Category $category, Request $request): RedirectResponse
+    {
+        if (! $request->user()?->can('categories.delete')) {
             return back()->with('error', 'No tienes permiso para eliminar categorías.');
         }
 
-        $typeId = $category->product_type_id;
+        $category->products()->each(fn ($product) => $product->delete());
         $category->delete();
 
-        return redirect()->route('categories.index', ['tipo' => $typeId]);
+        return redirect()->back();
     }
 }

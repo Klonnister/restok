@@ -72,7 +72,7 @@ class BrandController extends Controller
             $brand->addMediaFromRequest('image')->toMediaCollection('logo');
         }
 
-        return redirect()->route('brands.index', ['tipo' => $typeId]);
+        return redirect()->back();
     }
 
     public function update(BrandRequest $request, Brand $brand): RedirectResponse
@@ -90,18 +90,34 @@ class BrandController extends Controller
             $brand->clearMediaCollection('logo');
         }
 
-        return redirect()->route('brands.index', ['tipo' => $brand->product_type_id]);
+        return redirect()->back();
     }
 
-    public function destroy(Brand $brand): RedirectResponse
+    public function updateStatus(Brand $brand, Request $request): RedirectResponse
     {
-        if (! auth()->user()->can('brands.delete')) {
+        if (! $request->user()?->can('brands.update')) {
+            return back()->with('error', 'No tienes permiso para editar marcas.');
+        }
+
+        $isActive = $request->boolean('is_active');
+        $brand->update(['is_active' => $isActive]);
+
+        if (! $isActive) {
+            $brand->products()->update(['is_available' => false]);
+        }
+
+        return redirect()->back();
+    }
+
+    public function destroy(Brand $brand, Request $request): RedirectResponse
+    {
+        if (! $request->user()?->can('brands.delete')) {
             return back()->with('error', 'No tienes permiso para eliminar marcas.');
         }
 
-        $typeId = $brand->product_type_id;
+        $brand->products()->each(fn ($product) => $product->delete());
         $brand->delete();
 
-        return redirect()->route('brands.index', ['tipo' => $typeId]);
+        return redirect()->back();
     }
 }
