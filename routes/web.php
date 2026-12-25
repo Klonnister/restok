@@ -140,6 +140,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/productos', [ProductController::class, 'list'])->name('products.list');
         Route::get('/productos/buscar', [ProductController::class, 'search'])->name('products.search');
         Route::get('/productos/{product}', [ProductController::class, 'show'])->name('products.show');
+        Route::get('/combos/buscar', [BundleController::class, 'search'])->name('bundles.search');
         Route::get('/clientes/buscar', [CustomerController::class, 'search'])->name('customers.search');
         Route::get('/cupones/verificar', [CouponController::class, 'check'])->name('coupons.check');
     });

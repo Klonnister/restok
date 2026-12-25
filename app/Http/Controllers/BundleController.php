@@ -6,6 +6,7 @@ use App\Http\Requests\BundleRequest;
 use App\Http\Resources\BundleResource;
 use App\Models\Bundle;
 use App\Services\AI\EmbeddingSearchService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -117,6 +118,32 @@ class BundleController extends Controller
         }
 
         return redirect()->back();
+    }
+
+    public function search(Request $request): JsonResponse
+    {
+        $q = $request->query('q', '');
+
+        if (strlen($q) < 4) {
+            return response()->json([]);
+        }
+
+        $bundles = Bundle::where('is_active', true)
+            ->where('name', 'ilike', "%{$q}%")
+            ->select('id', 'name', 'price', 'sale_price', 'sale_percentage')
+            ->with('media')
+            ->orderBy('name')
+            ->limit(10)
+            ->get();
+
+        return response()->json($bundles->map(fn ($b) => [
+            'id' => $b->id,
+            'name' => $b->name,
+            'price' => (float) $b->price,
+            'sale_price' => $b->sale_price ? (float) $b->sale_price : null,
+            'sale_percentage' => $b->sale_percentage ? (float) $b->sale_percentage : null,
+            'thumbnail_url' => $b->getFirstMediaUrl('cover', 'thumbnail') ?: null,
+        ]));
     }
 
     public function destroy(Bundle $bundle, Request $request): RedirectResponse

@@ -39,11 +39,15 @@ class OrderController extends Controller
             ->orderBy($sortBy, $sortDir)
             ->orderBy('id', 'desc');
 
+        $counts = Order::selectRaw('status, count(*) as cnt')
+            ->groupBy('status')
+            ->pluck('cnt', 'status');
+
         $stats = [
-            'total' => Order::count(),
-            'pending' => Order::where('status', 'pending')->count(),
-            'preparing' => Order::where('status', 'preparing')->count(),
-            'ready' => Order::where('status', 'ready')->count(),
+            'total' => $counts->sum(),
+            'pending' => (int) ($counts['pending'] ?? 0),
+            'preparing' => (int) ($counts['preparing'] ?? 0),
+            'ready' => (int) ($counts['ready'] ?? 0),
         ];
 
         return Inertia::render('orders/Index', [
@@ -51,14 +55,6 @@ class OrderController extends Controller
             'filters' => $filters,
             'stats' => $stats,
             'fulfillment_types' => CompanyMeta::activeFulfillmentTypes(),
-            'bundles' => Bundle::where('is_active', true)->with('media')->orderBy('name')->get()->map(fn ($b) => [
-                'id' => $b->id,
-                'name' => $b->name,
-                'price' => (float) $b->price,
-                'sale_price' => $b->sale_price ? (float) $b->sale_price : null,
-                'sale_percentage' => $b->sale_percentage ? (float) $b->sale_percentage : null,
-                'thumbnail_url' => $b->getFirstMediaUrl('cover', 'thumbnail') ?: null,
-            ])->toArray(),
         ]);
     }
 

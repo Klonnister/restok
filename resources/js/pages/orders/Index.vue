@@ -24,7 +24,7 @@ interface PaginationMeta {
 }
 
 type SimpleCustomer = { id: number; name: string; phone: string; email: string | null; bg_color: string | null }
-type SimpleBundle   = { id: number; name: string; price: number; thumbnail_url: string | null }
+type BundleOption   = { id: number; name: string; price: number; sale_price: number | null; sale_percentage: number | null; thumbnail_url: string | null }
 
 const avatarColors = ['#3b82f6', '#10b981', '#8b5cf6', '#f97316', '#ec4899', '#14b8a6', '#ef4444', '#6366f1']
 
@@ -43,7 +43,6 @@ type ProductOption  = { id: number; name: string; price: number; sale_price: num
 
 const props = defineProps<{
     orders:            { data: Order[], meta: PaginationMeta }
-    bundles:           SimpleBundle[]
     filters:           { search?: string; status?: string; fulfillment_type?: string; sort_by?: string; sort_dir?: string }
     stats:             { total: number; pending: number; preparing: number; ready: number }
     fulfillment_types: { value: string; label: string }[]
@@ -342,20 +341,33 @@ function clearSearch() {
     isSearching.value   = false
 }
 
-// ─── Búsqueda de combos (client-side) ────────────────────────────────────────
+// ─── Búsqueda de combos (async) ──────────────────────────────────────────────
 
-const bundleQuery = ref('')
+const bundleQuery   = ref('')
+const bundleResults = ref<BundleOption[]>([])
+const isBundleSearching = ref(false)
+let   bundleDebounce: ReturnType<typeof setTimeout> | undefined
 
-const filteredBundles = computed(() => {
-    const q = bundleQuery.value.toLowerCase()
-    const selectedIds = [
-        ...createForm.items.filter(i => i.type === 'bundle').map(i => i.bundle_id),
-        ...editForm.items.filter(i => i.type === 'bundle').map(i => i.bundle_id),
-    ]
-    return props.bundles.filter(b =>
-        b.name.toLowerCase().includes(q) && !selectedIds.includes(b.id)
-    )
-})
+function scheduleBundleSearch(excludeIds: number[]) {
+    clearTimeout(bundleDebounce)
+    bundleResults.value = []
+    if (bundleQuery.value.length < 4) { isBundleSearching.value = false; return }
+    isBundleSearching.value = true
+    bundleDebounce = setTimeout(async () => {
+        try {
+            const res  = await fetch(`/api/combos/buscar?q=${encodeURIComponent(bundleQuery.value)}`)
+            const data = await res.json() as BundleOption[]
+            bundleResults.value = data.filter(b => !excludeIds.includes(b.id))
+        } finally { isBundleSearching.value = false }
+    }, 350)
+}
+
+function clearBundleSearch() {
+    clearTimeout(bundleDebounce)
+    bundleQuery.value   = ''
+    bundleResults.value = []
+    isBundleSearching.value = false
+}
 
 // ─── Formulario de creación ───────────────────────────────────────────────────
 
@@ -485,13 +497,13 @@ function addProductItem(p: ProductOption) {
     clearSearch()
 }
 
-function addBundleItem(b: SimpleBundle) {
+function addBundleItem(b: BundleOption) {
     if (createForm.items.some(i => i.type === 'bundle' && i.bundle_id === b.id)) return
     createForm.items.push({
         type: 'bundle', product_id: null, bundle_id: b.id,
-        name: b.name, unit_price: b.price, quantity: 1, thumbnail_url: b.thumbnail_url,
+        name: b.name, unit_price: b.sale_price ?? b.price, quantity: 1, thumbnail_url: b.thumbnail_url,
     })
-    bundleQuery.value = ''
+    clearBundleSearch()
 }
 
 function removeItem(index: number) {
@@ -620,13 +632,13 @@ function addProductItemToEdit(p: ProductOption) {
     clearSearch()
 }
 
-function addBundleItemToEdit(b: SimpleBundle) {
+function addBundleItemToEdit(b: BundleOption) {
     if (editForm.items.some(i => i.type === 'bundle' && i.bundle_id === b.id)) return
     editForm.items.push({
         type: 'bundle', product_id: null, bundle_id: b.id,
-        name: b.name, unit_price: b.price, quantity: 1, thumbnail_url: b.thumbnail_url,
+        name: b.name, unit_price: b.sale_price ?? b.price, quantity: 1, thumbnail_url: b.thumbnail_url,
     })
-    bundleQuery.value = ''
+    clearBundleSearch()
 }
 
 function removeEditItem(index: number) {
@@ -1024,6 +1036,25 @@ function fulfill() {
                             >{{ order.payment_status_label }}</UBadge>
                         </div>
 
+                        <!-- Items -->
+                        <div class="mt-3 space-y-1.5">
+                            <div
+                                v-for="item in order.items.slice(0, 3)"
+                                :key="item.id"
+                                class="flex items-center gap-2"
+                            >
+                                <div class="flex h-6 w-6 shrink-0 items-center justify-center overflow-hidden rounded rk-border-card border">
+                                    <img v-if="item.thumbnail_url" :src="item.thumbnail_url" :alt="item.name" class="h-full w-full object-cover" />
+                                    <UIcon v-else name="i-lucide-shopping-bag" class="h-3.5 w-3.5 rk-text-muted" />
+                                </div>
+                                <span class="min-w-0 flex-1 truncate text-xs rk-text-strong">{{ item.name }}</span>
+                                <span class="shrink-0 text-xs rk-text-muted">×{{ item.quantity }}</span>
+                            </div>
+                            <p v-if="order.items.length > 3" class="pl-8 text-xs rk-text-muted">
+                                +{{ order.items.length - 3 }} más
+                            </p>
+                        </div>
+
                         <!-- Separador -->
                         <div class="my-3">
                             <div class="border-t rk-border-muted" />
@@ -1031,10 +1062,6 @@ function fulfill() {
 
                         <!-- Detalles -->
                         <div class="space-y-2 text-xs">
-                            <div class="flex items-center justify-between">
-                                <span class="rk-text-muted">Items</span>
-                                <span class="rk-text-strong">{{ order.items.length }} item{{ order.items.length !== 1 ? 's' : '' }}</span>
-                            </div>
                             <div class="flex items-center justify-between">
                                 <span class="rk-text-muted">Entrega</span>
                                 <span class="truncate text-right rk-text-strong">{{ order.fulfillment_label }}</span>
@@ -1356,27 +1383,31 @@ function fulfill() {
                                     <div v-else>
                                         <UInput
                                             v-model="bundleQuery"
-                                            placeholder="Buscar combo por nombre..."
+                                            placeholder="Buscar combo (mín. 4 caracteres)..."
                                             icon="i-lucide-search"
                                             class="w-full"
+                                            @update:model-value="scheduleBundleSearch(createForm.items.filter(i => i.type === 'bundle').map(i => i.bundle_id!))"
                                         />
-                                        <div v-if="bundleQuery.length >= 3" class="mt-1 max-h-48 overflow-hidden overflow-y-auto rounded border rk-border-card">
-                                            <button
-                                                v-for="b in filteredBundles"
-                                                :key="b.id"
-                                                type="button"
-                                                class="flex w-full items-center gap-2 border-b px-3 py-2 text-left text-sm last:border-0 hover:bg-zinc-100 dark:hover:bg-zinc-800 rk-border-muted"
-                                                @click="addBundleItem(b)"
-                                            >
-                                                <div class="flex h-6 w-6 shrink-0 items-center justify-center overflow-hidden rounded rk-border-card">
-                                                    <img v-if="b.thumbnail_url" :src="b.thumbnail_url" class="h-full w-full object-cover" />
-                                                    <UIcon v-else name="i-lucide-boxes" class="h-3 w-3 rk-text-muted" />
-                                                </div>
-                                                <span class="flex-1 truncate rk-text-strong">{{ b.name }}</span>
-                                                <span class="shrink-0 text-xs rk-text-muted">{{ formatPrice(b.price) }}</span>
-                                                <UIcon name="i-lucide-plus" class="h-3 w-3 shrink-0 rk-text-muted" />
-                                            </button>
-                                            <div v-if="filteredBundles.length === 0" class="px-3 py-2 text-center text-sm rk-text-muted">Sin resultados</div>
+                                        <div v-if="bundleQuery.length >= 4" class="mt-1 max-h-48 overflow-hidden overflow-y-auto rounded border rk-border-card">
+                                            <div v-if="isBundleSearching" class="px-3 py-2 text-center text-sm rk-text-muted">Buscando...</div>
+                                            <template v-else-if="bundleResults.length > 0">
+                                                <button
+                                                    v-for="b in bundleResults"
+                                                    :key="b.id"
+                                                    type="button"
+                                                    class="flex w-full items-center gap-2 border-b px-3 py-2 text-left text-sm last:border-0 hover:bg-zinc-100 dark:hover:bg-zinc-800 rk-border-muted"
+                                                    @click="addBundleItem(b)"
+                                                >
+                                                    <div class="flex h-6 w-6 shrink-0 items-center justify-center overflow-hidden rounded rk-border-card">
+                                                        <img v-if="b.thumbnail_url" :src="b.thumbnail_url" class="h-full w-full object-cover" />
+                                                        <UIcon v-else name="i-lucide-boxes" class="h-3 w-3 rk-text-muted" />
+                                                    </div>
+                                                    <span class="flex-1 truncate rk-text-strong">{{ b.name }}</span>
+                                                    <span class="shrink-0 text-xs rk-text-muted">{{ formatPrice(b.sale_price ?? b.price) }}</span>
+                                                    <UIcon name="i-lucide-plus" class="h-3 w-3 shrink-0 rk-text-muted" />
+                                                </button>
+                                            </template>
+                                            <div v-else class="px-3 py-2 text-center text-sm rk-text-muted">Sin resultados</div>
                                         </div>
                                     </div>
 
@@ -1604,27 +1635,31 @@ function fulfill() {
                                     <div v-else>
                                         <UInput
                                             v-model="bundleQuery"
-                                            placeholder="Buscar combo por nombre..."
+                                            placeholder="Buscar combo (mín. 4 caracteres)..."
                                             icon="i-lucide-search"
                                             class="w-full"
+                                            @update:model-value="scheduleBundleSearch(editForm.items.filter(i => i.type === 'bundle').map(i => i.bundle_id!))"
                                         />
-                                        <div v-if="bundleQuery.length >= 3" class="mt-1 max-h-48 overflow-hidden overflow-y-auto rounded border rk-border-card">
-                                            <button
-                                                v-for="b in filteredBundles"
-                                                :key="b.id"
-                                                type="button"
-                                                class="flex w-full items-center gap-2 border-b px-3 py-2 text-left text-sm last:border-0 hover:bg-zinc-100 dark:hover:bg-zinc-800 rk-border-muted"
-                                                @click="addBundleItemToEdit(b)"
-                                            >
-                                                <div class="flex h-6 w-6 shrink-0 items-center justify-center overflow-hidden rounded rk-border-card">
-                                                    <img v-if="b.thumbnail_url" :src="b.thumbnail_url" class="h-full w-full object-cover" />
-                                                    <UIcon v-else name="i-lucide-boxes" class="h-3 w-3 rk-text-muted" />
-                                                </div>
-                                                <span class="flex-1 truncate rk-text-strong">{{ b.name }}</span>
-                                                <span class="shrink-0 text-xs rk-text-muted">{{ formatPrice(b.price) }}</span>
-                                                <UIcon name="i-lucide-plus" class="h-3 w-3 shrink-0 rk-text-muted" />
-                                            </button>
-                                            <div v-if="filteredBundles.length === 0" class="px-3 py-2 text-center text-sm rk-text-muted">Sin resultados</div>
+                                        <div v-if="bundleQuery.length >= 4" class="mt-1 max-h-48 overflow-hidden overflow-y-auto rounded border rk-border-card">
+                                            <div v-if="isBundleSearching" class="px-3 py-2 text-center text-sm rk-text-muted">Buscando...</div>
+                                            <template v-else-if="bundleResults.length > 0">
+                                                <button
+                                                    v-for="b in bundleResults"
+                                                    :key="b.id"
+                                                    type="button"
+                                                    class="flex w-full items-center gap-2 border-b px-3 py-2 text-left text-sm last:border-0 hover:bg-zinc-100 dark:hover:bg-zinc-800 rk-border-muted"
+                                                    @click="addBundleItemToEdit(b)"
+                                                >
+                                                    <div class="flex h-6 w-6 shrink-0 items-center justify-center overflow-hidden rounded rk-border-card">
+                                                        <img v-if="b.thumbnail_url" :src="b.thumbnail_url" class="h-full w-full object-cover" />
+                                                        <UIcon v-else name="i-lucide-boxes" class="h-3 w-3 rk-text-muted" />
+                                                    </div>
+                                                    <span class="flex-1 truncate rk-text-strong">{{ b.name }}</span>
+                                                    <span class="shrink-0 text-xs rk-text-muted">{{ formatPrice(b.sale_price ?? b.price) }}</span>
+                                                    <UIcon name="i-lucide-plus" class="h-3 w-3 shrink-0 rk-text-muted" />
+                                                </button>
+                                            </template>
+                                            <div v-else class="px-3 py-2 text-center text-sm rk-text-muted">Sin resultados</div>
                                         </div>
                                     </div>
 
