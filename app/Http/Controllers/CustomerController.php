@@ -100,7 +100,7 @@ class CustomerController extends Controller
                 ->where(fn ($inner) => $inner->where('name', 'ilike', "%{$q}%")
                     ->orWhere('email', 'ilike', "%{$q}%")
                     ->orWhere('phone', 'ilike', "%{$q}%"))
-                ->select('id', 'name', 'phone', 'email')
+                ->select('id', 'name', 'phone', 'email', 'bg_color')
                 ->orderBy('name')
                 ->limit(10)
                 ->get()

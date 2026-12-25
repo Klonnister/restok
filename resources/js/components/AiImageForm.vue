@@ -329,36 +329,31 @@ async function saveTemplate() {
                                 />
                             </div>
 
-                            <div class="flex justify-between pt-2">
+                            <div class="grid grid-cols-2 gap-2 pt-2">
                                 <UButton
                                     label="Regresar"
                                     icon="i-lucide-arrow-left"
                                     color="neutral"
                                     variant="outline"
+                                    class="w-full"
                                     @click="store.currentStep = 1"
                                 />
-                                <div class="flex gap-2">
-                                    <UButton
-                                        label="Intentar de nuevo"
-                                        icon="i-lucide-refresh-cw"
-                                        color="neutral"
-                                        variant="outline"
-                                        @click="store.currentStep = 1"
-                                    />
-                                    <UButton
-                                        label="Descargar"
-                                        icon="i-lucide-download"
-                                        color="neutral"
-                                        variant="outline"
-                                        @click="store.downloadImage"
-                                    />
-                                    <UButton
-                                        v-if="store.onSelectCallback && store.imageUrl"
-                                        label="Usar imagen"
-                                        icon="i-lucide-check"
-                                        @click="store.useImage"
-                                    />
-                                </div>
+                                <UButton
+                                    label="Intentar de nuevo"
+                                    icon="i-lucide-refresh-cw"
+                                    color="neutral"
+                                    variant="outline"
+                                    class="w-full"
+                                    @click="store.currentStep = 1"
+                                />
+                                <UButton
+                                    label="Descargar"
+                                    icon="i-lucide-download"
+                                    color="neutral"
+                                    variant="outline"
+                                    class="col-span-2 w-full"
+                                    @click="store.downloadImage"
+                                />
                             </div>
                         </div>
 

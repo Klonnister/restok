@@ -260,29 +260,30 @@ async function saveTemplate() {
                                 <p class="text-sm whitespace-pre-wrap leading-relaxed rk-text-strong">{{ store.response }}</p>
                             </div>
 
-                            <div class="flex justify-between pt-2">
+                            <div class="grid grid-cols-2 gap-2 pt-2">
                                 <UButton
                                     label="Regresar"
                                     icon="i-lucide-arrow-left"
                                     color="neutral"
                                     variant="outline"
+                                    class="w-full"
                                     @click="store.currentStep = 1"
                                 />
-                                <div class="flex gap-2">
-                                    <UButton
-                                        label="Intentar de nuevo"
-                                        icon="i-lucide-refresh-cw"
-                                        color="neutral"
-                                        variant="outline"
-                                        @click="store.currentStep = 1"
-                                    />
-                                    <UButton
-                                        v-if="store.onSelectCallback && store.response"
-                                        label="Usar texto"
-                                        icon="i-lucide-check"
-                                        @click="store.useText"
-                                    />
-                                </div>
+                                <UButton
+                                    label="Intentar de nuevo"
+                                    icon="i-lucide-refresh-cw"
+                                    color="neutral"
+                                    variant="outline"
+                                    class="w-full"
+                                    @click="store.currentStep = 1"
+                                />
+                                <UButton
+                                    v-if="store.onSelectCallback && store.response"
+                                    label="Usar texto"
+                                    icon="i-lucide-check"
+                                    class="col-span-2 w-full"
+                                    @click="store.useText"
+                                />
                             </div>
                         </div>
 
