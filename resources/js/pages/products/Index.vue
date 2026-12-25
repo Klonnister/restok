@@ -405,6 +405,18 @@ function destroy() {
 function availabilityColor(available: boolean) {
     return available ? 'success' : 'neutral'
 }
+
+const availabilityOptions = [
+    { label: 'Disponible',    value: '1' },
+    { label: 'No disponible', value: '0' },
+]
+
+function updateAvailability(product: Product, value: string) {
+    router.patch(`/productos/${product.id}/disponibilidad`, { is_available: value === '1' }, {
+        preserveScroll: true,
+        onSuccess: () => toast.add({ title: 'Disponibilidad actualizada', color: 'success' }),
+    })
+}
 </script>
 
 <template>
@@ -582,8 +594,16 @@ function availabilityColor(available: boolean) {
                             <span v-else class="rk-text-strong">Q{{ product.price.toFixed(2) }}</span>
                         </td>
                         <td class="px-4 py-3 text-center">
-                            <UBadge :color="availabilityColor(product.is_available)" variant="subtle" size="sm">
-                                {{ product.is_available ? 'Sí' : 'No' }}
+                            <USelect
+                                v-if="can('products.update')"
+                                :model-value="product.is_available ? '1' : '0'"
+                                :items="availabilityOptions"
+                                size="sm"
+                                class="w-36"
+                                @update:model-value="(v: string) => updateAvailability(product, v)"
+                            />
+                            <UBadge v-else :color="availabilityColor(product.is_available)" variant="subtle" size="sm">
+                                {{ product.is_available ? 'Disponible' : 'No disponible' }}
                             </UBadge>
                         </td>
                         <td class="px-4 py-3 text-right">
@@ -634,14 +654,17 @@ function availabilityColor(available: boolean) {
                         />
                         <UIcon v-else name="i-lucide-package" class="w-10 h-10 rk-text-muted" />
 
-                        <!-- Badge de oferta -->
-                        <div v-if="product.sale_price" class="absolute top-2 left-2">
-                            <UBadge color="success" variant="solid" size="xs">
+                        <!-- Badges superiores izquierdos -->
+                        <div class="absolute left-2 top-2 flex gap-1">
+                            <UBadge v-if="product.sale_price" color="success" variant="solid" size="xs">
                                 {{ product.sale_percentage ? `-${Math.round(product.sale_percentage)}%` : 'Oferta' }}
+                            </UBadge>
+                            <UBadge :color="product.is_available ? 'info' : 'error'" variant="solid" size="xs">
+                                {{ product.is_available ? 'Disponible' : 'No disponible' }}
                             </UBadge>
                         </div>
 
-                        <div class="absolute top-2 right-2 flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                        <div class="absolute top-2 right-2 z-10 flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
                             <UButton v-if="can('products.update')" icon="i-lucide-pencil" size="xs" color="neutral" variant="solid" @click="openEdit(product)" />
                             <UButton v-if="can('products.delete')" icon="i-lucide-trash-2" size="xs" color="error" variant="solid" @click="confirmDelete(product)" />
                         </div>
@@ -660,7 +683,15 @@ function availabilityColor(available: boolean) {
                                     Q{{ product.price.toFixed(2) }}
                                 </span>
                             </div>
-                            <UBadge :color="availabilityColor(product.is_available)" variant="subtle" size="xs">
+                            <USelect
+                                v-if="can('products.update')"
+                                :model-value="product.is_available ? '1' : '0'"
+                                :items="availabilityOptions"
+                                size="sm"
+                                class="w-36"
+                                @update:model-value="(v: string) => updateAvailability(product, v)"
+                            />
+                            <UBadge v-else :color="availabilityColor(product.is_available)" variant="subtle" size="xs">
                                 {{ product.is_available ? 'Disponible' : 'No disponible' }}
                             </UBadge>
                         </div>

@@ -322,7 +322,7 @@ function destroy() {
             <UInput
                 type="search"
                 v-model="search"
-                placeholder="Buscar por nombre o correo"
+                placeholder="Buscar por nombre, correo o teléfono"
                 icon="i-lucide-search"
                 class="w-full sm:max-w-sm"
             />
@@ -554,7 +554,7 @@ function destroy() {
                         </UFormField>
 
                         <UFormField label="Contraseña" :error="createForm.errors.password">
-                            <UInput v-model="createForm.password" type="password" placeholder="Mínimo 8 caracteres" maxlength="255" class="w-full" />
+                            <UInput v-model="createForm.password" type="password" autocomplete="new-password" placeholder="Mínimo 8 caracteres" maxlength="255" class="w-full" />
                         </UFormField>
 
                         <UFormField label="Rol" :error="createForm.errors.role">
@@ -609,7 +609,7 @@ function destroy() {
                         </UFormField>
 
                         <UFormField label="Contraseña" :error="editForm.errors.password" hint="Dejar vacío para no cambiarla">
-                            <UInput v-model="editForm.password" type="password" placeholder="Nueva contraseña" maxlength="255" class="w-full" />
+                            <UInput v-model="editForm.password" type="password" autocomplete="new-password" placeholder="Nueva contraseña" maxlength="255" class="w-full" />
                         </UFormField>
 
                         <UFormField label="Rol" :error="editForm.errors.role">

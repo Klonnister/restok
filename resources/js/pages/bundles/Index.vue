@@ -20,6 +20,18 @@ const { can }      = usePermissions()
 const aiImageStore = useAiImageStore()
 const aiTextStore  = useAiStore()
 
+const statusOptions = [
+    { label: 'Activo',   value: '1' },
+    { label: 'Inactivo', value: '0' },
+]
+
+function updateStatus(bundle: Bundle, value: string) {
+    router.patch(`/combos/${bundle.id}/estado`, { is_active: value === '1' }, {
+        preserveScroll: true,
+        onSuccess: () => toast.add({ title: 'Estado actualizado', color: 'success' }),
+    })
+}
+
 async function urlToFile(url: string): Promise<File> {
     const res  = await fetch(url)
     const blob = await res.blob()
@@ -505,7 +517,15 @@ function destroy() {
                             </span>
                         </td>
                         <td class="px-4 py-3 text-center">
-                            <UBadge :color="bundle.is_active ? 'success' : 'neutral'" variant="subtle" size="sm">
+                            <USelect
+                                v-if="can('bundles.update')"
+                                :model-value="bundle.is_active ? '1' : '0'"
+                                :items="statusOptions"
+                                size="sm"
+                                class="w-28"
+                                @update:model-value="(v: string) => updateStatus(bundle, v)"
+                            />
+                            <UBadge v-else :color="bundle.is_active ? 'success' : 'neutral'" variant="subtle" size="sm">
                                 {{ bundle.is_active ? 'Sí' : 'No' }}
                             </UBadge>
                         </td>
@@ -538,16 +558,16 @@ function destroy() {
                     <div class="relative aspect-5/3 overflow-hidden rk-bg-elevated flex items-center justify-center">
                         <img v-if="bundle.image_url" :src="bundle.image_url" :alt="bundle.name" class="h-full w-full object-cover" />
                         <UIcon v-else name="i-lucide-package" class="h-10 w-10 rk-text-muted" />
-                        <UBadge
-                            v-if="bundle.sale_price"
-                            color="success"
-                            variant="subtle"
-                            size="xs"
-                            class="absolute left-2 top-2 z-10"
-                        >
-                            {{ bundle.sale_percentage ? `-${Math.round(bundle.sale_percentage)}%` : 'Oferta' }}
-                        </UBadge>
-                        <div class="absolute right-2 top-2 flex gap-1 opacity-0 transition-opacity group-hover:opacity-100">
+                        <!-- Badges superiores izquierdos -->
+                        <div class="absolute left-2 top-2 z-10 flex gap-1">
+                            <UBadge v-if="bundle.sale_price" color="success" variant="subtle" size="xs">
+                                {{ bundle.sale_percentage ? `-${Math.round(bundle.sale_percentage)}%` : 'Oferta' }}
+                            </UBadge>
+                            <UBadge :color="bundle.is_active ? 'info' : 'error'" variant="solid" size="xs">
+                                {{ bundle.is_active ? 'Activo' : 'Inactivo' }}
+                            </UBadge>
+                        </div>
+                        <div class="absolute right-2 top-2 z-10 flex gap-1 opacity-0 transition-opacity group-hover:opacity-100">
                             <UButton v-if="can('bundles.update')" icon="i-lucide-pencil" size="xs" color="neutral" variant="solid" @click="openEdit(bundle)" />
                             <UButton v-if="can('bundles.delete')" icon="i-lucide-trash-2" size="xs" color="error" variant="solid" @click="confirmDelete(bundle)" />
                         </div>
@@ -556,7 +576,15 @@ function destroy() {
                     <div class="flex flex-col gap-1 p-3">
                         <div class="flex items-start justify-between gap-2">
                             <p class="font-semibold leading-snug rk-text-strong">{{ bundle.name }}</p>
-                            <UBadge :color="bundle.is_active ? 'success' : 'neutral'" variant="subtle" size="xs" class="shrink-0">
+                            <USelect
+                                v-if="can('bundles.update')"
+                                :model-value="bundle.is_active ? '1' : '0'"
+                                :items="statusOptions"
+                                size="xs"
+                                class="w-24 shrink-0"
+                                @update:model-value="(v: string) => updateStatus(bundle, v)"
+                            />
+                            <UBadge v-else :color="bundle.is_active ? 'success' : 'neutral'" variant="subtle" size="xs" class="shrink-0">
                                 {{ bundle.is_active ? 'Activo' : 'Inactivo' }}
                             </UBadge>
                         </div>

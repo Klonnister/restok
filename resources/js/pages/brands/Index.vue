@@ -15,6 +15,38 @@ defineOptions({ layout: AppLayout })
 const toast     = useToast()
 const { can }   = usePermissions()
 const typeStore = useProductTypeStore()
+
+const statusOptions = [
+    { label: 'Activa',   value: '1' },
+    { label: 'Inactiva', value: '0' },
+]
+
+function updateStatus(brand: Brand, value: string) {
+    router.patch(`/marcas/${brand.id}/estado`, { is_active: value === '1' }, {
+        preserveScroll: true,
+        onSuccess: () => toast.add({ title: 'Estado actualizado', color: 'success' }),
+    })
+}
+
+const confirmDisableOpen = ref(false)
+const pendingDisableBrand = ref<Brand | null>(null)
+
+function handleStatusChange(brand: Brand, value: string) {
+    if (value === '0') {
+        pendingDisableBrand.value = brand
+        confirmDisableOpen.value = true
+    } else {
+        updateStatus(brand, '1')
+    }
+}
+
+function confirmDisable() {
+    if (!pendingDisableBrand.value) return
+    updateStatus(pendingDisableBrand.value, '0')
+    confirmDisableOpen.value = false
+    pendingDisableBrand.value = null
+}
+
 // ─── Types ───────────────────────────────────────────────────────────────────
 
 interface PaginationMeta {
@@ -280,8 +312,16 @@ function destroy() {
                         </td>
                         <td class="px-4 py-3 rk-text-strong">{{ brand.name }}</td>
                         <td class="px-4 py-3 text-center">
-                            <UBadge :color="brand.is_active ? 'success' : 'neutral'" variant="subtle" size="sm">
-                                {{ brand.is_active ? 'Sí' : 'No' }}
+                            <USelect
+                                v-if="can('brands.update')"
+                                :model-value="brand.is_active ? '1' : '0'"
+                                :items="statusOptions"
+                                size="sm"
+                                class="w-28"
+                                @update:model-value="(v: string) => handleStatusChange(brand, v)"
+                            />
+                            <UBadge v-else :color="brand.is_active ? 'success' : 'neutral'" variant="subtle" size="sm">
+                                {{ brand.is_active ? 'Activa' : 'Inactiva' }}
                             </UBadge>
                         </td>
                         <td class="px-4 py-3 text-right">
@@ -313,7 +353,15 @@ function destroy() {
                     <div class="group relative aspect-5/3 overflow-hidden rk-bg-elevated flex items-center justify-center">
                         <img v-if="brand.logo_url" :src="brand.logo_url" :alt="brand.name" class="h-full w-full object-cover" />
                         <UIcon v-else name="i-lucide-image" class="h-10 w-10 rk-text-muted" />
-                        <div class="absolute right-2 top-2 flex gap-1 opacity-0 transition-opacity group-hover:opacity-100">
+                        <UBadge
+                            :color="brand.is_active ? 'info' : 'error'"
+                            variant="solid"
+                            size="xs"
+                            class="absolute left-2 top-2"
+                        >
+                            {{ brand.is_active ? 'Activa' : 'Inactiva' }}
+                        </UBadge>
+                        <div class="absolute right-2 top-2 z-10 flex gap-1 opacity-0 transition-opacity group-hover:opacity-100">
                             <UButton v-if="can('brands.update')" icon="i-lucide-pencil" size="xs" color="neutral" variant="solid" @click="openEdit(brand)" />
                             <UButton v-if="can('brands.delete')" icon="i-lucide-trash-2" size="xs" color="error" variant="solid" @click="confirmDelete(brand)" />
                         </div>
@@ -323,7 +371,15 @@ function destroy() {
                         <p class="text-sm font-medium leading-snug rk-text-strong">{{ brand.name }}</p>
                         <div class="mt-auto flex items-center justify-between pt-2">
                             <span class="text-xs rk-text-muted">{{ brand.products_count }} producto{{ brand.products_count !== 1 ? 's' : '' }}</span>
-                            <UBadge :color="brand.is_active ? 'success' : 'neutral'" variant="subtle" size="xs">
+                            <USelect
+                                v-if="can('brands.update')"
+                                :model-value="brand.is_active ? '1' : '0'"
+                                :items="statusOptions"
+                                size="sm"
+                                class="w-28"
+                                @update:model-value="(v: string) => handleStatusChange(brand, v)"
+                            />
+                            <UBadge v-else :color="brand.is_active ? 'success' : 'neutral'" variant="subtle" size="xs">
                                 {{ brand.is_active ? 'Activa' : 'Inactiva' }}
                             </UBadge>
                         </div>
@@ -456,6 +512,27 @@ function destroy() {
                 </div>
             </template>
         </USlideover>
+
+        <!-- ── Modal: Confirmar deshabilitar ────────────────────────────── -->
+        <UModal v-model:open="confirmDisableOpen" title="Deshabilitar marca">
+            <template #body>
+                <p class="text-sm rk-text-muted">
+                    ¿Estás seguro de que deseas deshabilitar
+                    <span class="font-medium rk-text-strong">{{ pendingDisableBrand?.name }}</span>?
+                    <template v-if="pendingDisableBrand && pendingDisableBrand.products_count > 0">
+                        También se deshabilitarán
+                        <span class="font-medium rk-text-strong">{{ pendingDisableBrand.products_count }} producto{{ pendingDisableBrand.products_count !== 1 ? 's' : '' }}</span>
+                        de esta marca.
+                    </template>
+                </p>
+            </template>
+            <template #footer>
+                <div class="flex justify-end gap-2">
+                    <UButton color="neutral" variant="ghost" @click="confirmDisableOpen = false">Cancelar</UButton>
+                    <UButton color="error" variant="solid" @click="confirmDisable">Deshabilitar</UButton>
+                </div>
+            </template>
+        </UModal>
 
         <!-- ── Modal: Eliminar ───────────────────────────────────────────── -->
         <UModal v-model:open="deleteOpen" title="Eliminar marca">

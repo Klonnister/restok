@@ -15,6 +15,37 @@ const toast     = useToast()
 const { can }   = usePermissions()
 const typeStore = useProductTypeStore()
 
+const statusOptions = [
+    { label: 'Activa',   value: '1' },
+    { label: 'Inactiva', value: '0' },
+]
+
+function updateStatus(category: Category, value: string) {
+    router.patch(`/categorias/${category.id}/estado`, { is_active: value === '1' }, {
+        preserveScroll: true,
+        onSuccess: () => toast.add({ title: 'Estado actualizado', color: 'success' }),
+    })
+}
+
+const confirmDisableOpen     = ref(false)
+const pendingDisableCategory = ref<Category | null>(null)
+
+function handleStatusChange(category: Category, value: string) {
+    if (value === '0') {
+        pendingDisableCategory.value = category
+        confirmDisableOpen.value = true
+    } else {
+        updateStatus(category, '1')
+    }
+}
+
+function confirmDisable() {
+    if (!pendingDisableCategory.value) return
+    updateStatus(pendingDisableCategory.value, '0')
+    confirmDisableOpen.value = false
+    pendingDisableCategory.value = null
+}
+
 // ─── Types ───────────────────────────────────────────────────────────────────
 
 interface Category {
@@ -371,8 +402,16 @@ function destroy() {
                         <td class="px-4 py-3 rk-text-muted">{{ category.description ?? '—' }}</td>
                         <td class="px-4 py-3 text-center rk-text-muted">{{ category.products_count }}</td>
                         <td class="px-4 py-3 text-center">
-                            <UBadge :color="category.is_active ? 'success' : 'neutral'" variant="subtle" size="sm">
-                                {{ category.is_active ? 'Sí' : 'No' }}
+                            <USelect
+                                v-if="can('categories.update')"
+                                :model-value="category.is_active ? '1' : '0'"
+                                :items="statusOptions"
+                                size="sm"
+                                class="w-28"
+                                @update:model-value="(v: string) => handleStatusChange(category, v)"
+                            />
+                            <UBadge v-else :color="category.is_active ? 'success' : 'neutral'" variant="subtle" size="sm">
+                                {{ category.is_active ? 'Activa' : 'Inactiva' }}
                             </UBadge>
                         </td>
                         <td class="px-4 py-3 text-right">
@@ -404,7 +443,15 @@ function destroy() {
                     <div class="relative aspect-5/3 overflow-hidden rk-bg-elevated flex items-center justify-center">
                         <img v-if="category.image_url" :src="category.image_url" :alt="category.name" class="h-full w-full object-cover" />
                         <UIcon v-else name="i-lucide-folder" class="h-10 w-10 rk-text-muted" />
-                        <div class="absolute right-2 top-2 flex gap-1 opacity-0 transition-opacity group-hover:opacity-100">
+                        <UBadge
+                            :color="category.is_active ? 'info' : 'error'"
+                            variant="solid"
+                            size="xs"
+                            class="absolute left-2 top-2"
+                        >
+                            {{ category.is_active ? 'Activa' : 'Inactiva' }}
+                        </UBadge>
+                        <div class="absolute right-2 top-2 z-10 flex gap-1 opacity-0 transition-opacity group-hover:opacity-100">
                             <UButton v-if="can('categories.update')" icon="i-lucide-pencil" size="xs" color="neutral" variant="solid" @click="openEdit(category)" />
                             <UButton v-if="can('categories.delete')" icon="i-lucide-trash-2" size="xs" color="error" variant="solid" @click="confirmDelete(category)" />
                         </div>
@@ -415,7 +462,15 @@ function destroy() {
                         <p v-if="category.description" class="line-clamp-2 text-xs rk-text-muted">{{ category.description }}</p>
                         <div class="mt-auto flex items-center justify-between pt-2">
                             <span class="text-xs rk-text-muted">{{ category.products_count }} producto{{ category.products_count !== 1 ? 's' : '' }}</span>
-                            <UBadge :color="category.is_active ? 'success' : 'neutral'" variant="subtle" size="xs">
+                            <USelect
+                                v-if="can('categories.update')"
+                                :model-value="category.is_active ? '1' : '0'"
+                                :items="statusOptions"
+                                size="xs"
+                                class="w-24"
+                                @update:model-value="(v: string) => handleStatusChange(category, v)"
+                            />
+                            <UBadge v-else :color="category.is_active ? 'success' : 'neutral'" variant="subtle" size="xs">
                                 {{ category.is_active ? 'Activa' : 'Inactiva' }}
                             </UBadge>
                         </div>
@@ -495,6 +550,27 @@ function destroy() {
                 </div>
             </template>
         </USlideover>
+
+        <!-- ── Modal: Confirmar deshabilitar ────────────────────────────── -->
+        <UModal v-model:open="confirmDisableOpen" title="Deshabilitar categoría">
+            <template #body>
+                <p class="text-sm rk-text-muted">
+                    ¿Estás seguro de que deseas deshabilitar
+                    <span class="font-medium rk-text-strong">{{ pendingDisableCategory?.name }}</span>?
+                    <template v-if="pendingDisableCategory && pendingDisableCategory.products_count > 0">
+                        También se deshabilitarán
+                        <span class="font-medium rk-text-strong">{{ pendingDisableCategory.products_count }} producto{{ pendingDisableCategory.products_count !== 1 ? 's' : '' }}</span>
+                        de esta categoría.
+                    </template>
+                </p>
+            </template>
+            <template #footer>
+                <div class="flex justify-end gap-2">
+                    <UButton color="neutral" variant="ghost" @click="confirmDisableOpen = false">Cancelar</UButton>
+                    <UButton color="error" variant="solid" @click="confirmDisable">Deshabilitar</UButton>
+                </div>
+            </template>
+        </UModal>
 
         <!-- ── Modal: Eliminar ───────────────────────────────────────────── -->
         <UModal v-model:open="deleteOpen" title="Eliminar categoría">
