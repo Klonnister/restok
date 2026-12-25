@@ -1036,8 +1036,13 @@ function fulfill() {
                             >{{ order.payment_status_label }}</UBadge>
                         </div>
 
+                        <!-- Separador -->
+                        <div class="my-3">
+                            <div class="border-t rk-border-muted" />
+                        </div>
+
                         <!-- Items -->
-                        <div class="mt-3 space-y-1.5">
+                        <div class="space-y-1.5">
                             <div
                                 v-for="item in order.items.slice(0, 3)"
                                 :key="item.id"
