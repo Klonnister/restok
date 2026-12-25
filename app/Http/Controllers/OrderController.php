@@ -72,10 +72,10 @@ class OrderController extends Controller
         $couponCode = $request->coupon_code ? Str::upper(trim($request->coupon_code)) : null;
 
         if ($couponCode) {
-            $coupon = Coupon::where('code', $couponCode)->whereNull('used_at')->first();
+            $coupon = Coupon::where('code', $couponCode)->first();
 
-            if (! $coupon) {
-                return back()->withErrors(['coupon_code' => 'El cupón no existe o ya fue utilizado.']);
+            if (! $coupon || ! $coupon->isValid()) {
+                return back()->withErrors(['coupon_code' => 'El cupón no existe, está inactivo o ha alcanzado su límite de usos.']);
             }
         }
 
@@ -144,7 +144,12 @@ class OrderController extends Controller
             }
         }
 
-        $discountAmount = $coupon ? round($itemsSubtotal * ($coupon->discount / 100), 2) : 0;
+        $discountAmount = 0;
+        if ($coupon) {
+            $discountAmount = $coupon->discount_type === 'percentage'
+                ? round($itemsSubtotal * ($coupon->discount / 100), 2)
+                : min((float) $coupon->discount, $itemsSubtotal);
+        }
 
         $order->update([
             'total' => $itemsSubtotal - $discountAmount,
@@ -153,7 +158,7 @@ class OrderController extends Controller
             'coupon_code' => $coupon?->code,
         ]);
 
-        $coupon?->update(['used_at' => now()]);
+        $coupon?->increment('uses_count');
 
         return redirect()->back();
     }
@@ -178,18 +183,18 @@ class OrderController extends Controller
             if ($couponCode === $oldCouponCode && $oldCouponId) {
                 $coupon = Coupon::find($oldCouponId);
             } else {
-                $coupon = Coupon::where('code', $couponCode)->whereNull('used_at')->first();
+                $coupon = Coupon::where('code', $couponCode)->first();
 
-                if (! $coupon) {
-                    return back()->withErrors(['coupon_code' => 'El cupón no existe o ya fue utilizado.']);
+                if (! $coupon || ! $coupon->isValid()) {
+                    return back()->withErrors(['coupon_code' => 'El cupón no existe, está inactivo o ha alcanzado su límite de usos.']);
                 }
 
                 if ($oldCouponId) {
-                    Coupon::find($oldCouponId)?->update(['used_at' => null]);
+                    Coupon::find($oldCouponId)?->decrement('uses_count');
                 }
             }
         } elseif ($oldCouponId) {
-            Coupon::find($oldCouponId)?->update(['used_at' => null]);
+            Coupon::find($oldCouponId)?->decrement('uses_count');
         }
 
         $customer = Customer::findOrFail($request->customer_id);
@@ -256,7 +261,12 @@ class OrderController extends Controller
             }
         }
 
-        $discountAmount = $coupon ? round($itemsSubtotal * ($coupon->discount / 100), 2) : 0;
+        $discountAmount = 0;
+        if ($coupon) {
+            $discountAmount = $coupon->discount_type === 'percentage'
+                ? round($itemsSubtotal * ($coupon->discount / 100), 2)
+                : min((float) $coupon->discount, $itemsSubtotal);
+        }
 
         $order->update([
             'total' => $itemsSubtotal - $discountAmount,
@@ -266,7 +276,7 @@ class OrderController extends Controller
         ]);
 
         if ($coupon && $coupon->id !== $oldCouponId) {
-            $coupon->update(['used_at' => now()]);
+            $coupon->increment('uses_count');
         }
 
         return redirect()->back();

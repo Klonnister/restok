@@ -17,8 +17,13 @@ class CouponResource extends JsonResource
         return [
             'id' => $this->id,
             'code' => $this->code,
+            'discount_type' => $this->discount_type,
             'discount' => (float) $this->discount,
-            'used_at' => $this->used_at?->toIso8601String(),
+            'is_active' => $this->is_active,
+            'max_uses' => $this->max_uses,
+            'uses_count' => $this->uses_count,
+            'is_valid' => $this->isValid(),
+            'is_exhausted' => $this->isExhausted(),
         ];
     }
 }

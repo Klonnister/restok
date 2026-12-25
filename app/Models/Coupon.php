@@ -12,20 +12,30 @@ class Coupon extends Model
 
     protected $fillable = [
         'code',
+        'discount_type',
         'discount',
-        'used_at',
+        'is_active',
+        'max_uses',
+        'uses_count',
     ];
 
     protected function casts(): array
     {
         return [
             'discount' => 'decimal:2',
-            'used_at' => 'datetime',
+            'is_active' => 'boolean',
+            'max_uses' => 'integer',
+            'uses_count' => 'integer',
         ];
     }
 
-    public function isUsed(): bool
+    public function isExhausted(): bool
     {
-        return $this->used_at !== null;
+        return $this->max_uses !== null && $this->uses_count >= $this->max_uses;
+    }
+
+    public function isValid(): bool
+    {
+        return $this->is_active && ! $this->isExhausted();
     }
 }

@@ -119,6 +119,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/cupones', [CouponController::class, 'index'])->name('coupons.index');
         Route::post('/cupones', [CouponController::class, 'store'])->name('coupons.store');
         Route::put('/cupones/{coupon}', [CouponController::class, 'update'])->name('coupons.update');
+        Route::patch('/cupones/{coupon}/estado', [CouponController::class, 'updateStatus'])->name('coupons.updateStatus');
         Route::delete('/cupones/{coupon}', [CouponController::class, 'destroy'])->name('coupons.destroy');
     });
 

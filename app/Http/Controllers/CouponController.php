@@ -24,10 +24,10 @@ class CouponController extends Controller
         $query = Coupon::query()
             ->when($filters['search'] ?? '', fn ($q, $s) => $q->where('code', 'ilike', "%{$s}%"))
             ->when($filters['status'] ?? '', function ($q, $s) {
-                if ($s === 'available') {
-                    $q->whereNull('used_at');
-                } elseif ($s === 'used') {
-                    $q->whereNotNull('used_at');
+                if ($s === 'active') {
+                    $q->where('is_active', true);
+                } elseif ($s === 'inactive') {
+                    $q->where('is_active', false);
                 }
             })
             ->orderBy($sortBy, $sortDir)
@@ -35,8 +35,8 @@ class CouponController extends Controller
 
         $stats = [
             'total' => Coupon::count(),
-            'available' => Coupon::whereNull('used_at')->count(),
-            'used' => Coupon::whereNotNull('used_at')->count(),
+            'active' => Coupon::where('is_active', true)->count(),
+            'inactive' => Coupon::where('is_active', false)->count(),
         ];
 
         return Inertia::render('coupons/Index', [
@@ -54,10 +54,14 @@ class CouponController extends Controller
 
         Coupon::create([
             'code' => Str::upper($request->code),
+            'discount_type' => $request->discount_type,
             'discount' => $request->discount,
+            'is_active' => $request->boolean('is_active', true),
+            'max_uses' => $request->max_uses,
+            'uses_count' => 0,
         ]);
 
-        return back()->with('success', 'CupÃ³n creado exitosamente.');
+        return back()->with('success', 'Cupón creado exitosamente.');
     }
 
     public function update(CouponRequest $request, Coupon $coupon): RedirectResponse
@@ -68,10 +72,24 @@ class CouponController extends Controller
 
         $coupon->update([
             'code' => Str::upper($request->code),
+            'discount_type' => $request->discount_type,
             'discount' => $request->discount,
+            'is_active' => $request->boolean('is_active', true),
+            'max_uses' => $request->max_uses,
         ]);
 
-        return back()->with('success', 'CupÃ³n actualizado exitosamente.');
+        return back()->with('success', 'Cupón actualizado exitosamente.');
+    }
+
+    public function updateStatus(Request $request, Coupon $coupon): RedirectResponse
+    {
+        if (! $request->user()->can('coupons.update')) {
+            return back()->with('error', 'No tienes permiso para editar cupones.');
+        }
+
+        $coupon->update(['is_active' => ! $coupon->is_active]);
+
+        return back();
     }
 
     public function destroy(Coupon $coupon, Request $request): RedirectResponse
@@ -82,7 +100,7 @@ class CouponController extends Controller
 
         $coupon->delete();
 
-        return back()->with('success', 'CupÃ³n eliminado.');
+        return back()->with('success', 'Cupón eliminado.');
     }
 
     public function check(Request $request): JsonResponse
@@ -90,23 +108,28 @@ class CouponController extends Controller
         $code = Str::upper(trim($request->query('code', '')));
 
         if (strlen($code) < 4) {
-            return response()->json(['valid' => false, 'message' => 'CÃ³digo invÃ¡lido.']);
+            return response()->json(['valid' => false, 'message' => 'Código inválido.']);
         }
 
         $coupon = Coupon::where('code', $code)->first();
 
         if (! $coupon) {
-            return response()->json(['valid' => false, 'message' => 'El cupÃ³n no existe.']);
+            return response()->json(['valid' => false, 'message' => 'El cupón no existe.']);
         }
 
-        if ($coupon->isUsed()) {
-            return response()->json(['valid' => false, 'message' => 'Este cupÃ³n ya fue utilizado.']);
+        if (! $coupon->is_active) {
+            return response()->json(['valid' => false, 'message' => 'Este cupón está inactivo.']);
+        }
+
+        if ($coupon->isExhausted()) {
+            return response()->json(['valid' => false, 'message' => 'Este cupón ha alcanzado su límite de usos.']);
         }
 
         return response()->json([
             'valid' => true,
             'id' => $coupon->id,
             'code' => $coupon->code,
+            'discount_type' => $coupon->discount_type,
             'discount' => (float) $coupon->discount,
         ]);
     }

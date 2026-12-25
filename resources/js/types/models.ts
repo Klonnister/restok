@@ -106,10 +106,15 @@ export type OrderItem = {
 }
 
 export type Coupon = {
-    id: number
-    code: string
-    discount: number
-    used_at: string | null
+    id:           number
+    code:         string
+    discount_type: 'percentage' | 'amount'
+    discount:     number
+    is_active:    boolean
+    max_uses:     number | null
+    uses_count:   number
+    is_valid:     boolean
+    is_exhausted: boolean
 }
 
 export type Order = {

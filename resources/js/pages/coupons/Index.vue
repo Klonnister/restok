@@ -27,15 +27,15 @@ interface PaginationMeta {
 const props = defineProps<{
     coupons: { data: Coupon[]; meta: PaginationMeta }
     filters: { search?: string; status?: string; sort_by?: string; sort_dir?: string }
-    stats:   { total: number; available: number; used: number }
+    stats:   { total: number; active: number; inactive: number }
 }>()
 
 // ─── Stats ────────────────────────────────────────────────────────────────────
 
 const stats = computed(() => [
-    { label: 'Total',       value: props.stats.total },
-    { label: 'Disponibles', value: props.stats.available },
-    { label: 'Usados',      value: props.stats.used },
+    { label: 'Total',      value: props.stats.total },
+    { label: 'Activos',    value: props.stats.active },
+    { label: 'Inactivos',  value: props.stats.inactive },
 ])
 
 // ─── Responsive ───────────────────────────────────────────────────────────────
@@ -65,9 +65,9 @@ const statusFilter = ref<string | null>(props.filters.status   ?? null)
 const sortBy       = ref(props.filters.sort_by  ?? 'created_at')
 const sortDir      = ref(props.filters.sort_dir ?? 'desc')
 
-const statusOptions = [
-    { label: 'Disponible', value: 'available' },
-    { label: 'Usado',      value: 'used' },
+const filterStatusOptions = [
+    { label: 'Activo',    value: 'active' },
+    { label: 'Inactivo',  value: 'inactive' },
 ]
 
 const sortByItems = [
@@ -126,29 +126,73 @@ function goToPage(n: number) {
 
 // ─── Utils ────────────────────────────────────────────────────────────────────
 
-function formatDate(iso: string | null): string {
-    if (!iso) return '—'
-    return new Date(iso).toLocaleDateString('es-GT', {
-        day: '2-digit', month: 'short', year: 'numeric',
-    })
-}
-
 function generateCode(): string {
     const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'
     return Array.from({ length: 6 }, () => chars[Math.floor(Math.random() * chars.length)]).join('')
 }
 
+const discountTypeItems = [
+    { label: 'Porcentaje', value: 'percentage' },
+    { label: 'Monto fijo', value: 'amount' },
+]
+
+function discountLabel(coupon: Coupon): string {
+    return coupon.discount_type === 'percentage'
+        ? `${coupon.discount}%`
+        : `Q${coupon.discount.toFixed(2)}`
+}
+
+function usageLabel(coupon: Coupon): string {
+    if (coupon.max_uses === null) return `${coupon.uses_count} usos`
+    return `${coupon.uses_count} / ${coupon.max_uses} usos`
+}
+
+// ─── Estado ───────────────────────────────────────────────────────────────────
+
+const statusOptions = [
+    { label: 'Activo',   value: '1' },
+    { label: 'Inactivo', value: '0' },
+]
+
+function updateStatus(coupon: Coupon, value: string) {
+    router.patch(`/cupones/${coupon.id}/estado`, {}, {
+        preserveScroll: true,
+        onSuccess: () => {
+            toast.add({ title: value === '1' ? 'Cupón activado' : 'Cupón desactivado', color: 'success' })
+        },
+    })
+}
+
 // ─── Crear ────────────────────────────────────────────────────────────────────
 
-const createOpen = ref(false)
-const createForm = useForm({ code: '', discount: '' as unknown as number })
+interface CouponFormFields {
+    code:          string
+    discount_type: 'percentage' | 'amount'
+    discount:      number | ''
+    is_active:     boolean
+    max_uses:      number | null
+}
 
-const createValid = computed(() => !!createForm.code && !!createForm.discount)
+const createOpen = ref(false)
+const createForm = useForm<CouponFormFields>({
+    code:          '',
+    discount_type: 'percentage',
+    discount:      '' as unknown as number,
+    is_active:     true,
+    max_uses:      null,
+})
+
+const createValid = computed(() =>
+    !!createForm.code && createForm.discount !== '' && Number(createForm.discount) > 0
+)
 
 function openCreate() {
     createForm.reset()
-    createForm.code = generateCode()
-    createOpen.value = true
+    createForm.code          = generateCode()
+    createForm.discount_type = 'percentage'
+    createForm.is_active     = true
+    createForm.max_uses      = null
+    createOpen.value         = true
 }
 
 function create() {
@@ -167,17 +211,28 @@ function create() {
 
 // ─── Editar ───────────────────────────────────────────────────────────────────
 
-const editOpen     = ref(false)
+const editOpen      = ref(false)
 const editingCoupon = ref<Coupon | null>(null)
-const editForm     = useForm({ code: '', discount: '' as unknown as number })
+const editForm      = useForm<CouponFormFields>({
+    code:          '',
+    discount_type: 'percentage',
+    discount:      '' as unknown as number,
+    is_active:     true,
+    max_uses:      null,
+})
 
-const editValid = computed(() => !!editForm.code && !!editForm.discount)
+const editValid = computed(() =>
+    !!editForm.code && editForm.discount !== '' && Number(editForm.discount) > 0
+)
 
 function openEdit(coupon: Coupon) {
-    editingCoupon.value  = coupon
-    editForm.code        = coupon.code
-    editForm.discount    = coupon.discount
-    editOpen.value       = true
+    editingCoupon.value      = coupon
+    editForm.code            = coupon.code
+    editForm.discount_type   = coupon.discount_type
+    editForm.discount        = coupon.discount
+    editForm.is_active       = coupon.is_active
+    editForm.max_uses        = coupon.max_uses
+    editOpen.value           = true
 }
 
 function update() {
@@ -196,7 +251,7 @@ function update() {
 
 // ─── Eliminar ─────────────────────────────────────────────────────────────────
 
-const deleteOpen    = ref(false)
+const deleteOpen     = ref(false)
 const deletingCoupon = ref<Coupon | null>(null)
 
 function confirmDelete(coupon: Coupon) {
@@ -294,7 +349,7 @@ function destroy() {
                             <p class="mb-3 text-xs font-semibold uppercase tracking-wide rk-text-muted">Filtrar</p>
                             <div class="space-y-3">
                                 <UFormField label="Estado">
-                                    <USelect v-model="statusFilter" :items="statusOptions" placeholder="Todos" class="w-full" />
+                                    <USelect v-model="statusFilter" :items="filterStatusOptions" placeholder="Todos" class="w-full" />
                                 </UFormField>
                             </div>
                         </div>
@@ -328,19 +383,20 @@ function destroy() {
         <!-- Vista: tabla -->
         <template v-if="view === 'table'">
             <div class="overflow-x-auto rounded rk-border-card">
-                <table class="w-full min-w-120 text-sm">
+                <table class="w-full min-w-140 text-sm">
                     <thead>
                         <tr class="border-b rk-border-muted">
                             <th class="px-4 py-3 text-left font-normal rk-text-muted">Código</th>
+                            <th class="px-4 py-3 text-left font-normal rk-text-muted">Tipo</th>
                             <th class="px-4 py-3 text-left font-normal rk-text-muted">Descuento</th>
+                            <th class="px-4 py-3 text-left font-normal rk-text-muted">Usos</th>
                             <th class="px-4 py-3 text-center font-normal rk-text-muted">Estado</th>
-                            <th class="px-4 py-3 text-left font-normal rk-text-muted">Usado el</th>
                             <th class="px-4 py-3 text-right font-normal rk-text-muted">Acciones</th>
                         </tr>
                     </thead>
                     <tbody>
                         <tr v-if="coupons.data.length === 0">
-                            <td colspan="5" class="px-4 py-8 text-center rk-text-muted">No se encontraron cupones.</td>
+                            <td colspan="6" class="px-4 py-8 text-center rk-text-muted">No se encontraron cupones.</td>
                         </tr>
                         <tr
                             v-for="coupon in coupons.data"
@@ -350,17 +406,29 @@ function destroy() {
                             <td class="px-4 py-3">
                                 <span class="font-mono font-semibold tracking-widest rk-text-strong">{{ coupon.code }}</span>
                             </td>
-                            <td class="px-4 py-3 rk-text-strong">{{ coupon.discount }}%</td>
+                            <td class="px-4 py-3 rk-text-muted">
+                                {{ coupon.discount_type === 'percentage' ? 'Porcentaje' : 'Monto' }}
+                            </td>
+                            <td class="px-4 py-3 font-semibold rk-text-strong">{{ discountLabel(coupon) }}</td>
+                            <td class="px-4 py-3 rk-text-muted">{{ usageLabel(coupon) }}</td>
                             <td class="px-4 py-3 text-center">
+                                <USelect
+                                    v-if="can('coupons.update')"
+                                    :model-value="coupon.is_active ? '1' : '0'"
+                                    :items="statusOptions"
+                                    size="sm"
+                                    class="w-28"
+                                    @update:model-value="(v: string) => updateStatus(coupon, v)"
+                                />
                                 <UBadge
-                                    :color="coupon.used_at ? 'neutral' : 'success'"
+                                    v-else
+                                    :color="coupon.is_active ? (coupon.is_exhausted ? 'warning' : 'success') : 'neutral'"
                                     variant="subtle"
                                     size="sm"
                                 >
-                                    {{ coupon.used_at ? 'Usado' : 'Disponible' }}
+                                    {{ coupon.is_active ? (coupon.is_exhausted ? 'Agotado' : 'Activo') : 'Inactivo' }}
                                 </UBadge>
                             </td>
-                            <td class="px-4 py-3 rk-text-muted">{{ formatDate(coupon.used_at) }}</td>
                             <td class="px-4 py-3 text-right">
                                 <div class="flex items-center justify-end gap-1">
                                     <UButton v-if="can('coupons.update')" icon="i-lucide-pencil" size="xs" color="neutral" variant="ghost" @click="openEdit(coupon)" />
@@ -391,15 +459,26 @@ function destroy() {
                             <UButton v-if="can('coupons.delete')" icon="i-lucide-trash-2" size="xs" color="error" variant="ghost" @click="confirmDelete(coupon)" />
                         </div>
                     </div>
-                    <div class="flex items-center gap-2">
-                        <span class="text-2xl font-bold rk-text-strong">{{ coupon.discount }}%</span>
-                        <UBadge :color="coupon.used_at ? 'neutral' : 'success'" variant="subtle" size="sm">
-                            {{ coupon.used_at ? 'Usado' : 'Disponible' }}
+                    <span class="text-2xl font-bold rk-text-strong">{{ discountLabel(coupon) }}</span>
+                    <div class="flex items-center justify-between gap-2">
+                        <p class="text-xs rk-text-muted">{{ usageLabel(coupon) }}</p>
+                        <USelect
+                            v-if="can('coupons.update')"
+                            :model-value="coupon.is_active ? '1' : '0'"
+                            :items="statusOptions"
+                            size="sm"
+                            class="w-28"
+                            @update:model-value="(v: string) => updateStatus(coupon, v)"
+                        />
+                        <UBadge
+                            v-else
+                            :color="coupon.is_active ? (coupon.is_exhausted ? 'warning' : 'success') : 'neutral'"
+                            variant="subtle"
+                            size="sm"
+                        >
+                            {{ coupon.is_active ? (coupon.is_exhausted ? 'Agotado' : 'Activo') : 'Inactivo' }}
                         </UBadge>
                     </div>
-                    <p v-if="coupon.used_at" class="text-xs rk-text-muted">
-                        Usado el {{ formatDate(coupon.used_at) }}
-                    </p>
                 </div>
             </div>
             <p v-else class="py-8 text-center text-sm rk-text-muted">No se encontraron cupones.</p>
@@ -433,12 +512,27 @@ function destroy() {
                             </div>
                         </UFormField>
 
-                        <UFormField label="Descuento (%)" :error="createForm.errors.discount">
-                            <UInput v-model.number="createForm.discount" type="number" min="1" max="100" placeholder="10" class="w-full">
+                        <UFormField label="Tipo de descuento" :error="createForm.errors.discount_type">
+                            <USelect v-model="createForm.discount_type" :items="discountTypeItems" class="w-full" />
+                        </UFormField>
+
+                        <UFormField
+                            :label="createForm.discount_type === 'percentage' ? 'Descuento (%)' : 'Monto de descuento'"
+                            :error="createForm.errors.discount"
+                        >
+                            <UInput v-model.number="createForm.discount" type="number" :min="createForm.discount_type === 'percentage' ? 1 : 0.01" :max="createForm.discount_type === 'percentage' ? 100 : undefined" placeholder="10" class="w-full">
                                 <template #trailing>
-                                    <span class="text-sm rk-text-muted">%</span>
+                                    <span class="text-sm rk-text-muted">{{ createForm.discount_type === 'percentage' ? '%' : 'Q' }}</span>
                                 </template>
                             </UInput>
+                        </UFormField>
+
+                        <UFormField label="Usos máximos" :error="createForm.errors.max_uses" hint="Dejar vacío para usos ilimitados">
+                            <UInput v-model.number="createForm.max_uses" type="number" min="1" placeholder="Sin límite" class="w-full" />
+                        </UFormField>
+
+                        <UFormField label="Estado" :error="createForm.errors.is_active">
+                            <USwitch v-model="createForm.is_active" label="Activo" />
                         </UFormField>
                     </div>
 
@@ -467,12 +561,27 @@ function destroy() {
                             </div>
                         </UFormField>
 
-                        <UFormField label="Descuento (%)" :error="editForm.errors.discount">
-                            <UInput v-model.number="editForm.discount" type="number" min="1" max="100" placeholder="10" class="w-full">
+                        <UFormField label="Tipo de descuento" :error="editForm.errors.discount_type">
+                            <USelect v-model="editForm.discount_type" :items="discountTypeItems" class="w-full" />
+                        </UFormField>
+
+                        <UFormField
+                            :label="editForm.discount_type === 'percentage' ? 'Descuento (%)' : 'Monto de descuento'"
+                            :error="editForm.errors.discount"
+                        >
+                            <UInput v-model.number="editForm.discount" type="number" :min="editForm.discount_type === 'percentage' ? 1 : 0.01" :max="editForm.discount_type === 'percentage' ? 100 : undefined" placeholder="10" class="w-full">
                                 <template #trailing>
-                                    <span class="text-sm rk-text-muted">%</span>
+                                    <span class="text-sm rk-text-muted">{{ editForm.discount_type === 'percentage' ? '%' : 'Q' }}</span>
                                 </template>
                             </UInput>
+                        </UFormField>
+
+                        <UFormField label="Usos máximos" :error="editForm.errors.max_uses" hint="Dejar vacío para usos ilimitados">
+                            <UInput v-model.number="editForm.max_uses" type="number" min="1" placeholder="Sin límite" class="w-full" />
+                        </UFormField>
+
+                        <UFormField label="Estado" :error="editForm.errors.is_active">
+                            <USwitch v-model="editForm.is_active" label="Activo" />
                         </UFormField>
                     </div>
 
