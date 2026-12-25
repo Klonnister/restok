@@ -41,6 +41,11 @@ class PermissionSeeder extends Seeder
             'guard_name' => 'web',
         ]);
 
+        Permission::firstOrCreate([
+            'name' => 'orders.activate',
+            'guard_name' => 'web',
+        ]);
+
         // IA module permissions
         foreach (['ai.text.create', 'ai.image.create', 'ai.templates.create', 'ai.usage.read', 'ai.tokens.read'] as $permission) {
             Permission::firstOrCreate([

@@ -24,6 +24,8 @@ class FulfillOrderRequest extends FormRequest
             'status' => ['required', new Enum(OrderStatus::class)],
             'fulfillment_type' => ['required', new Enum(FulfillmentType::class)],
             'notes' => ['nullable', 'string', 'max:1000'],
+            'payment_status' => ['nullable', 'string', 'in:pending,paid'],
+            'payment_method' => ['nullable', 'string', 'in:cash,transfer,deposit,credit'],
         ];
     }
 
@@ -41,6 +43,8 @@ class FulfillOrderRequest extends FormRequest
             'status' => 'estado',
             'fulfillment_type' => 'tipo de entrega',
             'notes' => 'notas',
+            'payment_status' => 'estado de pago',
+            'payment_method' => 'método de pago',
         ];
     }
 }

@@ -14,9 +14,12 @@ class OrderResource extends JsonResource
     {
         return [
             'id' => $this->id,
-            'customer' => $this->customer
-                ? ['id' => $this->customer->id, 'name' => $this->customer->name, 'phone' => $this->customer->phone]
-                : null,
+            'customer' => $this->customer_id ? [
+                'id' => $this->customer_id,
+                'name' => $this->customer_name,
+                'phone' => $this->customer_phone,
+                'email' => $this->customer_email,
+            ] : null,
             'status' => $this->status->value,
             'status_label' => $this->status->label(),
             'fulfillment_type' => $this->fulfillment_type->value,
@@ -26,6 +29,22 @@ class OrderResource extends JsonResource
             'coupon_discount' => $this->coupon ? (float) $this->coupon->discount : null,
             'discount_amount' => (float) $this->discount_amount,
             'total' => (float) $this->total,
+            'is_resolved' => $this->isResolved(),
+            'resolved_at' => $this->resolved_at?->toIso8601String(),
+            'can_update_status' => $this->canUpdateStatus(),
+            'payment_status' => $this->payment_status,
+            'payment_status_label' => $this->payment_status === 'paid' ? 'Pagado' : 'Pendiente de pago',
+            'payment_method' => $this->payment_method,
+            'payment_method_label' => match ($this->payment_method) {
+                'cash' => 'Efectivo',
+                'transfer' => 'Transferencia',
+                'deposit' => 'Depósito',
+                'credit' => 'Al crédito',
+                default => null,
+            },
+            'paid_at' => $this->paid_at?->toIso8601String(),
+            'can_update_payment_status' => $this->canUpdatePaymentStatus(),
+            'can_update_payment_method' => $this->canUpdatePaymentMethod(),
             'created_at' => $this->created_at->toIso8601String(),
             'items' => $this->items->map(fn ($item) => [
                 'id' => $item->id,

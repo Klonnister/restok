@@ -39,6 +39,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/marcas', [BrandController::class, 'index'])->name('brands.index');
         Route::post('/marcas', [BrandController::class, 'store'])->name('brands.store');
         Route::put('/marcas/{brand}', [BrandController::class, 'update'])->name('brands.update');
+        Route::patch('/marcas/{brand}/estado', [BrandController::class, 'updateStatus'])->name('brands.updateStatus');
         Route::delete('/marcas/{brand}', [BrandController::class, 'destroy'])->name('brands.destroy');
     });
 
@@ -46,6 +47,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/categorias', [CategoryController::class, 'index'])->name('categories.index');
         Route::post('/categorias', [CategoryController::class, 'store'])->name('categories.store');
         Route::put('/categorias/{category}', [CategoryController::class, 'update'])->name('categories.update');
+        Route::patch('/categorias/{category}/estado', [CategoryController::class, 'updateStatus'])->name('categories.updateStatus');
         Route::delete('/categorias/{category}', [CategoryController::class, 'destroy'])->name('categories.destroy');
     });
 
@@ -60,6 +62,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/clientes', [CustomerController::class, 'index'])->name('customers.index');
         Route::post('/clientes', [CustomerController::class, 'store'])->name('customers.store');
         Route::put('/clientes/{customer}', [CustomerController::class, 'update'])->name('customers.update');
+        Route::patch('/clientes/{customer}/estado', [CustomerController::class, 'updateStatus'])->name('customers.updateStatus');
         Route::delete('/clientes/{customer}', [CustomerController::class, 'destroy'])->name('customers.destroy');
     });
 
@@ -67,6 +70,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/productos', [ProductController::class, 'index'])->name('products.index');
         Route::post('/productos', [ProductController::class, 'store'])->name('products.store');
         Route::put('/productos/{product}', [ProductController::class, 'update'])->name('products.update');
+        Route::patch('/productos/{product}/disponibilidad', [ProductController::class, 'updateAvailability'])->name('products.updateAvailability');
         Route::delete('/productos/{product}', [ProductController::class, 'destroy'])->name('products.destroy');
     });
 
@@ -98,6 +102,8 @@ Route::middleware('auth')->group(function () {
         Route::put('/pedidos/{order}', [OrderController::class, 'update'])->name('orders.update');
         Route::patch('/pedidos/{order}/status', [OrderController::class, 'updateStatus'])->name('orders.updateStatus');
         Route::patch('/pedidos/{order}/fulfill', [OrderController::class, 'fulfill'])->name('orders.fulfill');
+        Route::patch('/pedidos/{order}/payment', [OrderController::class, 'updatePayment'])->name('orders.updatePayment');
+        Route::patch('/pedidos/{order}/activate', [OrderController::class, 'activate'])->name('orders.activate');
         Route::delete('/pedidos/{order}', [OrderController::class, 'destroy'])->name('orders.destroy');
     });
 
@@ -105,6 +111,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/combos', [BundleController::class, 'index'])->name('bundles.index');
         Route::post('/combos', [BundleController::class, 'store'])->name('bundles.store');
         Route::put('/combos/{bundle}', [BundleController::class, 'update'])->name('bundles.update');
+        Route::patch('/combos/{bundle}/estado', [BundleController::class, 'updateStatus'])->name('bundles.updateStatus');
         Route::delete('/combos/{bundle}', [BundleController::class, 'destroy'])->name('bundles.destroy');
     });
 

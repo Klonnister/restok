@@ -17,6 +17,9 @@ class OrderSeeder extends Seeder
 
         Order::create([
             'customer_id' => $maria->id,
+            'customer_name' => $maria->name,
+            'customer_phone' => $maria->phone,
+            'customer_email' => $maria->email,
             'status' => OrderStatus::Pending,
             'fulfillment_type' => FulfillmentType::DineIn,
             'order_type' => OrderType::Food,
@@ -27,6 +30,9 @@ class OrderSeeder extends Seeder
 
         Order::create([
             'customer_id' => $carlos->id,
+            'customer_name' => $carlos->name,
+            'customer_phone' => $carlos->phone,
+            'customer_email' => $carlos->email,
             'status' => OrderStatus::Delivered,
             'fulfillment_type' => FulfillmentType::Pickup,
             'order_type' => OrderType::Food,

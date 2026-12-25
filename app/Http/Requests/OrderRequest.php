@@ -2,8 +2,11 @@
 
 namespace App\Http\Requests;
 
+use App\Enums\FulfillmentType;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rules\Enum;
+use Propaganistas\LaravelPhone\Rules\Phone;
 
 class OrderRequest extends FormRequest
 {
@@ -19,7 +22,10 @@ class OrderRequest extends FormRequest
     {
         return [
             'customer_id' => ['required', 'integer', 'exists:customers,id'],
-            'fulfillment_type' => ['required', 'string', 'in:dine_in,takeout'],
+            'customer_name' => ['required', 'string', 'max:100'],
+            'customer_phone' => ['nullable', (new Phone)->international()],
+            'customer_email' => ['nullable', 'email', 'max:100'],
+            'fulfillment_type' => ['required', new Enum(FulfillmentType::class)],
             'notes' => ['nullable', 'string', 'max:500'],
             'coupon_code' => ['nullable', 'string', 'max:10'],
             'items' => ['required', 'array', 'min:1'],
@@ -28,6 +34,8 @@ class OrderRequest extends FormRequest
             'items.*.bundle_id' => ['nullable', 'integer', 'exists:bundles,id'],
             'items.*.quantity' => ['required', 'integer', 'min:1', 'max:99'],
             'items.*.notes' => ['nullable', 'string', 'max:200'],
+            'payment_method' => ['nullable', 'string', 'in:cash,transfer,deposit,credit'],
+            'payment_status' => ['nullable', 'string', 'in:pending,paid'],
         ];
     }
 
@@ -35,6 +43,9 @@ class OrderRequest extends FormRequest
     {
         return [
             'customer_id' => 'cliente',
+            'customer_name' => 'nombre del cliente',
+            'customer_phone' => 'teléfono del cliente',
+            'customer_email' => 'correo del cliente',
             'fulfillment_type' => 'tipo de pedido',
             'notes' => 'notas',
             'coupon_code' => 'código de cupón',
@@ -44,6 +55,8 @@ class OrderRequest extends FormRequest
             'items.*.bundle_id' => 'combo',
             'items.*.quantity' => 'cantidad',
             'items.*.notes' => 'notas del item',
+            'payment_method' => 'método de pago',
+            'payment_status' => 'estado de pago',
         ];
     }
 
@@ -51,13 +64,15 @@ class OrderRequest extends FormRequest
     {
         return [
             'customer_id.exists' => 'El cliente seleccionado no existe.',
-            'fulfillment_type.in' => 'El tipo de pedido debe ser "para comer aquí" o "para llevar".',
+            'customer_phone.phone' => 'El número de teléfono no es válido. Incluye el código de país (ej: +502 1234 5678).',
+            'fulfillment_type.enum' => 'El tipo de entrega seleccionado no es válido.',
             'items.min' => 'El pedido debe tener al menos un producto.',
             'items.*.type.in' => 'El tipo de item debe ser producto o combo.',
             'items.*.product_id.exists' => 'El producto seleccionado no existe.',
             'items.*.bundle_id.exists' => 'El combo seleccionado no existe.',
             'items.*.quantity.min' => 'La cantidad debe ser al menos 1.',
             'items.*.quantity.max' => 'La cantidad no puede exceder 99.',
+            'payment_method.in' => 'El método de pago seleccionado no es válido.',
         ];
     }
 }

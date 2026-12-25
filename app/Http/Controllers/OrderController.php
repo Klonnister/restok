@@ -5,10 +5,12 @@ namespace App\Http\Controllers;
 use App\Http\Requests\FulfillOrderRequest;
 use App\Http\Requests\OrderRequest;
 use App\Http\Requests\OrderStatusRequest;
+use App\Http\Requests\UpdatePaymentRequest;
 use App\Http\Resources\OrderResource;
 use App\Models\Bundle;
 use App\Models\CompanyMeta;
 use App\Models\Coupon;
+use App\Models\Customer;
 use App\Models\Order;
 use App\Models\Product;
 use Illuminate\Http\RedirectResponse;
@@ -16,6 +18,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
+use Propaganistas\LaravelPhone\PhoneNumber;
 
 class OrderController extends Controller
 {
@@ -26,7 +29,7 @@ class OrderController extends Controller
         $sortBy = in_array($filters['sort_by'] ?? '', ['created_at', 'total', 'status']) ? $filters['sort_by'] : 'created_at';
         $sortDir = ($filters['sort_dir'] ?? 'desc') === 'asc' ? 'asc' : 'desc';
 
-        $query = Order::with(['customer', 'coupon', 'items.lines', 'items.product.media', 'items.bundle.media'])
+        $query = Order::with(['coupon', 'items.lines', 'items.product.media', 'items.bundle.media'])
             ->when($filters['search'] ?? '', fn ($q, $s) => $q->where(fn ($inner) => $inner->whereHas('customer', fn ($c) => $c->where('name', 'ilike', "%{$s}%"))
                 ->orWhere('id', 'like', "%{$s}%")
             )
@@ -76,11 +79,23 @@ class OrderController extends Controller
             }
         }
 
+        $customer = Customer::findOrFail($request->customer_id);
+
+        $paymentStatus = $request->payment_status ?? 'pending';
+        $isNowPaid = $paymentStatus === 'paid';
+
         $order = Order::create([
-            'customer_id' => $request->customer_id,
+            'customer_id' => $customer->id,
+            'customer_name' => $request->customer_name,
+            'customer_phone' => $request->customer_phone ? (new PhoneNumber($request->customer_phone))->formatE164() : null,
+            'customer_email' => $request->customer_email,
             'fulfillment_type' => $request->fulfillment_type,
             'notes' => $request->notes,
             'status' => 'pending',
+            'payment_status' => $paymentStatus,
+            'payment_method' => $request->payment_method,
+            'paid_at' => $isNowPaid ? now() : null,
+            'paid_by' => $isNowPaid ? $request->user()->id : null,
             'total' => 0,
             'discount_amount' => 0,
         ]);
@@ -140,13 +155,17 @@ class OrderController extends Controller
 
         $coupon?->update(['used_at' => now()]);
 
-        return redirect()->route('orders.index');
+        return redirect()->back();
     }
 
     public function update(OrderRequest $request, Order $order): RedirectResponse
     {
         if (! $request->user()->can('orders.update')) {
             return back()->with('error', 'No tienes permiso para editar pedidos.');
+        }
+
+        if ($order->isResolved()) {
+            return back()->with('error', 'Este pedido ya fue resuelto y no puede editarse.');
         }
 
         $couponCode = $request->coupon_code ? Str::upper(trim($request->coupon_code)) : null;
@@ -173,11 +192,22 @@ class OrderController extends Controller
             Coupon::find($oldCouponId)?->update(['used_at' => null]);
         }
 
-        $order->update([
-            'customer_id' => $request->customer_id,
+        $customer = Customer::findOrFail($request->customer_id);
+
+        $updateData = [
+            'customer_id' => $customer->id,
+            'customer_name' => $request->customer_name,
+            'customer_phone' => $request->customer_phone ? (new PhoneNumber($request->customer_phone))->formatE164() : null,
+            'customer_email' => $request->customer_email,
             'fulfillment_type' => $request->fulfillment_type,
             'notes' => $request->notes,
-        ]);
+        ];
+
+        if ($order->canUpdatePaymentMethod()) {
+            $updateData['payment_method'] = $request->payment_method;
+        }
+
+        $order->update($updateData);
 
         $order->items()->each(fn ($item) => $item->lines()->delete());
         $order->items()->delete();
@@ -239,7 +269,7 @@ class OrderController extends Controller
             $coupon->update(['used_at' => now()]);
         }
 
-        return redirect()->route('orders.index');
+        return redirect()->back();
     }
 
     public function updateStatus(OrderStatusRequest $request, Order $order): RedirectResponse
@@ -248,9 +278,19 @@ class OrderController extends Controller
             return back()->with('error', 'No tienes permiso para actualizar pedidos.');
         }
 
-        $order->update(['status' => $request->status]);
+        if (! $order->canUpdateStatus()) {
+            return back()->with('error', 'Este pedido ya fue resuelto y no puede modificarse.');
+        }
 
-        return redirect()->route('orders.index');
+        $isResolved = in_array($request->status, ['delivered', 'cancelled']);
+
+        $order->update([
+            'status' => $request->status,
+            'resolved_at' => $isResolved ? now() : null,
+            'resolved_by' => $isResolved ? $request->user()->id : null,
+        ]);
+
+        return redirect()->back();
     }
 
     public function fulfill(FulfillOrderRequest $request, Order $order): RedirectResponse
@@ -259,9 +299,17 @@ class OrderController extends Controller
             return back()->with('error', 'No tienes permiso para actualizar este pedido.');
         }
 
+        if (! $order->canUpdateStatus()) {
+            return back()->with('error', 'Este pedido ya fue resuelto y no puede modificarse.');
+        }
+
+        $isResolved = in_array($request->status, ['delivered', 'cancelled']);
+
         $data = [
             'status' => $request->status,
             'fulfillment_type' => $request->fulfillment_type,
+            'resolved_at' => $isResolved ? now() : null,
+            'resolved_by' => $isResolved ? $request->user()->id : null,
         ];
 
         if ($request->filled('notes')) {
@@ -270,9 +318,67 @@ class OrderController extends Controller
                 : $request->notes;
         }
 
+        if ($request->filled('payment_status') && $order->canUpdatePaymentStatus()) {
+            $isNowPaid = $request->payment_status === 'paid';
+            $data['payment_status'] = $request->payment_status;
+            $data['paid_at'] = $isNowPaid ? now() : null;
+            $data['paid_by'] = $isNowPaid ? $request->user()->id : null;
+
+            if ($order->canUpdatePaymentMethod()) {
+                $data['payment_method'] = $request->payment_method;
+            }
+        }
+
         $order->update($data);
 
-        return redirect()->route('orders.index');
+        return redirect()->back();
+    }
+
+    public function updatePayment(UpdatePaymentRequest $request, Order $order): RedirectResponse
+    {
+        if (! $request->user()->can('orders.update')) {
+            return back()->with('error', 'No tienes permiso para actualizar este pedido.');
+        }
+
+        if (! $order->canUpdatePaymentStatus()) {
+            return back()->with('error', 'El estado de pago ya no puede modificarse.');
+        }
+
+        $newStatus = $request->payment_status;
+        $isNowPaid = $newStatus === 'paid';
+
+        $data = [
+            'payment_status' => $newStatus,
+            'paid_at' => $isNowPaid ? now() : null,
+            'paid_by' => $isNowPaid ? $request->user()->id : null,
+        ];
+
+        if ($order->canUpdatePaymentMethod()) {
+            $data['payment_method'] = $request->payment_method;
+        }
+
+        $order->update($data);
+
+        return redirect()->back();
+    }
+
+    public function activate(Order $order, Request $request): RedirectResponse
+    {
+        if (! $request->user()->can('orders.activate')) {
+            return back()->with('error', 'No tienes permiso para reactivar pedidos.');
+        }
+
+        if (! $order->isResolved()) {
+            return back()->with('error', 'Este pedido no está resuelto.');
+        }
+
+        $order->update([
+            'status' => 'pending',
+            'resolved_at' => null,
+            'resolved_by' => null,
+        ]);
+
+        return redirect()->back();
     }
 
     public function destroy(Order $order, Request $request): RedirectResponse
@@ -283,6 +389,6 @@ class OrderController extends Controller
 
         $order->delete();
 
-        return redirect()->route('orders.index');
+        return redirect()->back();
     }
 }

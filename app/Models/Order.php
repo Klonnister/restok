@@ -18,6 +18,9 @@ class Order extends Model
 
     protected $fillable = [
         'customer_id',
+        'customer_name',
+        'customer_phone',
+        'customer_email',
         'coupon_id',
         'coupon_code',
         'status',
@@ -27,6 +30,12 @@ class Order extends Model
         'total',
         'discount_amount',
         'scheduled_at',
+        'resolved_at',
+        'resolved_by',
+        'payment_status',
+        'payment_method',
+        'paid_at',
+        'paid_by',
     ];
 
     protected function casts(): array
@@ -38,6 +47,8 @@ class Order extends Model
             'total' => 'decimal:2',
             'discount_amount' => 'decimal:2',
             'scheduled_at' => 'datetime',
+            'resolved_at' => 'datetime',
+            'paid_at' => 'datetime',
         ];
     }
 
@@ -74,5 +85,38 @@ class Order extends Model
     public function isCancelled(): bool
     {
         return $this->status === OrderStatus::Cancelled;
+    }
+
+    public function isResolved(): bool
+    {
+        return $this->status === OrderStatus::Delivered || $this->status === OrderStatus::Cancelled;
+    }
+
+    public function canUpdateStatus(): bool
+    {
+        if (! $this->isResolved()) {
+            return true;
+        }
+
+        return $this->resolved_at?->isToday() ?? false;
+    }
+
+    public function isPaid(): bool
+    {
+        return $this->payment_status === 'paid';
+    }
+
+    public function canUpdatePaymentStatus(): bool
+    {
+        if (! $this->isPaid()) {
+            return true;
+        }
+
+        return $this->paid_at?->isToday() ?? false;
+    }
+
+    public function canUpdatePaymentMethod(): bool
+    {
+        return ! $this->isPaid();
     }
 }
