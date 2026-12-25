@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\CategoryRequest;
 use App\Http\Resources\CategoryResource;
+use App\Models\Bundle;
 use App\Models\Category;
 use App\Services\AI\EmbeddingSearchService;
 use Illuminate\Http\RedirectResponse;
@@ -113,6 +114,23 @@ class CategoryController extends Controller
     {
         if (! $request->user()?->can('categories.delete')) {
             return back()->with('error', 'No tienes permiso para eliminar categorías.');
+        }
+
+        $productIds = $category->products()->pluck('products.id');
+
+        if ($productIds->isNotEmpty()) {
+            $conflictingBundles = Bundle::whereHas(
+                'products',
+                fn ($q) => $q->whereIn('products.id', $productIds)
+            )->pluck('name');
+
+            if ($conflictingBundles->isNotEmpty()) {
+                $list = $conflictingBundles->map(fn ($name) => '"'.$name.'"')->implode(', ');
+
+                return back()->withErrors([
+                    'bundle_conflict' => "Los siguientes combos incluyen productos de esta categoría: {$list}. Retira los productos de estos combos antes de eliminar.",
+                ]);
+            }
         }
 
         $category->products()->each(fn ($product) => $product->delete());

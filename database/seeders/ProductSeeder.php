@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Models\Brand;
 use App\Models\Category;
 use App\Models\Product;
 use App\Models\ProductType;
@@ -11,109 +12,136 @@ class ProductSeeder extends Seeder
 {
     public function run(): void
     {
-        $dishType = ProductType::where('code', 'dishes')->first();
-        $miscellaneous = ProductType::where('code', 'miscellaneous')->first();
+        $dish = ProductType::where('code', 'dishes')->first();
+        $misc = ProductType::where('code', 'miscellaneous')->first();
 
-        $comida = Category::where('name', 'Comida')->first();
-        $utiles = Category::where('name', 'Shampoos')->first();
+        // ── Categorías de platillos ───────────────────────────────────────────
+        $desayunos = Category::where('name', 'Desayunos')->first();
+        $almuerzos = Category::where('name', 'Almuerzos')->first();
+        $cenas = Category::where('name', 'Cenas')->first();
+        $sopas = Category::where('name', 'Sopas')->first();
+        $antojitos = Category::where('name', 'Antojitos')->first();
+        $postres = Category::where('name', 'Postres')->first();
+        $bebidas = Category::where('name', 'Bebidas')->first();
+        $bebidasC = Category::where('name', 'Bebidas calientes')->first();
+        $especiales = Category::where('name', 'Especiales')->first();
+        $vegetariano = Category::where('name', 'Vegetariano')->first();
+        $infantil = Category::where('name', 'Infantil')->first();
 
-        // --- Comida ---
-        Product::create([
-            'category_id' => $comida->id,
-            'product_type_id' => $dishType->id,
-            'name' => 'Pollo asado',
-            'description' => 'Pechuga a la plancha con arroz y ensalada',
-            'price' => 45.00,
-            'is_available' => true,
-        ]);
+        // ── Categoría de misceláneos ──────────────────────────────────────────
+        $shampoos = Category::where('name', 'Shampoos')->first();
 
-        Product::create([
-            'category_id' => $comida->id,
-            'product_type_id' => $dishType->id,
-            'name' => 'Caldo de res',
-            'description' => 'Caldo tradicional con verduras y tortillas',
-            'price' => 38.00,
-            'is_available' => true,
-        ]);
+        // ── Marcas de platillos ───────────────────────────────────────────────
+        $brahva = Brand::where('name', 'Brahva')->first();
+        $gallo = Brand::where('name', 'Gallo')->first();
+        $pepsi = Brand::where('name', 'Pepsi')->first();
+        $cocaCola = Brand::where('name', 'Coca-Cola')->first();
+        $jarritos = Brand::where('name', 'Jarritos')->first();
+        $kerns = Brand::where('name', "Kern's")->first();
+        $lipton = Brand::where('name', 'Lipton')->first();
+        $nescafe = Brand::where('name', 'Nescafé')->first();
+        $incaparina = Brand::where('name', 'Incaparina')->first();
 
-        Product::create([
-            'category_id' => $comida->id,
-            'product_type_id' => $dishType->id,
-            'name' => 'Limonada natural',
-            'description' => null,
-            'price' => 15.00,
-            'is_available' => true,
-        ]);
+        // ── Marcas de misceláneos ─────────────────────────────────────────────
+        $headShoulders = Brand::where('name', 'Head & Shoulders')->first();
+        $pantene = Brand::where('name', 'Pantene')->first();
+        $dove = Brand::where('name', 'Dove')->first();
 
-        Product::create([
-            'category_id' => $comida->id,
-            'product_type_id' => $dishType->id,
-            'name' => 'Churrasco con papas',
-            'description' => 'Corte de res a la parrilla con papas fritas',
-            'price' => 75.00,
-            'sale_price' => 60.00,
-            'sale_percentage' => 20.00,
-            'is_available' => true,
-        ]);
+        // ── Platillos ─────────────────────────────────────────────────────────
+        $dishes = [
+            // Desayunos
+            ['category' => $desayunos, 'brand' => null,     'name' => 'Frijoles volteados',        'description' => null,                                             'price' => 18.00, 'sale_price' => null,  'sale_pct' => null,  'available' => true],
+            ['category' => $desayunos, 'brand' => null,     'name' => 'Plátanos fritos',           'description' => 'Plátano maduro frito, porción de 4',             'price' => 12.00, 'sale_price' => null,  'sale_pct' => null,  'available' => true],
+            ['category' => $desayunos, 'brand' => null,     'name' => 'Quesadillas guatemaltecas', 'description' => 'Quesadilla de queso seco, 2 unidades',           'price' => 10.00, 'sale_price' => null,  'sale_pct' => null,  'available' => true],
+            ['category' => $desayunos, 'brand' => null,     'name' => 'Huevos rancheros',          'description' => 'Huevos en salsa de tomate con tortillas',        'price' => 25.00, 'sale_price' => null,  'sale_pct' => null,  'available' => true],
 
-        $extraDishes = [
-            ['name' => 'Pepián de res',          'price' => 52.00, 'description' => 'Guiso tradicional guatemalteco con chiles y ajonjolí'],
-            ['name' => 'Kak\'ik',                'price' => 55.00, 'description' => 'Caldo de pavo con especias mayas'],
-            ['name' => 'Tamales colorados',       'price' => 20.00, 'description' => 'Tamales rellenos de pollo con recado rojo, 2 unidades'],
-            ['name' => 'Frijoles volteados',      'price' => 18.00, 'description' => null],
-            ['name' => 'Plátanos fritos',         'price' => 12.00, 'description' => 'Plátano maduro frito, porción de 4'],
-            ['name' => 'Arroz con leche',         'price' => 14.00, 'description' => 'Postre tradicional con canela'],
-            ['name' => 'Sopa de tortilla',        'price' => 30.00, 'description' => 'Caldo de pollo con tiras de tortilla'],
-            ['name' => 'Revolcado',               'price' => 48.00, 'description' => 'Guiso de cabeza de cerdo en salsa de tomate'],
-            ['name' => 'Pollo en jocon',          'price' => 50.00, 'description' => 'Pollo en salsa verde de miltomates y pepitoria'],
-            ['name' => 'Chancletas de güicoy',    'price' => 16.00, 'description' => 'Güicoy relleno de dulce'],
-            ['name' => 'Quesadillas guatemaltecas', 'price' => 10.00, 'description' => 'Quesadilla de queso seco, 2 unidades'],
-            ['name' => 'Atol de elote',           'price' => 12.00, 'description' => null],
-            ['name' => 'Enchiladas chapinas',     'price' => 22.00, 'description' => 'Tostadas con carne, pepián y verdura'],
-            ['name' => 'Garnachas',               'price' => 15.00, 'description' => 'Tostadas pequeñas con carne picada y salsa'],
-            ['name' => 'Estofado de pollo',       'price' => 47.00, 'description' => 'Pollo en recado con aceitunas y alcaparras'],
-            ['name' => 'Salpicón de res',         'price' => 40.00, 'description' => 'Carne picada con hierbabuena y limón'],
-            ['name' => 'Hilachas',                'price' => 44.00, 'description' => 'Carne deshebrada en salsa de tomate rojo'],
-            ['name' => 'Relleno negro',           'price' => 56.00, 'description' => 'Pavo en mole negro quemado'],
+            // Almuerzos
+            ['category' => $almuerzos, 'brand' => null,     'name' => 'Pollo asado',               'description' => 'Pechuga a la plancha con arroz y ensalada',      'price' => 45.00, 'sale_price' => null,  'sale_pct' => null,  'available' => true],
+            ['category' => $almuerzos, 'brand' => null,     'name' => 'Churrasco con papas',       'description' => 'Corte de res a la parrilla con papas fritas',   'price' => 75.00, 'sale_price' => 60.00, 'sale_pct' => 20.00, 'available' => true],
+            ['category' => $almuerzos, 'brand' => null,     'name' => 'Pepián de res',             'description' => 'Guiso tradicional guatemalteco con chiles y ajonjolí', 'price' => 52.00, 'sale_price' => null, 'sale_pct' => null, 'available' => true],
+            ['category' => $almuerzos, 'brand' => null,     'name' => 'Revolcado',                 'description' => 'Guiso de cabeza de cerdo en salsa de tomate',    'price' => 48.00, 'sale_price' => null,  'sale_pct' => null,  'available' => true],
+            ['category' => $almuerzos, 'brand' => null,     'name' => 'Pollo en jocon',            'description' => 'Pollo en salsa verde de miltomates y pepitoria', 'price' => 50.00, 'sale_price' => null,  'sale_pct' => null,  'available' => true],
+            ['category' => $almuerzos, 'brand' => null,     'name' => 'Salpicón de res',           'description' => 'Carne picada con hierbabuena y limón',           'price' => 40.00, 'sale_price' => null,  'sale_pct' => null,  'available' => true],
+            ['category' => $almuerzos, 'brand' => null,     'name' => 'Hilachas',                  'description' => 'Carne deshebrada en salsa de tomate rojo',       'price' => 44.00, 'sale_price' => null,  'sale_pct' => null,  'available' => true],
+
+            // Cenas
+            ['category' => $cenas,     'brand' => null,     'name' => 'Estofado de pollo',         'description' => 'Pollo en recado con aceitunas y alcaparras',     'price' => 47.00, 'sale_price' => null,  'sale_pct' => null,  'available' => true],
+            ['category' => $cenas,     'brand' => null,     'name' => 'Tacos dorados',             'description' => 'Tacos rellenos de pollo con guacamol',           'price' => 30.00, 'sale_price' => 25.00, 'sale_pct' => 17.00, 'available' => true],
+
+            // Sopas
+            ['category' => $sopas,     'brand' => null,     'name' => 'Caldo de res',              'description' => 'Caldo tradicional con verduras y tortillas',     'price' => 38.00, 'sale_price' => null,  'sale_pct' => null,  'available' => true],
+            ['category' => $sopas,     'brand' => null,     'name' => "Kak'ik",                    'description' => 'Caldo de pavo con especias mayas',               'price' => 55.00, 'sale_price' => null,  'sale_pct' => null,  'available' => true],
+            ['category' => $sopas,     'brand' => null,     'name' => 'Sopa de tortilla',          'description' => 'Caldo de pollo con tiras de tortilla',           'price' => 30.00, 'sale_price' => null,  'sale_pct' => null,  'available' => true],
+
+            // Antojitos
+            ['category' => $antojitos, 'brand' => null,     'name' => 'Tamales colorados',         'description' => 'Tamales rellenos de pollo con recado rojo, 2 unidades', 'price' => 20.00, 'sale_price' => null, 'sale_pct' => null, 'available' => true],
+            ['category' => $antojitos, 'brand' => null,     'name' => 'Enchiladas chapinas',       'description' => 'Tostadas con carne, pepián y verdura',           'price' => 22.00, 'sale_price' => null,  'sale_pct' => null,  'available' => true],
+            ['category' => $antojitos, 'brand' => null,     'name' => 'Garnachas',                 'description' => 'Tostadas pequeñas con carne picada y salsa',     'price' => 15.00, 'sale_price' => null,  'sale_pct' => null,  'available' => true],
+
+            // Postres
+            ['category' => $postres,   'brand' => null,     'name' => 'Arroz con leche',           'description' => 'Postre tradicional con canela',                  'price' => 14.00, 'sale_price' => null,  'sale_pct' => null,  'available' => true],
+            ['category' => $postres,   'brand' => null,     'name' => 'Chancletas de güicoy',      'description' => 'Güicoy relleno de dulce',                        'price' => 16.00, 'sale_price' => null,  'sale_pct' => null,  'available' => true],
+            ['category' => $postres,   'brand' => null,     'name' => 'Buñuelos',                  'description' => 'Buñuelos de yuca con miel de piloncillo',        'price' => 15.00, 'sale_price' => null,  'sale_pct' => null,  'available' => false],
+
+            // Bebidas (con marca)
+            ['category' => $bebidas,   'brand' => $cocaCola,  'name' => 'Coca-Cola 350ml',         'description' => null,                                             'price' => 10.00, 'sale_price' => null,  'sale_pct' => null,  'available' => true],
+            ['category' => $bebidas,   'brand' => $pepsi,     'name' => 'Pepsi 350ml',             'description' => null,                                             'price' => 10.00, 'sale_price' => null,  'sale_pct' => null,  'available' => false],
+            ['category' => $bebidas,   'brand' => $jarritos,  'name' => 'Jarritos Tamarindo',      'description' => null,                                             'price' => 12.00, 'sale_price' => null,  'sale_pct' => null,  'available' => true],
+            ['category' => $bebidas,   'brand' => $kerns,     'name' => "Jugo Kern's Naranja",     'description' => null,                                             'price' => 8.00,  'sale_price' => null,  'sale_pct' => null,  'available' => true],
+            ['category' => $bebidas,   'brand' => $gallo,     'name' => 'Cerveza Gallo',           'description' => 'Botella 355ml',                                  'price' => 20.00, 'sale_price' => null,  'sale_pct' => null,  'available' => true],
+            ['category' => $bebidas,   'brand' => $brahva,    'name' => 'Cerveza Brahva',          'description' => 'Botella 355ml',                                  'price' => 18.00, 'sale_price' => null,  'sale_pct' => null,  'available' => true],
+            ['category' => $bebidas,   'brand' => null,       'name' => 'Limonada natural',        'description' => null,                                             'price' => 15.00, 'sale_price' => null,  'sale_pct' => null,  'available' => true],
+
+            // Bebidas calientes (con marca)
+            ['category' => $bebidasC,  'brand' => $nescafe,   'name' => 'Café Nescafé',            'description' => null,                                             'price' => 12.00, 'sale_price' => null,  'sale_pct' => null,  'available' => true],
+            ['category' => $bebidasC,  'brand' => $lipton,    'name' => 'Té Lipton',               'description' => 'Té de durazno, fresa o limón',                   'price' => 10.00, 'sale_price' => null,  'sale_pct' => null,  'available' => true],
+            ['category' => $bebidasC,  'brand' => $incaparina, 'name' => 'Atol Incaparina',         'description' => null,                                             'price' => 10.00, 'sale_price' => null,  'sale_pct' => null,  'available' => true],
+            ['category' => $bebidasC,  'brand' => null,       'name' => 'Atol de elote',           'description' => null,                                             'price' => 12.00, 'sale_price' => null,  'sale_pct' => null,  'available' => true],
+
+            // Especiales
+            ['category' => $especiales, 'brand' => null,     'name' => "Kak'ik de temporada",       'description' => 'Versión especial con pavo criollo',              'price' => 70.00, 'sale_price' => 60.00, 'sale_pct' => 14.00, 'available' => true],
+            ['category' => $especiales, 'brand' => null,     'name' => 'Relleno negro',             'description' => 'Pavo en mole negro quemado',                     'price' => 56.00, 'sale_price' => null,  'sale_pct' => null,  'available' => true],
+
+            // Vegetariano
+            ['category' => $vegetariano, 'brand' => null,    'name' => 'Ensalada de vegetales',     'description' => 'Mix de vegetales frescos con aderezo de limón',  'price' => 28.00, 'sale_price' => null,  'sale_pct' => null,  'available' => true],
+            ['category' => $vegetariano, 'brand' => null,    'name' => 'Sopa de verduras',          'description' => 'Caldo de verduras con fideos',                   'price' => 25.00, 'sale_price' => null,  'sale_pct' => null,  'available' => true],
+
+            // Infantil
+            ['category' => $infantil,  'brand' => null,     'name' => 'Nuggets de pollo',          'description' => 'Porción de 6 nuggets con papas',                 'price' => 30.00, 'sale_price' => null,  'sale_pct' => null,  'available' => true],
+            ['category' => $infantil,  'brand' => null,     'name' => 'Mini tacos',                'description' => 'Porción de 3 tacos pequeños',                    'price' => 22.00, 'sale_price' => null,  'sale_pct' => null,  'available' => true],
         ];
 
-        foreach ($extraDishes as $dish) {
+        foreach ($dishes as $d) {
             Product::create([
-                'category_id' => $comida->id,
-                'product_type_id' => $dishType->id,
-                'name' => $dish['name'],
-                'description' => $dish['description'],
-                'price' => $dish['price'],
-                'is_available' => true,
+                'product_type_id' => $dish->id,
+                'category_id' => $d['category']?->id,
+                'brand_id' => $d['brand']?->id,
+                'name' => $d['name'],
+                'description' => $d['description'],
+                'price' => $d['price'],
+                'sale_price' => $d['sale_price'],
+                'sale_percentage' => $d['sale_pct'],
+                'is_available' => $d['available'],
             ]);
         }
 
-        // --- Shampoos ---
-        Product::create([
-            'category_id' => $utiles->id,
-            'product_type_id' => $miscellaneous->id,
-            'name' => 'Shampoo Head & Shoulders 400ml',
-            'description' => 'Control de caspa',
-            'price' => 42.00,
-            'is_available' => true,
-        ]);
+        // ── Misceláneos ───────────────────────────────────────────────────────
+        $miscProducts = [
+            ['brand' => $headShoulders, 'name' => 'Shampoo Head & Shoulders 400ml', 'description' => 'Control de caspa',          'price' => 42.00, 'available' => true],
+            ['brand' => $pantene,       'name' => 'Shampoo Pantene Hidratación 400ml', 'description' => null,                    'price' => 38.00, 'available' => true],
+            ['brand' => $dove,          'name' => 'Shampoo Dove Regeneración 200ml',   'description' => 'Fórmula con proteínas', 'price' => 25.00, 'available' => false],
+        ];
 
-        Product::create([
-            'category_id' => $utiles->id,
-            'product_type_id' => $miscellaneous->id,
-            'name' => 'Shampoo Pantene Hidratación 400ml',
-            'description' => null,
-            'price' => 38.00,
-            'is_available' => true,
-        ]);
-
-        Product::create([
-            'category_id' => $utiles->id,
-            'product_type_id' => $miscellaneous->id,
-            'name' => 'Shampoo Dove Regeneración 200ml',
-            'description' => 'Fórmula con proteínas',
-            'price' => 25.00,
-            'is_available' => false,
-        ]);
+        foreach ($miscProducts as $m) {
+            Product::create([
+                'product_type_id' => $misc->id,
+                'category_id' => $shampoos?->id,
+                'brand_id' => $m['brand']?->id,
+                'name' => $m['name'],
+                'description' => $m['description'],
+                'price' => $m['price'],
+                'is_available' => $m['available'],
+            ]);
+        }
     }
 }

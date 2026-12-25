@@ -11,6 +11,9 @@ export type Category = {
     id: number
     product_type_id: number
     name: string
+    is_active: boolean
+    image_url: string | null
+    products_count: number
 }
 
 export type ProductType = {
@@ -214,4 +217,6 @@ export type Product = {
     category: { id: number; name: string } | null
     brand:    { id: number; name: string } | null
     product_type: { id: number; name: string }
+    bundles_count: number
+    active_bundles: Array<{ id: number; name: string }>
 }

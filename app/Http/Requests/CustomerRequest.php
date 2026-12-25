@@ -19,7 +19,7 @@ class CustomerRequest extends FormRequest
 
         return [
             'name' => ['required', 'string', 'min:2', 'max:150'],
-            'phone' => ['required', (new Phone)->international(), Rule::unique('customers', 'phone')->ignore($customer)],
+            'phone' => ['required', (new Phone)->international(), Rule::unique('users', 'phone')->ignore($customer)],
             'email' => ['nullable', 'email', 'max:150'],
             'status' => ['required', 'in:active,blocked'],
             'notes' => ['nullable', 'string', 'max:1000'],

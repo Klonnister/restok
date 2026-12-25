@@ -69,6 +69,11 @@ class Product extends Model implements HasMedia
         return $this->belongsTo(Brand::class);
     }
 
+    public function bundles(): BelongsToMany
+    {
+        return $this->belongsToMany(Bundle::class, 'bundle_products');
+    }
+
     public function orderItems(): HasMany
     {
         return $this->hasMany(OrderItem::class);

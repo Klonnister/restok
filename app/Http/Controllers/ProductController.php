@@ -25,11 +25,21 @@ class ProductController extends Controller
         $sortBy = in_array($filters['sort_by'] ?? '', ['name', 'price', 'created_at']) ? $filters['sort_by'] : 'created_at';
         $sortDir = ($filters['sort_dir'] ?? 'desc') === 'asc' ? 'asc' : 'desc';
 
-        $query = Product::with('category', 'brand', 'productType', 'media')
+        $query = Product::with([
+            'category',
+            'brand',
+            'productType',
+            'media',
+            'bundles' => fn ($q) => $q->select('bundles.id', 'bundles.name'),
+        ])
+            ->withCount(['bundles as active_bundles_count'])
             ->where('product_type_id', $typeId)
             ->when($search, fn ($q) => $q->where(function ($q) use ($search) {
                 $q->where('name', 'ilike', "%{$search}%")
                     ->orWhere('description', 'ilike', "%{$search}%");
+                if (is_numeric($search)) {
+                    $q->orWhere('id', (int) $search);
+                }
             }))
             ->when(
                 isset($filters['category_id']) && $filters['category_id'] !== '',
@@ -101,8 +111,6 @@ class ProductController extends Controller
             return back()->with('error', 'No tienes permiso para editar products.');
         }
 
-        $product_type_id = (int) $request->input('product_type_id', 1);
-
         $product->update($request->safe()->except('image'));
 
         if ($request->hasFile('image')) {
@@ -121,7 +129,16 @@ class ProductController extends Controller
             return back()->with('error', 'No tienes permiso para editar products.');
         }
 
-        $product->update(['is_available' => $request->boolean('is_available')]);
+        $isAvailable = $request->boolean('is_available');
+
+        if (! $isAvailable && $request->boolean('deactivate_bundles')) {
+            $product->bundles()->where('is_active', true)->update([
+                'is_active' => false,
+                'disabled_at' => now(),
+            ]);
+        }
+
+        $product->update(['is_available' => $isAvailable]);
 
         return redirect()->back();
     }
@@ -130,6 +147,16 @@ class ProductController extends Controller
     {
         if (! $request->user()->can('products.delete')) {
             return back()->with('error', 'No tienes permiso para eliminar products.');
+        }
+
+        $bundles = $product->bundles()->get(['bundles.id', 'bundles.name']);
+
+        if ($bundles->isNotEmpty()) {
+            $list = $bundles->map(fn ($b) => "Combo #{$b->id} ({$b->name})")->join(', ');
+
+            return back()->withErrors([
+                'bundles' => "El producto aún está incluido en: {$list}. Elimínalo de esos combos antes de borrarlo.",
+            ]);
         }
 
         $product->delete();

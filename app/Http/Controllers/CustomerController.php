@@ -4,10 +4,11 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\CustomerRequest;
 use App\Http\Resources\CustomerResource;
-use App\Models\Customer;
+use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Hash;
 use Inertia\Inertia;
 use Inertia\Response;
 use Propaganistas\LaravelPhone\PhoneNumber;
@@ -21,7 +22,8 @@ class CustomerController extends Controller
         $sortBy = in_array($filters['sort_by'] ?? '', ['name', 'created_at']) ? $filters['sort_by'] : 'created_at';
         $sortDir = ($filters['sort_dir'] ?? 'desc') === 'asc' ? 'asc' : 'desc';
 
-        $query = Customer::withCount('orders')
+        $query = User::role('customer')
+            ->withCount('orders')
             ->when($filters['search'] ?? '', fn ($q, $s) => $q->where(fn ($inner) => $inner->where('name', 'ilike', "%{$s}%")
                 ->orWhere('phone', 'ilike', "%{$s}%")
                 ->orWhere('email', 'ilike', "%{$s}%")
@@ -30,10 +32,15 @@ class CustomerController extends Controller
             ->orderBy($sortBy, $sortDir)
             ->orderBy('id', 'desc');
 
+        $counts = User::role('customer')
+            ->selectRaw('status, count(*) as cnt')
+            ->groupBy('status')
+            ->pluck('cnt', 'status');
+
         $stats = [
-            'total' => Customer::count(),
-            'active' => Customer::where('status', 'active')->count(),
-            'blocked' => Customer::where('status', 'blocked')->count(),
+            'total' => $counts->sum(),
+            'active' => (int) ($counts['active'] ?? 0),
+            'blocked' => (int) ($counts['blocked'] ?? 0),
         ];
 
         return Inertia::render('customers/Index', [
@@ -49,23 +56,32 @@ class CustomerController extends Controller
             return back()->with('error', 'No tienes permiso para crear clientes.');
         }
 
-        Customer::create($this->normalizePhone($request->validated()));
+        $plainPassword = substr(str_shuffle('abcdefghjkmnpqrstuvwxyz23456789'), 0, 4);
 
-        return redirect()->back();
+        $data = $this->normalizePhone($request->validated());
+        $data['password'] = Hash::make($plainPassword);
+
+        $customer = User::create($data);
+        $customer->assignRole('customer');
+
+        return redirect()->back()->with('generated_password', $plainPassword);
     }
 
-    public function update(CustomerRequest $request, Customer $customer): RedirectResponse
+    public function update(CustomerRequest $request, User $customer): RedirectResponse
     {
         if (! $request->user()->can('customers.update')) {
             return back()->with('error', 'No tienes permiso para editar clientes.');
         }
 
-        $customer->update($this->normalizePhone($request->validated()));
+        $data = $this->normalizePhone($request->validated());
+        unset($data['password']);
+
+        $customer->update($data);
 
         return redirect()->back();
     }
 
-    public function updateStatus(Customer $customer, Request $request): RedirectResponse
+    public function updateStatus(User $customer, Request $request): RedirectResponse
     {
         if (! $request->user()?->can('customers.update')) {
             return back()->with('error', 'No tienes permiso para editar clientes.');
@@ -76,7 +92,7 @@ class CustomerController extends Controller
         return redirect()->back();
     }
 
-    public function destroy(Customer $customer, Request $request): RedirectResponse
+    public function destroy(User $customer, Request $request): RedirectResponse
     {
         if (! $request->user()->can('customers.delete')) {
             return back()->with('error', 'No tienes permiso para eliminar clientes.');
@@ -96,7 +112,8 @@ class CustomerController extends Controller
         }
 
         return response()->json(
-            Customer::where('status', 'active')
+            User::role('customer')
+                ->where('status', 'active')
                 ->where(fn ($inner) => $inner->where('name', 'ilike', "%{$q}%")
                     ->orWhere('email', 'ilike', "%{$q}%")
                     ->orWhere('phone', 'ilike', "%{$q}%"))

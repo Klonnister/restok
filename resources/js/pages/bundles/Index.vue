@@ -479,6 +479,7 @@ function destroy() {
             <table class="w-full min-w-120 text-sm">
                 <thead>
                     <tr class="border-b rk-border-muted">
+                        <th class="w-14 px-4 py-3 text-left font-normal rk-text-muted">#</th>
                         <th class="px-4 py-3 text-left font-normal rk-text-muted">Nombre</th>
                         <th class="px-4 py-3 text-left font-normal rk-text-muted">Precio</th>
                         <th class="px-4 py-3 text-left font-normal rk-text-muted">Productos</th>
@@ -492,6 +493,7 @@ function destroy() {
                         :key="bundle.id"
                         class="border-b last:border-0 rk-border-muted"
                     >
+                        <td class="px-4 py-3 rk-text-muted tabular-nums">{{ bundle.id }}</td>
                         <td class="px-4 py-3">
                             <div class="flex items-center gap-3">
                                 <div class="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded rk-border-card rk-bg-elevated">

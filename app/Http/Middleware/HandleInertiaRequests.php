@@ -53,6 +53,7 @@ class HandleInertiaRequests extends Middleware
             'flash' => [
                 'error' => fn () => session('error'),
                 'success' => fn () => session('success'),
+                'generated_password' => fn () => session('generated_password'),
             ],
         ];
     }

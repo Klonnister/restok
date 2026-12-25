@@ -397,6 +397,9 @@ function destroy() {
             deletingProduct.value = null
             toast.add({ title: 'Producto eliminado', color: 'neutral' })
         },
+        onError: (errors) => {
+            toast.add({ title: errors.bundles ?? 'No se pudo eliminar el producto', color: 'error' })
+        },
     })
 }
 
@@ -411,10 +414,29 @@ const availabilityOptions = [
     { label: 'No disponible', value: '0' },
 ]
 
+const deactivateBundleOpen = ref(false)
+const pendingDeactivation  = ref<Product | null>(null)
+
 function updateAvailability(product: Product, value: string) {
-    router.patch(`/productos/${product.id}/disponibilidad`, { is_available: value === '1' }, {
+    if (value === '0' && product.bundles_count > 0) {
+        pendingDeactivation.value = product
+        deactivateBundleOpen.value = true
+        return
+    }
+    doUpdateAvailability(product, value === '1', false)
+}
+
+function doUpdateAvailability(product: Product, isAvailable: boolean, deactivateBundles: boolean) {
+    router.patch(`/productos/${product.id}/disponibilidad`, {
+        is_available:      isAvailable,
+        deactivate_bundles: deactivateBundles,
+    }, {
         preserveScroll: true,
-        onSuccess: () => toast.add({ title: 'Disponibilidad actualizada', color: 'success' }),
+        onSuccess: () => {
+            deactivateBundleOpen.value = false
+            pendingDeactivation.value  = null
+            toast.add({ title: 'Disponibilidad actualizada', color: 'success' })
+        },
     })
 }
 </script>
@@ -556,6 +578,7 @@ function updateAvailability(product: Product, value: string) {
             <table class="w-full min-w-140 text-sm">
                 <thead>
                     <tr class="border-b rk-border-muted">
+                        <th class="text-left px-4 py-3 rk-text-muted font-normal w-14">#</th>
                         <th class="text-left px-4 py-3 rk-text-muted font-normal">Producto</th>
                         <th class="text-left px-4 py-3 rk-text-muted font-normal">Precio</th>
                         <th v-if="acceptsCategory" class="text-left px-4 py-3 rk-text-muted font-normal">Categoría</th>
@@ -570,6 +593,7 @@ function updateAvailability(product: Product, value: string) {
                         :key="product.id"
                         class="border-b rk-border-muted last:border-0"
                     >
+                        <td class="px-4 py-3 rk-text-muted tabular-nums">{{ product.id }}</td>
                         <td class="px-4 py-3">
                             <div class="flex items-center gap-3">
                                 <div class="w-8 h-8 rounded rk-border-card overflow-hidden shrink-0 flex items-center justify-center">
@@ -898,18 +922,68 @@ function updateAvailability(product: Product, value: string) {
         </USlideover>
 
         <!-- ── Modal: Confirmar eliminación ─────────────────────────────── -->
-        <UModal v-model:open="deleteOpen" title="Eliminar producto">
+        <UModal v-model:open="deleteOpen" :title="deletingProduct && deletingProduct.bundles_count > 0 ? 'No es posible eliminar el producto' : 'Eliminar producto'">
             <template #body>
-                <p class="rk-text-muted text-sm">
+                <!-- Producto en combos activos: bloqueado -->
+                <div v-if="deletingProduct && deletingProduct.bundles_count > 0" class="space-y-3">
+                    <p class="text-sm rk-text-muted">
+                        No puedes eliminar
+                        <span class="font-medium rk-text-strong">{{ deletingProduct.name }}</span>
+                        porque está incluido en los siguientes combos activos:
+                    </p>
+                    <ul class="space-y-1">
+                        <li
+                            v-for="bundle in deletingProduct.active_bundles"
+                            :key="bundle.id"
+                            class="flex items-center gap-2 text-sm rk-text-strong"
+                        >
+                            <UIcon name="i-lucide-package" class="h-3.5 w-3.5 shrink-0 rk-text-muted" />
+                            Combo #{{ bundle.id }} — {{ bundle.name }}
+                        </li>
+                    </ul>
+                    <p class="text-xs rk-text-muted">
+                        Elimina el producto de esos combos y vuelve a intentarlo.
+                    </p>
+                </div>
+                <!-- Sin combos: confirmación normal -->
+                <p v-else class="text-sm rk-text-muted">
                     ¿Estás seguro de que deseas eliminar
-                    <span class="rk-text-strong font-medium">{{ deletingProduct?.name }}</span>?
+                    <span class="font-medium rk-text-strong">{{ deletingProduct?.name }}</span>?
                     Esta acción no se puede deshacer.
                 </p>
             </template>
             <template #footer>
-                <div class="flex justify-end gap-2">
+                <div v-if="deletingProduct && deletingProduct.bundles_count > 0" class="flex justify-end">
+                    <UButton color="neutral" variant="solid" @click="deleteOpen = false">Entendido</UButton>
+                </div>
+                <div v-else class="flex justify-end gap-2">
                     <UButton color="neutral" variant="ghost" @click="deleteOpen = false">Cancelar</UButton>
                     <UButton v-if="can('products.delete')" color="error" variant="solid" @click="destroy">Eliminar</UButton>
+                </div>
+            </template>
+        </UModal>
+
+        <!-- ── Modal: Confirmar desactivación con combos ─────────────────── -->
+        <UModal v-model:open="deactivateBundleOpen" title="Desactivar producto">
+            <template #body>
+                <div class="space-y-3">
+                    <p class="text-sm rk-text-muted">
+                        <span class="font-medium rk-text-strong">{{ pendingDeactivation?.name }}</span>
+                        está incluido en
+                        <span class="font-medium rk-text-strong">{{ pendingDeactivation?.bundles_count }} combo{{ pendingDeactivation?.bundles_count === 1 ? '' : 's' }} activo{{ pendingDeactivation?.bundles_count === 1 ? '' : 's' }}</span>.
+                        ¿Qué deseas hacer con ellos?
+                    </p>
+                </div>
+            </template>
+            <template #footer>
+                <div class="flex w-full flex-col gap-2">
+                    <UButton color="warning" variant="solid" class="w-full justify-center" @click="pendingDeactivation && doUpdateAvailability(pendingDeactivation, false, true)">
+                        Desactivar producto y combos
+                    </UButton>
+                    <UButton color="neutral" variant="outline" class="w-full justify-center" @click="pendingDeactivation && doUpdateAvailability(pendingDeactivation, false, false)">
+                        Solo desactivar producto
+                    </UButton>
+                    <UButton color="neutral" variant="ghost" class="w-full justify-center" @click="deactivateBundleOpen = false">Cancelar</UButton>
                 </div>
             </template>
         </UModal>

@@ -5,15 +5,15 @@ namespace Database\Seeders;
 use App\Enums\FulfillmentType;
 use App\Enums\OrderStatus;
 use App\Enums\OrderType;
-use App\Models\Customer;
 use App\Models\Order;
+use App\Models\User;
 use Illuminate\Database\Seeder;
 
 class OrderSeeder extends Seeder
 {
     public function run(): void
     {
-        [$maria, $carlos] = Customer::orderBy('id')->take(2)->get();
+        [$maria, $carlos] = User::role('customer')->orderBy('id')->take(2)->get();
 
         Order::create([
             'customer_id' => $maria->id,

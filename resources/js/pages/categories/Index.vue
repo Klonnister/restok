@@ -246,10 +246,12 @@ function update() {
 
 const deleteOpen       = ref(false)
 const deletingCategory = ref<Category | null>(null)
+const deleteError      = ref<string | null>(null)
 
 function confirmDelete(category: Category) {
     deletingCategory.value = category
-    deleteOpen.value = true
+    deleteError.value      = null
+    deleteOpen.value       = true
 }
 
 function destroy() {
@@ -257,9 +259,13 @@ function destroy() {
     router.delete(`/categorias/${deletingCategory.value.id}`, {
         preserveScroll: true,
         onSuccess: () => {
-            deleteOpen.value = false
+            deleteOpen.value       = false
             deletingCategory.value = null
+            deleteError.value      = null
             toast.add({ title: 'Categoría eliminada', color: 'neutral' })
+        },
+        onError: (errors) => {
+            deleteError.value = errors.bundle_conflict ?? 'No se pudo eliminar la categoría.'
         },
     })
 }
@@ -377,6 +383,7 @@ function destroy() {
             <table class="w-full min-w-120 text-sm">
                 <thead>
                     <tr class="border-b rk-border-muted">
+                        <th class="w-14 px-4 py-3 text-left font-normal rk-text-muted">#</th>
                         <th class="px-4 py-3 text-left font-normal rk-text-muted">Nombre</th>
                         <th class="px-4 py-3 text-left font-normal rk-text-muted">Descripción</th>
                         <th class="px-4 py-3 text-center font-normal rk-text-muted">Productos</th>
@@ -390,6 +397,7 @@ function destroy() {
                         :key="category.id"
                         class="border-b last:border-0 rk-border-muted"
                     >
+                        <td class="px-4 py-3 rk-text-muted tabular-nums">{{ category.id }}</td>
                         <td class="px-4 py-3">
                             <div class="flex items-center gap-3">
                                 <div class="h-8 w-8 shrink-0 overflow-hidden rounded rk-border-card flex items-center justify-center rk-bg-elevated">
@@ -573,18 +581,31 @@ function destroy() {
         </UModal>
 
         <!-- ── Modal: Eliminar ───────────────────────────────────────────── -->
-        <UModal v-model:open="deleteOpen" title="Eliminar categoría">
+        <UModal v-model:open="deleteOpen" title="Eliminar categoría" @update:open="(v) => { if (!v) deleteError = null }">
             <template #body>
-                <p class="text-sm rk-text-muted">
-                    ¿Estás seguro de que deseas eliminar
-                    <span class="font-medium rk-text-strong">{{ deletingCategory?.name }}</span>?
-                    Esta acción no se puede deshacer.
-                </p>
+                <div class="space-y-3">
+                    <p class="text-sm rk-text-muted">
+                        ¿Estás seguro de que deseas eliminar la categoría
+                        <span class="font-medium rk-text-strong">{{ deletingCategory?.name }}</span>?
+                        Esta acción no se puede deshacer.
+                    </p>
+                    <p v-if="deletingCategory && deletingCategory.products_count > 0" class="text-sm text-amber-600 dark:text-amber-400">
+                        También se eliminarán
+                        <span class="font-medium">{{ deletingCategory.products_count }} producto{{ deletingCategory.products_count !== 1 ? 's' : '' }}</span>
+                        asociados a esta categoría.
+                    </p>
+                    <div v-if="deleteError" class="rounded-md bg-red-50 p-3 dark:bg-red-950/40">
+                        <div class="flex items-start gap-2">
+                            <UIcon name="i-lucide-circle-alert" class="mt-0.5 h-4 w-4 shrink-0 text-red-600 dark:text-red-400" />
+                            <p class="text-sm text-red-700 dark:text-red-300">{{ deleteError }}</p>
+                        </div>
+                    </div>
+                </div>
             </template>
             <template #footer>
                 <div class="flex justify-end gap-2">
                     <UButton color="neutral" variant="ghost" @click="deleteOpen = false">Cancelar</UButton>
-                    <UButton v-if="can('categories.delete')" color="error" variant="solid" @click="destroy">Eliminar</UButton>
+                    <UButton v-if="can('categories.delete') && !deleteError" color="error" variant="solid" @click="destroy">Eliminar</UButton>
                 </div>
             </template>
         </UModal>

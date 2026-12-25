@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\BrandRequest;
 use App\Http\Resources\BrandResource;
 use App\Models\Brand;
+use App\Models\Bundle;
 use App\Services\AI\EmbeddingSearchService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -113,6 +114,23 @@ class BrandController extends Controller
     {
         if (! $request->user()?->can('brands.delete')) {
             return back()->with('error', 'No tienes permiso para eliminar marcas.');
+        }
+
+        $productIds = $brand->products()->pluck('products.id');
+
+        if ($productIds->isNotEmpty()) {
+            $conflictingBundles = Bundle::whereHas(
+                'products',
+                fn ($q) => $q->whereIn('products.id', $productIds)
+            )->pluck('name');
+
+            if ($conflictingBundles->isNotEmpty()) {
+                $list = $conflictingBundles->map(fn ($name) => '"'.$name.'"')->implode(', ');
+
+                return back()->withErrors([
+                    'bundle_conflict' => "Los siguientes combos incluyen productos de esta marca: {$list}. Retira los productos de estos combos antes de eliminar.",
+                ]);
+            }
         }
 
         $brand->products()->each(fn ($product) => $product->delete());

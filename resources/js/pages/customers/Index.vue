@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue'
-import { useForm, router } from '@inertiajs/vue3'
+import { useForm, usePage, router } from '@inertiajs/vue3'
 import { useToast } from '@nuxt/ui/composables/useToast'
 import { useBreakpoints, breakpointsTailwind } from '@vueuse/core'
 import AppLayout from '@/layouts/app/AppLayout.vue'
@@ -13,6 +13,7 @@ import { usePermissions } from '@/composables/usePermissions'
 defineOptions({ layout: AppLayout })
 
 const toast = useToast()
+const page  = usePage<{ flash: { generated_password?: string } }>()
 const { can } = usePermissions()
 
 const avatarColors = ['#3b82f6', '#10b981', '#8b5cf6', '#f97316', '#ec4899', '#14b8a6', '#ef4444', '#6366f1']
@@ -188,7 +189,13 @@ function create() {
         onSuccess: () => {
             createOpen.value = false
             createForm.reset()
-            toast.add({ title: 'Cliente creado exitosamente', color: 'success' })
+            const pwd = page.props.flash.generated_password
+            toast.add({
+                title:       'Cliente creado exitosamente',
+                description: pwd ? `Contraseña temporal: ${pwd}` : undefined,
+                color:       'success',
+                duration:    pwd ? 15000 : 4000,
+            })
         },
         onError: () => {
             toast.add({ title: 'No se pudo crear el cliente', description: 'Revisa la información ingresada e intenta de nuevo.', color: 'error' })

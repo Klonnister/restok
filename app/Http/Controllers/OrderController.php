@@ -10,9 +10,9 @@ use App\Http\Resources\OrderResource;
 use App\Models\Bundle;
 use App\Models\CompanyMeta;
 use App\Models\Coupon;
-use App\Models\Customer;
 use App\Models\Order;
 use App\Models\Product;
+use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -75,7 +75,7 @@ class OrderController extends Controller
             }
         }
 
-        $customer = Customer::findOrFail($request->customer_id);
+        $customer = User::findOrFail($request->customer_id);
 
         $paymentStatus = $request->payment_status ?? 'pending';
         $isNowPaid = $paymentStatus === 'paid';
@@ -193,7 +193,7 @@ class OrderController extends Controller
             Coupon::find($oldCouponId)?->decrement('uses_count');
         }
 
-        $customer = Customer::findOrFail($request->customer_id);
+        $customer = User::findOrFail($request->customer_id);
 
         $updateData = [
             'customer_id' => $customer->id,

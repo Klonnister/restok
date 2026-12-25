@@ -217,12 +217,14 @@ function update() {
 
 // ─── Eliminar ─────────────────────────────────────────────────────────────────
 
-const deleteOpen   = ref(false)
+const deleteOpen    = ref(false)
 const deletingBrand = ref<Brand | null>(null)
+const deleteError   = ref<string | null>(null)
 
 function confirmDelete(brand: Brand) {
     deletingBrand.value = brand
-    deleteOpen.value = true
+    deleteError.value   = null
+    deleteOpen.value    = true
 }
 
 function destroy() {
@@ -230,9 +232,13 @@ function destroy() {
     router.delete(`/marcas/${deletingBrand.value.id}`, {
         preserveScroll: true,
         onSuccess: () => {
-            deleteOpen.value = false
+            deleteOpen.value    = false
             deletingBrand.value = null
+            deleteError.value   = null
             toast.add({ title: 'Marca eliminada', color: 'neutral' })
+        },
+        onError: (errors) => {
+            deleteError.value = errors.bundle_conflict ?? 'No se pudo eliminar la marca.'
         },
     })
 }
@@ -292,6 +298,7 @@ function destroy() {
             <table class="w-full min-w-96 text-sm">
                 <thead>
                     <tr class="border-b rk-border-muted">
+                        <th class="w-14 px-4 py-3 text-left font-normal rk-text-muted">#</th>
                         <th class="w-14 px-4 py-3"></th>
                         <th class="px-4 py-3 text-left font-normal rk-text-muted">Nombre</th>
                         <th class="px-4 py-3 text-center font-normal rk-text-muted">Activa</th>
@@ -304,6 +311,7 @@ function destroy() {
                         :key="brand.id"
                         class="border-b last:border-0 rk-border-muted"
                     >
+                        <td class="px-4 py-3 rk-text-muted tabular-nums">{{ brand.id }}</td>
                         <td class="px-4 py-3">
                             <div class="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-lg rk-border-card">
                                 <img v-if="brand.logo_url" :src="brand.logo_url" :alt="brand.name" class="h-full w-full object-contain" />
@@ -535,18 +543,31 @@ function destroy() {
         </UModal>
 
         <!-- ── Modal: Eliminar ───────────────────────────────────────────── -->
-        <UModal v-model:open="deleteOpen" title="Eliminar marca">
+        <UModal v-model:open="deleteOpen" title="Eliminar marca" @update:open="(v) => { if (!v) deleteError = null }">
             <template #body>
-                <p class="text-sm rk-text-muted">
-                    ¿Estás seguro de que deseas eliminar
-                    <span class="font-medium rk-text-strong">{{ deletingBrand?.name }}</span>?
-                    Esta acción no se puede deshacer.
-                </p>
+                <div class="space-y-3">
+                    <p class="text-sm rk-text-muted">
+                        ¿Estás seguro de que deseas eliminar la marca
+                        <span class="font-medium rk-text-strong">{{ deletingBrand?.name }}</span>?
+                        Esta acción no se puede deshacer.
+                    </p>
+                    <p v-if="deletingBrand && deletingBrand.products_count > 0" class="text-sm text-amber-600 dark:text-amber-400">
+                        También se eliminarán
+                        <span class="font-medium">{{ deletingBrand.products_count }} producto{{ deletingBrand.products_count !== 1 ? 's' : '' }}</span>
+                        asociados a esta marca.
+                    </p>
+                    <div v-if="deleteError" class="rounded-md bg-red-50 p-3 dark:bg-red-950/40">
+                        <div class="flex items-start gap-2">
+                            <UIcon name="i-lucide-circle-alert" class="mt-0.5 h-4 w-4 shrink-0 text-red-600 dark:text-red-400" />
+                            <p class="text-sm text-red-700 dark:text-red-300">{{ deleteError }}</p>
+                        </div>
+                    </div>
+                </div>
             </template>
             <template #footer>
                 <div class="flex justify-end gap-2">
                     <UButton color="neutral" variant="ghost" @click="deleteOpen = false">Cancelar</UButton>
-                    <UButton v-if="can('brands.delete')" color="error" variant="solid" @click="destroy">Eliminar</UButton>
+                    <UButton v-if="can('brands.delete') && !deleteError" color="error" variant="solid" @click="destroy">Eliminar</UButton>
                 </div>
             </template>
         </UModal>

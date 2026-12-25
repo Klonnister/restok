@@ -26,12 +26,19 @@ class BundleController extends Controller
 
         $query = Bundle::with('products.media', 'media')
             ->when($search, function ($q) use ($search) {
-                $hasExact = (clone $q)->where('name', 'ilike', "%{$search}%")->exists();
-                if ($hasExact) {
-                    $q->where('name', 'ilike', "%{$search}%");
+                if (is_numeric($search)) {
+                    $q->where(function ($inner) use ($search) {
+                        $inner->where('id', (int) $search)
+                            ->orWhere('name', 'ilike', "%{$search}%");
+                    });
                 } else {
-                    $ids = $this->embeddingSearch->search(Bundle::class, $search);
-                    $q->whereIn('id', $ids);
+                    $hasExact = (clone $q)->where('name', 'ilike', "%{$search}%")->exists();
+                    if ($hasExact) {
+                        $q->where('name', 'ilike', "%{$search}%");
+                    } else {
+                        $ids = $this->embeddingSearch->search(Bundle::class, $search);
+                        $q->whereIn('id', $ids);
+                    }
                 }
             })
             ->when(

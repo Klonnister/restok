@@ -21,7 +21,7 @@ class OrderRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'customer_id' => ['required', 'integer', 'exists:customers,id'],
+            'customer_id' => ['required', 'integer', 'exists:users,id'],
             'customer_name' => ['required', 'string', 'max:100'],
             'customer_phone' => ['nullable', (new Phone)->international()],
             'customer_email' => ['nullable', 'email', 'max:100'],

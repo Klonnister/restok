@@ -31,6 +31,8 @@ class ProductResource extends JsonResource
                 'id' => $this->productType->id,
                 'name' => $this->productType->name,
             ],
+            'bundles_count' => (int) ($this->active_bundles_count ?? 0),
+            'active_bundles' => $this->whenLoaded('bundles', fn () => $this->bundles->map(fn ($b) => ['id' => $b->id, 'name' => $b->name])->values()),
         ];
     }
 }
