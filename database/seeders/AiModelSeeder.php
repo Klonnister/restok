@@ -164,7 +164,7 @@ class AiModelSeeder extends Seeder
                 'name' => 'Estándar',
                 'type' => 'image',
                 'is_active' => true,
-                'is_default' => true,
+                'is_default' => false,
                 'input_token_price' => null,
                 'output_token_price' => null,
                 'config' => [
@@ -201,7 +201,7 @@ class AiModelSeeder extends Seeder
                 'name' => 'Económico',
                 'type' => 'image',
                 'is_active' => true,
-                'is_default' => false,
+                'is_default' => true,
                 'input_token_price' => null,
                 'output_token_price' => null,
                 'config' => [

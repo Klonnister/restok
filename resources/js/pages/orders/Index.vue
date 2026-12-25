@@ -163,9 +163,11 @@ const statusOptions = [
 
 const detailOpen  = ref(false)
 const detailOrder = ref<Order | null>(null)
+const detailStep  = ref(0)
 
 function openDetail(order: Order) {
     detailOrder.value = order
+    detailStep.value  = 0
     detailOpen.value  = true
 }
 
@@ -672,6 +674,7 @@ function update() {
 
 const fulfillOpen  = ref(false)
 const fulfillOrder = ref<Order | null>(null)
+const fulfillStep  = ref(0)
 
 const fulfillForm = useForm({
     status:           '',
@@ -682,13 +685,14 @@ const fulfillForm = useForm({
 })
 
 function openFulfill(order: Order) {
-    fulfillOrder.value             = order
-    fulfillForm.status             = order.status
-    fulfillForm.fulfillment_type   = order.fulfillment_type
-    fulfillForm.notes              = ''
-    fulfillForm.payment_status     = order.payment_status
-    fulfillForm.payment_method     = order.payment_method
-    fulfillOpen.value              = true
+    fulfillOrder.value           = order
+    fulfillForm.status           = order.status
+    fulfillForm.fulfillment_type = order.fulfillment_type
+    fulfillForm.notes            = order.notes ?? ''
+    fulfillForm.payment_status   = order.payment_status
+    fulfillForm.payment_method   = order.payment_method
+    fulfillStep.value            = 0
+    fulfillOpen.value            = true
 }
 
 function fulfill() {
@@ -878,7 +882,7 @@ function fulfill() {
                         </td>
                         <td class="px-4 py-3">
                             <USelect
-                                v-if="can('orders.update') && order.can_update_payment_status"
+                                v-if="(can('orders.update') || can('orders.fulfill')) && order.can_update_payment_status"
                                 :model-value="order.payment_status"
                                 :items="paymentStatusOptions"
                                 size="sm"
@@ -992,7 +996,7 @@ function fulfill() {
                                 :model-value="order.status"
                                 :items="statusOptions"
                                 size="xs"
-                                class="w-fit"
+                                class="w-30"
                                 @update:model-value="(status: string) => updateStatus(order, status)"
                             />
                             <UBadge
@@ -1004,7 +1008,7 @@ function fulfill() {
                             >{{ order.status_label }}</UBadge>
 
                             <USelect
-                                v-if="can('orders.update') && order.can_update_payment_status"
+                                v-if="(can('orders.update') || can('orders.fulfill')) && order.can_update_payment_status"
                                 :model-value="order.payment_status"
                                 :items="paymentStatusOptions"
                                 size="xs"
@@ -1079,101 +1083,151 @@ function fulfill() {
                         <UButton icon="i-lucide-x" variant="ghost" size="sm" @click="detailOpen = false" />
                     </div>
 
-                    <div class="flex-1 space-y-5 overflow-y-auto px-6 py-5">
+                    <div class="flex-1 overflow-y-auto px-6 py-5">
+                        <UStepper v-model="detailStep" :items="orderStepItems" color="neutral" :linear="false" size="xs" class="mb-6 w-full" />
 
-                        <!-- Info general -->
-                        <div class="grid grid-cols-2 gap-x-6 gap-y-3 text-sm">
-                            <div>
-                                <p class="mb-0.5 text-xs rk-text-muted">Cliente</p>
-                                <p class="rk-text-strong">{{ detailOrder.customer?.name ?? '—' }}</p>
-                                <p v-if="detailOrder.customer?.phone" class="text-xs rk-text-muted">{{ detailOrder.customer.phone }}</p>
-                            </div>
-                            <div>
-                                <p class="mb-0.5 text-xs rk-text-muted">Tipo de entrega</p>
-                                <p class="rk-text-strong">{{ detailOrder.fulfillment_label }}</p>
-                            </div>
-                            <div>
-                                <p class="mb-0.5 text-xs rk-text-muted">Estado</p>
-                                <UBadge :label="detailOrder.status_label" size="sm" variant="soft"
-                                    :color="(statusColor[detailOrder.status] as any) ?? 'neutral'" />
-                            </div>
-                            <div>
-                                <p class="mb-0.5 text-xs rk-text-muted">Estado de pago</p>
-                                <UBadge :label="detailOrder.payment_status_label" size="sm" variant="soft"
-                                    :color="(paymentStatusColor[detailOrder.payment_status] as any)" />
-                            </div>
-                            <div v-if="detailOrder.payment_method_label">
-                                <p class="mb-0.5 text-xs rk-text-muted">Método de pago</p>
-                                <p class="text-sm rk-text-strong">{{ detailOrder.payment_method_label }}</p>
-                            </div>
-                        </div>
+                        <Transition name="fade" mode="out-in">
 
-                        <!-- Items -->
-                        <div>
-                            <p class="mb-2 text-xs font-semibold tracking-wider rk-text-muted">Items</p>
-                            <div class="overflow-hidden rounded border rk-border-card">
-                                <div
-                                    v-for="item in detailOrder.items"
-                                    :key="item.id"
-                                    class="border-b px-3 py-2.5 last:border-0 rk-border-muted"
-                                >
-                                    <div class="flex items-start gap-3">
-                                        <div class="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded rk-border-card">
+                        <!-- Step 0: General -->
+                        <div v-if="detailStep === 0" key="detail-step-0" class="space-y-5">
+
+                            <!-- Cliente -->
+                            <div>
+                                <p class="mb-2 text-xs font-semibold uppercase tracking-wider rk-text-muted">Cliente</p>
+                                <div v-if="detailOrder.customer" class="flex items-center gap-2 rounded border px-3 py-2 rk-border-card">
+                                    <div class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-semibold text-white"
+                                        :style="getCustomerAvatarStyle({ ...detailOrder.customer, bg_color: null })">
+                                        {{ getInitials(detailOrder.customer.name) }}
+                                    </div>
+                                    <div class="min-w-0 flex-1">
+                                        <p class="text-sm rk-text-strong">{{ detailOrder.customer.name }}</p>
+                                        <p class="text-xs rk-text-muted">{{ detailOrder.customer.phone }}</p>
+                                    </div>
+                                </div>
+                                <div v-if="detailOrder.customer" class="mt-3 space-y-2">
+                                    <div class="flex items-center justify-between">
+                                        <span class="text-xs font-semibold uppercase tracking-wider rk-text-muted">Nombre</span>
+                                        <span class="text-sm rk-text-strong">{{ detailOrder.customer.name }}</span>
+                                    </div>
+                                    <div class="flex items-center justify-between">
+                                        <span class="text-xs font-semibold uppercase tracking-wider rk-text-muted">Teléfono</span>
+                                        <span class="text-sm rk-text-strong">{{ detailOrder.customer.phone }}</span>
+                                    </div>
+                                    <div class="flex items-center justify-between">
+                                        <span class="text-xs font-semibold uppercase tracking-wider rk-text-muted">Correo</span>
+                                        <span class="text-sm rk-text-strong">{{ detailOrder.customer.email ?? '—' }}</span>
+                                    </div>
+                                </div>
+                                <p v-else class="text-sm rk-text-muted">Sin cliente registrado</p>
+                            </div>
+
+                            <!-- Items -->
+                            <div>
+                                <p class="mb-2 text-xs font-semibold uppercase tracking-wider rk-text-muted">Items</p>
+                                <div class="space-y-1.5">
+                                    <div
+                                        v-for="item in detailOrder.items"
+                                        :key="item.id"
+                                        class="flex items-center gap-2 rounded px-3 py-2 rk-border-card"
+                                    >
+                                        <div class="flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded rk-border-card">
                                             <img v-if="item.thumbnail_url" :src="item.thumbnail_url" class="h-full w-full object-cover" />
-                                            <UIcon v-else :name="item.type === 'bundle' ? 'i-lucide-boxes' : 'i-lucide-package'" class="h-4 w-4 rk-text-muted" />
+                                            <UIcon v-else :name="item.type === 'bundle' ? 'i-lucide-boxes' : 'i-lucide-package'" class="h-3 w-3 rk-text-muted" />
                                         </div>
-
                                         <div class="min-w-0 flex-1">
-                                            <p class="truncate text-sm rk-text-strong">
-                                                <span v-if="item.quantity > 1" class="font-bold">{{ item.quantity }} x </span>{{ item.name }}
+                                            <p class="truncate text-sm rk-text-strong">{{ item.name }}</p>
+                                            <p class="text-xs rk-text-muted">
+                                                {{ formatPrice(item.unit_price) }} c/u
+                                                <span class="ml-1.5 font-semibold rk-text-strong">{{ formatPrice(item.subtotal) }}</span>
                                             </p>
-                                            <UBadge
-                                                :label="item.type === 'bundle' ? 'Combo' : 'Producto'"
-                                                size="xs"
-                                                variant="soft"
-                                                :color="item.type === 'bundle' ? 'info' : 'neutral'"
-                                                class="mt-0.5"
-                                            />
-                                            <div v-if="item.lines && item.lines.length > 0" class="mt-1 space-y-0.5">
+                                            <div v-if="item.lines && item.lines.length > 0" class="mt-0.5 space-y-0.5">
                                                 <p v-for="line in item.lines" :key="line.id" class="text-xs rk-text-muted">
                                                     {{ line.product_name }} × {{ line.quantity }}
                                                 </p>
                                             </div>
                                         </div>
-
-                                        <div class="shrink-0 text-right">
-                                            <p class="text-sm font-medium rk-text-strong">{{ formatPrice(item.subtotal) }}</p>
-                                            <p class="text-xs rk-text-muted">{{ formatPrice(item.unit_price) }} c/u</p>
-                                        </div>
+                                        <span class="shrink-0 text-sm font-semibold rk-text-muted">{{ item.quantity }}x</span>
                                     </div>
                                 </div>
                             </div>
+
                         </div>
 
-                        <!-- Total -->
-                        <div class="space-y-1 border-t pt-2 rk-border-muted">
-                            <div v-if="detailOrder.coupon_code" class="flex items-center justify-between text-sm">
-                                <span class="flex items-center gap-1 rk-text-muted">
-                                    <UIcon name="i-lucide-ticket-percent" class="h-3.5 w-3.5" />
-                                    Cupón {{ detailOrder.coupon_code }}
-                                    <span v-if="detailOrder.coupon_discount" class="text-xs">({{ detailOrder.coupon_discount_type === 'amount' ? `Q${detailOrder.coupon_discount.toFixed(2)}` : `${detailOrder.coupon_discount}%` }})</span>
-                                </span>
-                                <span class="text-green-600 dark:text-green-400">-{{ formatPrice(detailOrder.discount_amount) }}</span>
+                        <!-- Step 1: Pago y entrega -->
+                        <div v-else key="detail-step-1" class="space-y-5">
+
+                            <!-- Entrega, estado y pago -->
+                            <div class="space-y-3">
+                                <div class="flex items-center justify-between">
+                                    <span class="text-xs font-semibold uppercase tracking-wider rk-text-muted">Tipo de entrega</span>
+                                    <span class="text-sm rk-text-strong">{{ detailOrder.fulfillment_label }}</span>
+                                </div>
+                                <div class="flex items-center justify-between">
+                                    <span class="text-xs font-semibold uppercase tracking-wider rk-text-muted">Método de pago</span>
+                                    <span class="text-sm rk-text-strong">{{ detailOrder.payment_method_label ?? '—' }}</span>
+                                </div>
+                                <div class="flex items-center justify-between">
+                                    <span class="text-xs font-semibold uppercase tracking-wider rk-text-muted">Estado</span>
+                                    <UBadge :label="detailOrder.status_label" size="sm" variant="soft"
+                                        :color="(statusColor[detailOrder.status] as any) ?? 'neutral'" />
+                                </div>
+                                <div class="flex items-center justify-between">
+                                    <span class="text-xs font-semibold uppercase tracking-wider rk-text-muted">Pago</span>
+                                    <UBadge :label="detailOrder.payment_status_label" size="sm" variant="soft"
+                                        :color="(paymentStatusColor[detailOrder.payment_status] as any)" />
+                                </div>
                             </div>
-                            <div class="flex items-center justify-between">
-                                <span class="text-sm rk-text-muted">Total</span>
-                                <span class="text-base font-semibold rk-text-strong">{{ formatPrice(detailOrder.total) }}</span>
+
+                            <!-- Notas -->
+                            <div v-if="detailOrder.notes" class="flex gap-3 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 dark:border-amber-700 dark:bg-amber-950/40">
+                                <UIcon name="i-lucide-message-square-warning" class="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
+                                <div>
+                                    <p class="mb-0.5 text-xs font-semibold uppercase tracking-wider text-amber-700 dark:text-amber-400">Notas del pedido</p>
+                                    <p class="text-sm text-amber-900 dark:text-amber-200">{{ detailOrder.notes }}</p>
+                                </div>
                             </div>
+
+                            <!-- Cupón -->
+                            <div v-if="detailOrder.coupon_code" class="flex items-center gap-2 rounded border border-green-300 bg-green-50 px-3 py-2 dark:border-green-700 dark:bg-green-950/40">
+                                <UIcon name="i-lucide-ticket-percent" class="h-4 w-4 shrink-0 text-green-600 dark:text-green-400" />
+                                <div class="min-w-0 flex-1">
+                                    <p class="font-mono text-sm font-semibold tracking-widest rk-text-strong">{{ detailOrder.coupon_code }}</p>
+                                    <p class="text-xs text-green-600 dark:text-green-400">
+                                        {{ detailOrder.coupon_discount_type === 'amount' ? `Q${detailOrder.coupon_discount?.toFixed(2)}` : `${detailOrder.coupon_discount}%` }} de descuento aplicado
+                                    </p>
+                                </div>
+                            </div>
+
+                            <!-- Resumen de total -->
+                            <div class="space-y-1 rounded border px-4 py-3 rk-border-card">
+                                <div v-if="detailOrder.coupon_code" class="flex items-center justify-between text-sm rk-text-muted">
+                                    <span>Subtotal</span>
+                                    <span>{{ formatPrice(detailOrder.total + detailOrder.discount_amount) }}</span>
+                                </div>
+                                <div v-if="detailOrder.coupon_code" class="flex items-center justify-between text-sm text-green-600 dark:text-green-400">
+                                    <span class="flex items-center gap-1">
+                                        <UIcon name="i-lucide-ticket-percent" class="h-3.5 w-3.5" />
+                                        Cupón {{ detailOrder.coupon_code }} ({{ detailOrder.coupon_discount_type === 'amount' ? `Q${detailOrder.coupon_discount?.toFixed(2)}` : `${detailOrder.coupon_discount}%` }})
+                                    </span>
+                                    <span>-{{ formatPrice(detailOrder.discount_amount) }}</span>
+                                </div>
+                                <div class="flex items-center justify-between">
+                                    <span class="text-sm font-semibold rk-text-strong">Total</span>
+                                    <span class="text-base font-bold rk-text-strong">{{ formatPrice(detailOrder.total) }}</span>
+                                </div>
+                            </div>
+
                         </div>
 
-                        <!-- Notas -->
-                        <div v-if="detailOrder.notes" class="flex gap-3 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 dark:border-amber-700 dark:bg-amber-950/40">
-                            <UIcon name="i-lucide-message-square-warning" class="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
-                            <div>
-                                <p class="mb-0.5 text-xs font-semibold uppercase tracking-wider text-amber-700 dark:text-amber-400">Notas del pedido</p>
-                                <p class="text-sm text-amber-900 dark:text-amber-200">{{ detailOrder.notes }}</p>
-                            </div>
-                        </div>
+                        </Transition>
+                    </div>
+
+                    <div class="flex justify-between gap-2 border-t px-6 py-4 rk-border-muted">
+                        <UButton v-if="detailStep === 0" variant="ghost" color="neutral" @click="detailOpen = false">Cerrar</UButton>
+                        <UButton v-else icon="i-lucide-arrow-left" color="neutral" variant="outline" @click="detailStep = 0">Regresar</UButton>
+
+                        <UButton v-if="detailStep === 0" icon="i-lucide-arrow-right" trailing color="neutral" variant="solid" @click="detailStep = 1">Continuar</UButton>
+                        <UButton v-else color="neutral" variant="solid" @click="detailOpen = false">Cerrar</UButton>
                     </div>
                 </div>
             </template>
@@ -1365,12 +1419,12 @@ function fulfill() {
                                 <USelect v-model="createForm.fulfillment_type" :items="props.fulfillment_types" class="w-full" />
                             </UFormField>
 
-                            <UFormField label="Estado de pago" :error="createForm.errors.payment_status">
-                                <USelect v-model="createForm.payment_status" :items="paymentStatusOptions" class="w-full" />
-                            </UFormField>
-
                             <UFormField label="Método de pago" :error="createForm.errors.payment_method">
                                 <USelect v-model="createForm.payment_method" :items="paymentMethodOptions" placeholder="Sin definir" class="w-full" />
+                            </UFormField>
+
+                            <UFormField label="Estado de pago" :error="createForm.errors.payment_status">
+                                <USelect v-model="createForm.payment_status" :items="paymentStatusOptions" class="w-full" />
                             </UFormField>
 
                             <UFormField label="Notas" :error="createForm.errors.notes">
@@ -1432,7 +1486,7 @@ function fulfill() {
             <template #content>
                 <div class="flex h-full flex-col">
                     <div class="flex items-center justify-between border-b px-6 py-4 rk-border-muted">
-                        <h2 class="text-base font-semibold rk-text-strong">Editar pedido #{{ editingOrder?.id }}</h2>
+                        <h2 class="text-base font-semibold rk-text-strong">Editar Pedido #{{ editingOrder?.id }}</h2>
                         <UButton icon="i-lucide-x" variant="ghost" size="sm" @click="editOpen = false" />
                     </div>
 
@@ -1613,29 +1667,38 @@ function fulfill() {
                                 <USelect v-model="editForm.fulfillment_type" :items="props.fulfillment_types" class="w-full" />
                             </UFormField>
 
-                            <UFormField label="Estado de pago">
-                                <UBadge
-                                    :label="editingOrder?.payment_status_label"
-                                    :color="(paymentStatusColor[editingOrder?.payment_status ?? 'pending'] as any)"
-                                    variant="subtle"
-                                    size="sm"
-                                    class="mt-1"
-                                />
-                            </UFormField>
-
-                            <UFormField label="Método de pago" :error="editForm.errors.payment_method">
+                            <UFormField v-if="editingOrder?.can_update_payment_method" label="Método de pago" :error="editForm.errors.payment_method">
                                 <USelect
-                                    v-if="editingOrder?.can_update_payment_method"
                                     v-model="editForm.payment_method"
                                     :items="paymentMethodOptions"
                                     placeholder="Sin definir"
                                     class="w-full"
                                 />
-                                <p v-else class="text-sm rk-text-muted">
-                                    {{ editingOrder?.payment_method_label ?? 'Sin definir' }}
-                                    <span class="block text-xs">(bloqueado — pagado)</span>
-                                </p>
                             </UFormField>
+                            <div v-else class="flex items-center justify-between">
+                                <span class="text-xs font-semibold uppercase tracking-wider rk-text-muted">Método de pago</span>
+                                <span class="text-sm rk-text-strong">{{ editingOrder?.payment_method_label ?? '—' }}</span>
+                            </div>
+
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs font-semibold uppercase tracking-wider rk-text-muted">Estado del pedido</span>
+                                <UBadge
+                                    :label="editingOrder?.status_label"
+                                    :color="(statusColor[editingOrder?.status ?? ''] as any) ?? 'neutral'"
+                                    variant="soft"
+                                    size="sm"
+                                />
+                            </div>
+
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs font-semibold uppercase tracking-wider rk-text-muted">Estado de pago</span>
+                                <UBadge
+                                    :label="editingOrder?.payment_status_label"
+                                    :color="(paymentStatusColor[editingOrder?.payment_status ?? 'pending'] as any)"
+                                    variant="soft"
+                                    size="sm"
+                                />
+                            </div>
 
                             <UFormField label="Notas" :error="editForm.errors.notes">
                                 <UTextarea v-model="editForm.notes" placeholder="Instrucciones especiales..." :rows="3" class="w-full" />
@@ -1690,85 +1753,154 @@ function fulfill() {
         <!-- ── Slideover: Fulfill ───────────────────────────────────────── -->
         <USlideover v-model:open="fulfillOpen" :side="slideoverSide" :ui="slideoverUi">
             <template #content>
-                <div class="flex h-full flex-col">
+                <div v-if="fulfillOrder" class="flex h-full flex-col">
                     <div class="flex items-center justify-between border-b px-6 py-4 rk-border-muted">
                         <div>
-                            <h2 class="text-base font-semibold rk-text-strong">Actualizar pedido</h2>
-                            <p class="mt-0.5 text-xs rk-text-muted">#{{ fulfillOrder?.id }}</p>
+                            <h2 class="text-base font-semibold rk-text-strong">Gestionar Pedido #{{ fulfillOrder.id }}</h2>
+                            <p class="mt-0.5 text-xs rk-text-muted">{{ formatDate(fulfillOrder.created_at) }}</p>
                         </div>
                         <UButton icon="i-lucide-x" variant="ghost" size="sm" @click="fulfillOpen = false" />
                     </div>
 
-                    <div class="flex-1 space-y-4 overflow-y-auto px-6 py-5">
-                        <UFormField label="Estado" :error="fulfillForm.errors.status">
-                            <USelect
-                                v-model="fulfillForm.status"
-                                :items="statusOptions"
-                                class="w-full"
-                            />
-                        </UFormField>
+                    <div class="flex-1 overflow-y-auto px-6 py-5">
+                        <UStepper v-model="fulfillStep" :items="orderStepItems" color="neutral" :linear="false" size="xs" class="mb-6 w-full" />
 
-                        <UFormField label="Tipo de entrega" :error="fulfillForm.errors.fulfillment_type">
-                            <USelect
-                                v-model="fulfillForm.fulfillment_type"
-                                :items="props.fulfillment_types"
-                                class="w-full"
-                            />
-                        </UFormField>
+                        <Transition name="fade" mode="out-in">
 
-                        <div class="grid grid-cols-2 gap-3">
-                            <UFormField label="Estado de pago" :error="fulfillForm.errors.payment_status">
-                                <USelect
-                                    v-if="fulfillOrder?.can_update_payment_status"
-                                    v-model="fulfillForm.payment_status"
-                                    :items="paymentStatusOptions"
-                                    class="w-full"
-                                />
-                                <UBadge
-                                    v-else
-                                    :label="fulfillOrder?.payment_status_label"
-                                    :color="(paymentStatusColor[fulfillOrder?.payment_status ?? 'pending'] as any)"
-                                    variant="subtle"
-                                    size="sm"
-                                    class="mt-1"
-                                />
-                            </UFormField>
-                            <UFormField label="Método de pago" :error="fulfillForm.errors.payment_method">
-                                <USelect
-                                    v-if="fulfillOrder?.can_update_payment_method"
-                                    v-model="fulfillForm.payment_method"
-                                    :items="paymentMethodOptions"
-                                    placeholder="Sin definir"
-                                    class="w-full"
-                                />
-                                <p v-else class="text-sm rk-text-muted">
-                                    {{ fulfillOrder?.payment_method_label ?? 'Sin definir' }}
-                                    <span class="block text-xs">(bloqueado — pagado)</span>
-                                </p>
-                            </UFormField>
-                        </div>
+                        <!-- Step 0: General (solo lectura) -->
+                        <div v-if="fulfillStep === 0" key="fulfill-step-0" class="space-y-5">
 
-                        <UFormField label="Agregar nota" description="Se añadirá a las notas existentes del pedido." :error="fulfillForm.errors.notes">
-                            <UTextarea
-                                v-model="fulfillForm.notes"
-                                placeholder="Instrucciones adicionales..."
-                                :rows="3"
-                                class="w-full"
-                            />
-                        </UFormField>
-
-                        <div v-if="fulfillOrder?.notes" class="flex gap-3 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 dark:border-amber-700 dark:bg-amber-950/40">
-                            <UIcon name="i-lucide-message-square-warning" class="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
+                            <!-- Cliente -->
                             <div>
-                                <p class="mb-0.5 text-xs font-semibold uppercase tracking-wider text-amber-700 dark:text-amber-400">Notas actuales</p>
-                                <p class="text-sm text-amber-900 dark:text-amber-200">{{ fulfillOrder.notes }}</p>
+                                <p class="mb-2 text-xs font-semibold uppercase tracking-wider rk-text-muted">Cliente</p>
+                                <div v-if="fulfillOrder.customer" class="flex items-center gap-2 rounded border px-3 py-2 rk-border-card">
+                                    <div class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-semibold text-white"
+                                        :style="getCustomerAvatarStyle({ ...fulfillOrder.customer, bg_color: null })">
+                                        {{ getInitials(fulfillOrder.customer.name) }}
+                                    </div>
+                                    <div class="min-w-0 flex-1">
+                                        <p class="text-sm rk-text-strong">{{ fulfillOrder.customer.name }}</p>
+                                        <p class="text-xs rk-text-muted">{{ fulfillOrder.customer.phone }}</p>
+                                    </div>
+                                </div>
+                                <div v-if="fulfillOrder.customer" class="mt-3 space-y-2">
+                                    <div class="flex items-center justify-between">
+                                        <span class="text-xs font-semibold uppercase tracking-wider rk-text-muted">Nombre</span>
+                                        <span class="text-sm rk-text-strong">{{ fulfillOrder.customer.name }}</span>
+                                    </div>
+                                    <div class="flex items-center justify-between">
+                                        <span class="text-xs font-semibold uppercase tracking-wider rk-text-muted">Teléfono</span>
+                                        <span class="text-sm rk-text-strong">{{ fulfillOrder.customer.phone }}</span>
+                                    </div>
+                                    <div class="flex items-center justify-between">
+                                        <span class="text-xs font-semibold uppercase tracking-wider rk-text-muted">Correo</span>
+                                        <span class="text-sm rk-text-strong">{{ fulfillOrder.customer.email ?? '—' }}</span>
+                                    </div>
+                                </div>
+                                <p v-else class="text-sm rk-text-muted">Sin cliente registrado</p>
                             </div>
+
+                            <!-- Items -->
+                            <div>
+                                <p class="mb-2 text-xs font-semibold uppercase tracking-wider rk-text-muted">Items</p>
+                                <div class="space-y-1.5">
+                                    <div
+                                        v-for="item in fulfillOrder.items"
+                                        :key="item.id"
+                                        class="flex items-center gap-2 rounded px-3 py-2 rk-border-card"
+                                    >
+                                        <div class="flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded rk-border-card">
+                                            <img v-if="item.thumbnail_url" :src="item.thumbnail_url" class="h-full w-full object-cover" />
+                                            <UIcon v-else :name="item.type === 'bundle' ? 'i-lucide-boxes' : 'i-lucide-package'" class="h-3 w-3 rk-text-muted" />
+                                        </div>
+                                        <div class="min-w-0 flex-1">
+                                            <p class="truncate text-sm rk-text-strong">{{ item.name }}</p>
+                                            <p class="text-xs rk-text-muted">
+                                                {{ formatPrice(item.unit_price) }} c/u
+                                                <span class="ml-1.5 font-semibold rk-text-strong">{{ formatPrice(item.subtotal) }}</span>
+                                            </p>
+                                            <div v-if="item.lines && item.lines.length > 0" class="mt-0.5 space-y-0.5">
+                                                <p v-for="line in item.lines" :key="line.id" class="text-xs rk-text-muted">
+                                                    {{ line.product_name }} × {{ line.quantity }}
+                                                </p>
+                                            </div>
+                                        </div>
+                                        <span class="shrink-0 text-sm font-semibold rk-text-muted">{{ item.quantity }}x</span>
+                                    </div>
+                                </div>
+                            </div>
+
                         </div>
+
+                        <!-- Step 1: Gestión (editable) -->
+                        <div v-else key="fulfill-step-1" class="space-y-4">
+
+                            <UFormField label="Tipo de entrega" :error="fulfillForm.errors.fulfillment_type">
+                                <USelect v-model="fulfillForm.fulfillment_type" :items="props.fulfillment_types" class="w-full" />
+                            </UFormField>
+
+                            <UFormField v-if="fulfillOrder.can_update_payment_method" label="Método de pago" :error="fulfillForm.errors.payment_method">
+                                <USelect v-model="fulfillForm.payment_method" :items="paymentMethodOptions" placeholder="Sin definir" class="w-full" />
+                            </UFormField>
+                            <div v-else class="flex items-center justify-between">
+                                <span class="text-xs font-semibold uppercase tracking-wider rk-text-muted">Método de pago</span>
+                                <span class="text-sm rk-text-strong">{{ fulfillOrder.payment_method_label ?? '—' }}</span>
+                            </div>
+
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs font-semibold uppercase tracking-wider rk-text-muted">Estado del pedido</span>
+                                <UBadge
+                                    :label="fulfillOrder.status_label"
+                                    :color="(statusColor[fulfillOrder.status] as any) ?? 'neutral'"
+                                    variant="soft"
+                                    size="sm"
+                                />
+                            </div>
+
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs font-semibold uppercase tracking-wider rk-text-muted">Estado de pago</span>
+                                <UBadge
+                                    :label="fulfillOrder.payment_status_label"
+                                    :color="(paymentStatusColor[fulfillOrder.payment_status] as any)"
+                                    variant="soft"
+                                    size="sm"
+                                />
+                            </div>
+
+                            <UFormField label="Notas" :error="fulfillForm.errors.notes">
+                                <UTextarea v-model="fulfillForm.notes" placeholder="Instrucciones especiales..." :rows="3" class="w-full" />
+                            </UFormField>
+
+                            <!-- Resumen de total -->
+                            <div class="space-y-1 rounded border px-4 py-3 rk-border-card">
+                                <div v-if="fulfillOrder.coupon_code" class="flex items-center justify-between text-sm rk-text-muted">
+                                    <span>Subtotal</span>
+                                    <span>{{ formatPrice(fulfillOrder.total + fulfillOrder.discount_amount) }}</span>
+                                </div>
+                                <div v-if="fulfillOrder.coupon_code" class="flex items-center justify-between text-sm text-green-600 dark:text-green-400">
+                                    <span class="flex items-center gap-1">
+                                        <UIcon name="i-lucide-ticket-percent" class="h-3.5 w-3.5" />
+                                        Cupón {{ fulfillOrder.coupon_code }} ({{ fulfillOrder.coupon_discount_type === 'amount' ? `Q${fulfillOrder.coupon_discount?.toFixed(2)}` : `${fulfillOrder.coupon_discount}%` }})
+                                    </span>
+                                    <span>-{{ formatPrice(fulfillOrder.discount_amount) }}</span>
+                                </div>
+                                <div class="flex items-center justify-between">
+                                    <span class="text-sm font-semibold rk-text-strong">Total</span>
+                                    <span class="text-base font-bold rk-text-strong">{{ formatPrice(fulfillOrder.total) }}</span>
+                                </div>
+                            </div>
+
+                        </div>
+
+                        </Transition>
                     </div>
 
-                    <div class="flex justify-end gap-2 border-t px-6 py-4 rk-border-muted">
-                        <UButton variant="ghost" color="neutral" @click="fulfillOpen = false">Cancelar</UButton>
-                        <UButton color="neutral" variant="solid" :loading="fulfillForm.processing" @click="fulfill">Guardar</UButton>
+                    <div class="flex justify-between gap-2 border-t px-6 py-4 rk-border-muted">
+                        <UButton v-if="fulfillStep === 0" variant="ghost" color="neutral" @click="fulfillOpen = false">Cancelar</UButton>
+                        <UButton v-else icon="i-lucide-arrow-left" color="neutral" variant="outline" @click="fulfillStep = 0">Regresar</UButton>
+
+                        <UButton v-if="fulfillStep === 0" icon="i-lucide-arrow-right" trailing color="neutral" variant="solid" @click="fulfillStep = 1">Continuar</UButton>
+                        <UButton v-else color="neutral" variant="solid" :loading="fulfillForm.processing" @click="fulfill">Guardar</UButton>
                     </div>
                 </div>
             </template>

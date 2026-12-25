@@ -322,11 +322,7 @@ class OrderController extends Controller
             'resolved_by' => $isResolved ? $request->user()->id : null,
         ];
 
-        if ($request->filled('notes')) {
-            $data['notes'] = $order->notes
-                ? $order->notes."\n".$request->notes
-                : $request->notes;
-        }
+        $data['notes'] = $request->notes ?: null;
 
         if ($request->filled('payment_status') && $order->canUpdatePaymentStatus()) {
             $isNowPaid = $request->payment_status === 'paid';
@@ -346,7 +342,7 @@ class OrderController extends Controller
 
     public function updatePayment(UpdatePaymentRequest $request, Order $order): RedirectResponse
     {
-        if (! $request->user()->can('orders.update')) {
+        if (! $request->user()->canAny(['orders.update', 'orders.fulfill'])) {
             return back()->with('error', 'No tienes permiso para actualizar este pedido.');
         }
 
