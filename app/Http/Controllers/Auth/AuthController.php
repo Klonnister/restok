@@ -40,6 +40,14 @@ class AuthController extends Controller
             ]);
         }
 
+        if ($user->hasRole('customer')) {
+            Auth::logout();
+            $request->session()->invalidate();
+            throw ValidationException::withMessages([
+                'account' => 'No tienes permiso para acceder al panel de administración.',
+            ]);
+        }
+
         if ($user->roles->isEmpty()) {
             Auth::logout();
             $request->session()->invalidate();
