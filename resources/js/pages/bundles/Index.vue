@@ -82,7 +82,7 @@ const statCards = computed(() => [
 const STORAGE_KEY = 'restok:bundles:view'
 
 const view = ref<'list' | 'cards'>(
-    (localStorage.getItem(STORAGE_KEY) as 'list' | 'cards') ?? 'cards'
+    (typeof window !== 'undefined' ? localStorage.getItem(STORAGE_KEY) as 'list' | 'cards' : null) ?? 'cards'
 )
 
 function setView(v: 'list' | 'cards') {
@@ -95,8 +95,8 @@ function setView(v: 'list' | 'cards') {
 const breakpoints   = useBreakpoints(breakpointsTailwind)
 const isMobile      = breakpoints.smaller('lg')
 const slideoverSide   = computed(() => isMobile.value ? 'bottom' as const : 'right' as const)
-const slideoverUi     = computed(() => isMobile.value ? { content: 'rounded-t-2xl' } : {})
-const filterSlideoverUi = computed(() => isMobile.value ? { content: 'rounded-t-2xl' } : { width: 'max-w-xs' })
+const slideoverUi     = computed(() => isMobile.value ? { content: 'rounded-t-2xl max-h-[90vh] flex flex-col overflow-hidden' } : {})
+const filterSlideoverUi = computed(() => isMobile.value ? { content: 'rounded-t-2xl max-h-[90vh] flex flex-col overflow-hidden' } : { width: 'max-w-xs' })
 
 // ─── Filtros server-side ─────────────────────────────────────────────────────
 
@@ -576,7 +576,7 @@ function destroy() {
                     <div class="flex flex-col gap-1 p-3">
                         <p class="text-sm font-medium leading-snug rk-text-strong">{{ bundle.name }}</p>
                         <div class="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:justify-between sm:gap-2">
-                            <div class="flex items-baseline gap-1.5">
+                            <div class="flex flex-row sm:flex-col items-baseline gap-1.5 sm:gap-0">
                                 <p class="text-lg font-bold" :class="bundle.sale_price ? 'text-green-600 dark:text-green-400' : 'rk-text-strong'">
                                     {{ formatPrice(bundle.sale_price ?? bundle.price) }}
                                 </p>
@@ -594,7 +594,7 @@ function destroy() {
                                 {{ bundle.is_active ? 'Activo' : 'Inactivo' }}
                             </UBadge>
                         </div>
-                        <p class="mb-1 text-xs font-medium rk-text-muted">Incluye</p>
+                        <p class="mt-2 lg:mt-1 mb-1 text-xs font-medium rk-text-muted">Incluye</p>
                         <template v-if="bundle.products.length > 0">
                             <div
                                 v-for="p in bundle.products.slice(0, 3)"
@@ -633,7 +633,7 @@ function destroy() {
         <!-- ── Slideover: Filtros ───────────────────────────────────────── -->
         <USlideover v-model:open="filterOpen" :side="slideoverSide" :ui="filterSlideoverUi">
             <template #content>
-                <div class="flex h-full flex-col">
+                <div class="flex flex-1 min-h-0 flex-col">
                     <div class="flex items-center justify-between border-b px-6 py-4 rk-border-muted">
                         <h2 class="text-base font-semibold rk-text-strong">Filtros</h2>
                         <UButton icon="i-lucide-x" variant="ghost" size="sm" @click="filterOpen = false" />
@@ -698,7 +698,7 @@ function destroy() {
         <!-- ── Slideover: Crear ──────────────────────────────────────────── -->
         <USlideover v-model:open="createOpen" :side="slideoverSide" :ui="slideoverUi">
             <template #content>
-                <div class="flex h-full flex-col">
+                <div class="flex flex-1 min-h-0 flex-col">
                     <div class="flex items-center justify-between border-b px-6 py-4 rk-border-muted">
                         <h2 class="text-base font-semibold rk-text-strong">Nuevo combo</h2>
                         <UButton icon="i-lucide-x" variant="ghost" size="sm" @click="createOpen = false" />
@@ -845,7 +845,7 @@ function destroy() {
         <!-- ── Slideover: Editar ──────────────────────────────────────────── -->
         <USlideover v-model:open="editOpen" :side="slideoverSide" :ui="slideoverUi">
             <template #content>
-                <div class="flex h-full flex-col">
+                <div class="flex flex-1 min-h-0 flex-col">
                     <div class="flex items-center justify-between border-b px-6 py-4 rk-border-muted">
                         <h2 class="text-base font-semibold rk-text-strong">Editar combo</h2>
                         <UButton icon="i-lucide-x" variant="ghost" size="sm" @click="editOpen = false" />

@@ -30,7 +30,7 @@ const stats = computed(() => [
 const STORAGE_KEY = 'restok:product-types:view'
 
 const view = ref<'list' | 'cards'>(
-    (localStorage.getItem(STORAGE_KEY) as 'list' | 'cards') ?? 'cards'
+    (typeof window !== 'undefined' ? localStorage.getItem(STORAGE_KEY) as 'list' | 'cards' : null) ?? 'cards'
 )
 
 function setView(v: 'list' | 'cards') {

@@ -69,7 +69,7 @@ const props = defineProps<{
 const STORAGE_KEY = 'restok:brands:view'
 
 const view = ref<'list' | 'cards'>(
-    (localStorage.getItem(STORAGE_KEY) as 'list' | 'cards') ?? 'cards'
+    (typeof window !== 'undefined' ? localStorage.getItem(STORAGE_KEY) as 'list' | 'cards' : null) ?? 'cards'
 )
 
 function setView(v: 'list' | 'cards') {
@@ -82,8 +82,8 @@ function setView(v: 'list' | 'cards') {
 const breakpoints   = useBreakpoints(breakpointsTailwind)
 const isMobile      = breakpoints.smaller('lg')
 const slideoverSide = computed(() => isMobile.value ? 'bottom' as const : 'right' as const)
-const slideoverUi        = computed(() => isMobile.value ? { content: 'rounded-t-2xl' } : {})
-const filterSlideoverUi  = computed(() => isMobile.value ? { content: 'rounded-t-2xl' } : { width: 'max-w-xs' })
+const slideoverUi        = computed(() => isMobile.value ? { content: 'rounded-t-2xl max-h-[90vh] flex flex-col overflow-hidden' } : {})
+const filterSlideoverUi  = computed(() => isMobile.value ? { content: 'rounded-t-2xl max-h-[90vh] flex flex-col overflow-hidden' } : { width: 'max-w-xs' })
 
 // ─── Filtros ──────────────────────────────────────────────────────────────────
 
@@ -373,13 +373,13 @@ function destroy() {
                     <div class="flex flex-1 flex-col gap-1 p-3">
                         <p class="text-sm font-medium leading-snug rk-text-strong">{{ brand.name }}</p>
                         <div class="mt-auto flex items-center justify-between pt-2">
-                            <span class="text-xs rk-text-muted">{{ brand.products_count }} producto{{ brand.products_count !== 1 ? 's' : '' }}</span>
+                            <span class="text-[0.7rem] sm:text-xs rk-text-muted">{{ brand.products_count }} producto{{ brand.products_count !== 1 ? 's' : '' }}</span>
                             <USelect
                                 v-if="can('brands.update')"
                                 :model-value="brand.is_active ? '1' : '0'"
                                 :items="statusOptions"
                                 size="sm"
-                                class="w-28"
+                                class="w-22"
                                 @update:model-value="(v: string) => handleStatusChange(brand, v)"
                             />
                             <UBadge v-else :color="brand.is_active ? 'success' : 'neutral'" variant="subtle" size="xs">
@@ -406,7 +406,7 @@ function destroy() {
         <!-- ── Slideover: Crear ──────────────────────────────────────────── -->
         <USlideover v-model:open="createOpen" :side="slideoverSide" :ui="slideoverUi">
             <template #content>
-                <div class="flex h-full flex-col">
+                <div class="flex flex-1 min-h-0 flex-col">
                     <div class="flex items-center justify-between border-b px-6 py-4 rk-border-muted">
                         <h2 class="text-base font-semibold rk-text-strong">Nueva marca</h2>
                         <UButton icon="i-lucide-x" variant="ghost" size="sm" @click="createOpen = false" />
@@ -433,7 +433,7 @@ function destroy() {
         <!-- ── Slideover: Editar ──────────────────────────────────────────── -->
         <USlideover v-model:open="editOpen" :side="slideoverSide" :ui="slideoverUi">
             <template #content>
-                <div class="flex h-full flex-col">
+                <div class="flex flex-1 min-h-0 flex-col">
                     <div class="flex items-center justify-between border-b px-6 py-4 rk-border-muted">
                         <h2 class="text-base font-semibold rk-text-strong">Editar marca</h2>
                         <UButton icon="i-lucide-x" variant="ghost" size="sm" @click="editOpen = false" />
@@ -460,12 +460,29 @@ function destroy() {
         <!-- ── Slideover: Filtros ──────────────────────────────────────────── -->
         <USlideover v-model:open="filterOpen" :side="slideoverSide" :ui="filterSlideoverUi">
             <template #content>
-                <div class="flex h-full flex-col">
+                <div class="flex flex-1 min-h-0 flex-col">
                     <div class="flex items-center justify-between border-b px-6 py-4 rk-border-muted">
                         <h2 class="text-base font-semibold rk-text-strong">Filtros</h2>
                         <UButton icon="i-lucide-x" variant="ghost" size="sm" @click="filterOpen = false" />
                     </div>
                     <div class="flex-1 space-y-5 overflow-y-auto px-6 py-5">
+                        <div class="space-y-3">
+                            <p class="text-xs font-semibold uppercase tracking-wide rk-text-muted">Filtrar</p>
+                            <UFormField label="Estado">
+                                <USelect
+                                    v-model="isActiveFilter"
+                                    :items="[
+                                        { label: 'Activas',   value: '1' },
+                                        { label: 'Inactivas', value: '0' },
+                                    ]"
+                                    placeholder="Todos"
+                                    class="w-full"
+                                />
+                            </UFormField>
+                        </div>
+
+                        <USeparator />
+
                         <div class="space-y-3">
                             <p class="text-xs font-semibold uppercase tracking-wide rk-text-muted">Ordenar</p>
                             <UFormField label="Ordenar por">
@@ -488,22 +505,7 @@ function destroy() {
                                     class="w-full"
                                 />
                             </UFormField>
-                        </div>
-                        <USeparator />
-                        <div class="space-y-3">
-                            <p class="text-xs font-semibold uppercase tracking-wide rk-text-muted">Filtrar</p>
-                            <UFormField label="Estado">
-                                <USelect
-                                    v-model="isActiveFilter"
-                                    :items="[
-                                        { label: 'Activas',   value: '1' },
-                                        { label: 'Inactivas', value: '0' },
-                                    ]"
-                                    placeholder="Todos"
-                                    class="w-full"
-                                />
-                            </UFormField>
-                        </div>
+                        </div>                        
                     </div>
                     <div class="flex items-center justify-between border-t px-6 py-4 rk-border-muted">
                         <UButton v-if="hasActiveFilters" color="error" variant="ghost" icon="i-lucide-filter-x" @click="clearFilters">

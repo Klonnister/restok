@@ -50,7 +50,7 @@ const filterSlideoverUi = computed(() => isMobile.value ? { content: 'rounded-t-
 
 const STORAGE_KEY = 'restok:coupons:view'
 const view = ref<'table' | 'cards'>(
-    (localStorage.getItem(STORAGE_KEY) as 'table' | 'cards') ?? 'table'
+    (typeof window !== 'undefined' ? localStorage.getItem(STORAGE_KEY) as 'table' | 'cards' : null) ?? 'table'
 )
 function setView(v: 'table' | 'cards') {
     view.value = v

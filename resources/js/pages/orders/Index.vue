@@ -53,7 +53,7 @@ const props = defineProps<{
 const STORAGE_KEY = 'restok:orders:view'
 
 const view = ref<'list' | 'cards'>(
-    (localStorage.getItem(STORAGE_KEY) as 'list' | 'cards') ?? 'cards'
+    (typeof window !== 'undefined' ? localStorage.getItem(STORAGE_KEY) as 'list' | 'cards' : null) ?? 'cards'
 )
 
 function setView(v: 'list' | 'cards') {
@@ -66,9 +66,9 @@ function setView(v: 'list' | 'cards') {
 const breakpoints   = useBreakpoints(breakpointsTailwind)
 const isMobile      = breakpoints.smaller('lg')
 const slideoverSide = computed(() => isMobile.value ? 'bottom' as const : 'right' as const)
-const slideoverUi       = computed(() => isMobile.value ? { content: 'rounded-t-2xl' } : {})
+const slideoverUi       = computed(() => isMobile.value ? { content: 'rounded-t-2xl max-h-[90vh] flex flex-col overflow-hidden' } : {})
 const filterOpen        = ref(false)
-const filterSlideoverUi = computed(() => isMobile.value ? { content: 'rounded-t-2xl' } : { width: 'max-w-xs' })
+const filterSlideoverUi = computed(() => isMobile.value ? { content: 'rounded-t-2xl max-h-[90vh] flex flex-col overflow-hidden' } : { width: 'max-w-xs' })
 
 // ─── Sort ─────────────────────────────────────────────────────────────────────
 
@@ -784,7 +784,7 @@ function fulfill() {
         <!-- Drawer de filtros -->
         <USlideover v-model:open="filterOpen" title="Filtros y orden" :side="slideoverSide" :ui="filterSlideoverUi">
             <template #content>
-                <div class="flex h-full flex-col">
+                <div class="flex flex-1 min-h-0 flex-col">
                     <div class="flex items-center justify-between border-b px-6 py-4 rk-border-muted">
                         <h2 class="text-base font-semibold rk-text-strong">Filtros y orden</h2>
                         <UButton icon="i-lucide-x" variant="ghost" size="sm" @click="filterOpen = false" />
@@ -1106,7 +1106,7 @@ function fulfill() {
         <!-- ── Slideover: Detalle ───────────────────────────────────────── -->
         <USlideover v-model:open="detailOpen" :side="slideoverSide" :ui="slideoverUi">
             <template #content>
-                <div v-if="detailOrder" class="flex h-full flex-col">
+                <div v-if="detailOrder" class="flex flex-1 min-h-0 flex-col">
                     <div class="flex items-center justify-between border-b px-6 py-4 rk-border-muted">
                         <div>
                             <h2 class="text-base font-semibold rk-text-strong">Pedido #{{ detailOrder.id }}</h2>
@@ -1268,7 +1268,7 @@ function fulfill() {
         <!-- ── Slideover: Crear ──────────────────────────────────────────── -->
         <USlideover v-model:open="createOpen" :side="slideoverSide" :ui="slideoverUi">
             <template #content>
-                <div class="flex h-full flex-col">
+                <div class="flex flex-1 min-h-0 flex-col">
                     <div class="flex items-center justify-between border-b px-6 py-4 rk-border-muted">
                         <h2 class="text-base font-semibold rk-text-strong">Nuevo pedido</h2>
                         <UButton icon="i-lucide-x" variant="ghost" size="sm" @click="createOpen = false" />
@@ -1520,7 +1520,7 @@ function fulfill() {
         <!-- ── Slideover: Editar ────────────────────────────────────────── -->
         <USlideover v-model:open="editOpen" :side="slideoverSide" :ui="slideoverUi">
             <template #content>
-                <div class="flex h-full flex-col">
+                <div class="flex flex-1 min-h-0 flex-col">
                     <div class="flex items-center justify-between border-b px-6 py-4 rk-border-muted">
                         <h2 class="text-base font-semibold rk-text-strong">Editar Pedido #{{ editingOrder?.id }}</h2>
                         <UButton icon="i-lucide-x" variant="ghost" size="sm" @click="editOpen = false" />
@@ -1793,7 +1793,7 @@ function fulfill() {
         <!-- ── Slideover: Fulfill ───────────────────────────────────────── -->
         <USlideover v-model:open="fulfillOpen" :side="slideoverSide" :ui="slideoverUi">
             <template #content>
-                <div v-if="fulfillOrder" class="flex h-full flex-col">
+                <div v-if="fulfillOrder" class="flex flex-1 min-h-0 flex-col">
                     <div class="flex items-center justify-between border-b px-6 py-4 rk-border-muted">
                         <div>
                             <h2 class="text-base font-semibold rk-text-strong">Gestionar Pedido #{{ fulfillOrder.id }}</h2>

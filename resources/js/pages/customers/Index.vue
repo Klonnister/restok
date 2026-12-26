@@ -77,14 +77,14 @@ const stats = computed(() => [
 const breakpoints       = useBreakpoints(breakpointsTailwind)
 const isMobile          = breakpoints.smaller('lg')
 const slideoverSide     = computed(() => isMobile.value ? 'bottom' as const : 'right' as const)
-const slideoverUi       = computed(() => isMobile.value ? { content: 'rounded-t-2xl' } : {})
-const filterSlideoverUi = computed(() => isMobile.value ? { content: 'rounded-t-2xl' } : { width: 'max-w-xs' })
+const slideoverUi       = computed(() => isMobile.value ? { content: 'rounded-t-2xl max-h-[90vh] flex flex-col overflow-hidden' } : {})
+const filterSlideoverUi = computed(() => isMobile.value ? { content: 'rounded-t-2xl max-h-[90vh] flex flex-col overflow-hidden' } : { width: 'max-w-xs' })
 
 // ─── Vista ────────────────────────────────────────────────────────────────────
 
 const STORAGE_KEY = 'restok:customers:view'
 const view = ref<'table' | 'cards'>(
-    (localStorage.getItem(STORAGE_KEY) as 'table' | 'cards') ?? 'cards'
+    (typeof window !== 'undefined' ? localStorage.getItem(STORAGE_KEY) as 'table' | 'cards' : null) ?? 'cards'
 )
 function setView(v: 'table' | 'cards') {
     view.value = v
@@ -114,6 +114,7 @@ function updateStatus(customer: Customer, value: string) {
 const sortByItems = [
     { label: 'Nombre',            value: 'name' },
     { label: 'Fecha de creación', value: 'created_at' },
+    { label: 'Pedidos',           value: 'orders_count' },
 ]
 
 const sortDirItems = [
@@ -340,7 +341,7 @@ function destroy() {
         <!-- Drawer de filtros -->
         <USlideover v-model:open="filterOpen" :side="slideoverSide" :ui="filterSlideoverUi">
             <template #content>
-                <div class="flex h-full flex-col">
+                <div class="flex flex-1 min-h-0 flex-col">
                     <div class="flex items-center justify-between border-b px-6 py-4 rk-border-muted">
                         <h2 class="text-base font-semibold rk-text-strong">Filtros y orden</h2>
                         <UButton icon="i-lucide-x" variant="ghost" size="sm" @click="filterOpen = false" />
@@ -452,7 +453,7 @@ function destroy() {
         <template v-else>
             <div
                 v-if="props.customers.data.length > 0"
-                class="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4"
+                class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4"
             >
                 <div
                     v-for="customer in props.customers.data"
@@ -528,7 +529,7 @@ function destroy() {
         <!-- ── Slideover: Crear ──────────────────────────────────────────── -->
         <USlideover v-model:open="createOpen" :side="slideoverSide" :ui="slideoverUi">
             <template #content>
-                <div class="flex h-full flex-col">
+                <div class="flex flex-1 min-h-0 flex-col">
                     <div class="flex items-center justify-between border-b px-6 py-4 rk-border-muted">
                         <h2 class="text-base font-semibold rk-text-strong">Nuevo cliente</h2>
                         <UButton icon="i-lucide-x" variant="ghost" size="sm" @click="createOpen = false" />
@@ -581,7 +582,7 @@ function destroy() {
         <!-- ── Slideover: Editar ──────────────────────────────────────────── -->
         <USlideover v-model:open="editOpen" :side="slideoverSide" :ui="slideoverUi">
             <template #content>
-                <div class="flex h-full flex-col">
+                <div class="flex flex-1 min-h-0 flex-col">
                     <div class="flex items-center justify-between border-b px-6 py-4 rk-border-muted">
                         <h2 class="text-base font-semibold rk-text-strong">Editar cliente</h2>
                         <UButton icon="i-lucide-x" variant="ghost" size="sm" @click="editOpen = false" />

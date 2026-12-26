@@ -87,15 +87,15 @@ const props = defineProps<{
 const breakpoints  = useBreakpoints(breakpointsTailwind)
 const isMobile     = breakpoints.smaller('lg')
 const slideoverSide     = computed(() => isMobile.value ? 'bottom' as const : 'right' as const)
-const slideoverUi       = computed(() => isMobile.value ? { content: 'rounded-t-2xl' } : {})
-const filterSlideoverUi = computed(() => isMobile.value ? { content: 'rounded-t-2xl' } : { width: 'max-w-xs' })
+const slideoverUi       = computed(() => isMobile.value ? { content: 'rounded-t-2xl max-h-[90vh] flex flex-col overflow-hidden' } : {})
+const filterSlideoverUi = computed(() => isMobile.value ? { content: 'rounded-t-2xl max-h-[90vh] flex flex-col overflow-hidden' } : { width: 'max-w-xs' })
 
 // ─── Vista ────────────────────────────────────────────────────────────────────
 
 const STORAGE_KEY = 'restok:products:view'
 
 const view = ref<'list' | 'cards'>(
-    (localStorage.getItem(STORAGE_KEY) as 'list' | 'cards') ?? 'cards'
+    (typeof window !== 'undefined' ? localStorage.getItem(STORAGE_KEY) as 'list' | 'cards' : null) ?? 'cards'
 )
 
 function setView(v: 'list' | 'cards') {
@@ -511,7 +511,7 @@ function doUpdateAvailability(product: Product, isAvailable: boolean, deactivate
         <!-- Drawer de filtros -->
         <USlideover v-model:open="filterOpen" :side="slideoverSide" :ui="filterSlideoverUi">
             <template #content>
-                <div class="flex h-full flex-col">
+                <div class="flex flex-1 min-h-0 flex-col">
                     <div class="flex items-center justify-between border-b px-6 py-4 rk-border-muted">
                         <h2 class="text-base font-semibold rk-text-strong">Filtros y orden</h2>
                         <UButton icon="i-lucide-x" variant="ghost" size="sm" @click="filterOpen = false" />
@@ -698,7 +698,7 @@ function doUpdateAvailability(product: Product, isAvailable: boolean, deactivate
                         <p class="text-sm font-medium rk-text-strong leading-snug">{{ product.name }}</p>
 
                         <div class="flex flex-col gap-1.5 pt-1 sm:flex-row sm:items-center sm:justify-between sm:gap-2">
-                            <div class="flex items-baseline gap-1.5">
+                            <div class="flex flex-row sm:flex-col items-baseline gap-1.5 sm:gap-0">
                                 <p class="text-lg font-bold" :class="product.sale_price ? 'text-green-600 dark:text-green-400' : 'rk-text-strong'">
                                     Q{{ (product.sale_price ?? product.price).toFixed(2) }}
                                 </p>
@@ -716,7 +716,7 @@ function doUpdateAvailability(product: Product, isAvailable: boolean, deactivate
                                 {{ product.is_available ? 'Disponible' : 'No disponible' }}
                             </UBadge>
                         </div>
-                        <div v-if="(acceptsCategory && product.category) || (acceptsBrand && product.brand)" class="flex items-center justify-between gap-2">
+                        <div v-if="(acceptsCategory && product.category) || (acceptsBrand && product.brand)" class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 mt-2 sm:mt-0">
                             <span v-if="acceptsCategory && product.category" class="flex items-center gap-1 text-xs rk-text-muted">
                                 <UIcon name="i-lucide-layers" class="h-3 w-3 shrink-0" />
                                 {{ product.category.name }}
@@ -749,7 +749,7 @@ function doUpdateAvailability(product: Product, isAvailable: boolean, deactivate
         <!-- ── Slideover: Crear ──────────────────────────────────────────── -->
         <USlideover v-model:open="createOpen" :side="slideoverSide" :ui="slideoverUi">
             <template #content>
-                <div class="flex flex-col h-full">
+                <div class="flex flex-1 min-h-0 flex-col">
                     <div class="flex items-center justify-between px-6 py-4 border-b rk-border-muted">
                         <h2 class="text-base font-semibold rk-text-strong">Nuevo producto</h2>
                         <UButton icon="i-lucide-x" variant="ghost" size="sm" @click="createOpen = false" />
@@ -834,7 +834,7 @@ function doUpdateAvailability(product: Product, isAvailable: boolean, deactivate
         <!-- ── Slideover: Editar ──────────────────────────────────────────── -->
         <USlideover v-model:open="editOpen" :side="slideoverSide" :ui="slideoverUi">
             <template #content>
-                <div class="flex flex-col h-full">
+                <div class="flex flex-1 min-h-0 flex-col">
                     <div class="flex items-center justify-between px-6 py-4 border-b rk-border-muted">
                         <h2 class="text-base font-semibold rk-text-strong">Editar producto</h2>
                         <UButton icon="i-lucide-x" variant="ghost" size="sm" @click="editOpen = false" />
@@ -936,7 +936,7 @@ function doUpdateAvailability(product: Product, isAvailable: boolean, deactivate
                             :key="bundle.id"
                             class="flex items-center gap-2 text-sm rk-text-strong"
                         >
-                            <UIcon name="i-lucide-package" class="h-3.5 w-3.5 shrink-0 rk-text-muted" />
+                            <UIcon name="i-lucide-boxes" class="h-3.5 w-3.5 shrink-0 rk-text-muted" />
                             Combo #{{ bundle.id }} — {{ bundle.name }}
                         </li>
                     </ul>

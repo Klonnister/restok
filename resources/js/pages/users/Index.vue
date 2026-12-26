@@ -194,7 +194,7 @@ function formatPhone(phone: string | null): string {
 const STORAGE_KEY = 'restok:users:view'
 
 const view = ref<'list' | 'cards'>(
-    (localStorage.getItem(STORAGE_KEY) as 'list' | 'cards') ?? 'list'
+    (typeof window !== 'undefined' ? localStorage.getItem(STORAGE_KEY) as 'list' | 'cards' : null) ?? 'list'
 )
 
 function setView(v: 'list' | 'cards') {

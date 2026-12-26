@@ -78,7 +78,7 @@ const props = defineProps<{
 const STORAGE_KEY = 'restok:categories:view'
 
 const view = ref<'list' | 'cards'>(
-    (localStorage.getItem(STORAGE_KEY) as 'list' | 'cards') ?? 'cards'
+    (typeof window !== 'undefined' ? localStorage.getItem(STORAGE_KEY) as 'list' | 'cards' : null) ?? 'cards'
 )
 
 function setView(v: 'list' | 'cards') {
@@ -91,8 +91,8 @@ function setView(v: 'list' | 'cards') {
 const breakpoints       = useBreakpoints(breakpointsTailwind)
 const isMobile          = breakpoints.smaller('lg')
 const slideoverSide     = computed(() => isMobile.value ? 'bottom' as const : 'right' as const)
-const slideoverUi       = computed(() => isMobile.value ? { content: 'rounded-t-2xl' } : {})
-const filterSlideoverUi = computed(() => isMobile.value ? { content: 'rounded-t-2xl' } : { width: 'max-w-xs' })
+const slideoverUi       = computed(() => isMobile.value ? { content: 'rounded-t-2xl max-h-[90vh] flex flex-col overflow-hidden' } : {})
+const filterSlideoverUi = computed(() => isMobile.value ? { content: 'rounded-t-2xl max-h-[90vh] flex flex-col overflow-hidden' } : { width: 'max-w-xs' })
 
 // ─── Filtros server-side ─────────────────────────────────────────────────────
 
@@ -333,13 +333,25 @@ function destroy() {
         <!-- Drawer de filtros -->
         <USlideover v-model:open="filterOpen" :side="slideoverSide" :ui="filterSlideoverUi">
             <template #content>
-                <div class="flex h-full flex-col">
+                <div class="flex flex-1 min-h-0 flex-col">
                     <div class="flex items-center justify-between border-b px-6 py-4 rk-border-muted">
                         <h2 class="text-base font-semibold rk-text-strong">Filtros y orden</h2>
                         <UButton icon="i-lucide-x" variant="ghost" size="sm" @click="filterOpen = false" />
                     </div>
 
                     <div class="flex-1 space-y-6 overflow-y-auto px-6 py-5">
+                        <!-- Filtrar -->
+                        <div>
+                            <p class="mb-3 text-xs font-semibold uppercase tracking-wide rk-text-muted">Filtrar</p>
+                            <div class="space-y-3">
+                                <UFormField label="Estado">
+                                    <USelect v-model="isActiveFilter" :items="isActiveItems" placeholder="Todas" class="w-full" />
+                                </UFormField>
+                            </div>
+                        </div>
+
+                        <USeparator />
+
                         <!-- Ordenar -->
                         <div>
                             <p class="mb-3 text-xs font-semibold uppercase tracking-wide rk-text-muted">Ordenar</p>
@@ -349,18 +361,6 @@ function destroy() {
                                 </UFormField>
                                 <UFormField label="Dirección">
                                     <USelect v-model="sortDir" :items="sortDirItems" class="w-full" />
-                                </UFormField>
-                            </div>
-                        </div>
-
-                        <USeparator />
-
-                        <!-- Filtrar -->
-                        <div>
-                            <p class="mb-3 text-xs font-semibold uppercase tracking-wide rk-text-muted">Filtrar</p>
-                            <div class="space-y-3">
-                                <UFormField label="Estado">
-                                    <USelect v-model="isActiveFilter" :items="isActiveItems" placeholder="Todas" class="w-full" />
                                 </UFormField>
                             </div>
                         </div>
@@ -468,13 +468,13 @@ function destroy() {
                         <p class="text-sm font-medium leading-snug rk-text-strong">{{ category.name }}</p>
                         <p v-if="category.description" class="line-clamp-2 text-xs rk-text-muted">{{ category.description }}</p>
                         <div class="mt-auto flex items-center justify-between pt-2">
-                            <span class="text-xs rk-text-muted">{{ category.products_count }} producto{{ category.products_count !== 1 ? 's' : '' }}</span>
+                            <span class="text-[0.7rem] sm:text-xs rk-text-muted">{{ category.products_count }} producto{{ category.products_count !== 1 ? 's' : '' }}</span>
                             <USelect
                                 v-if="can('categories.update')"
                                 :model-value="category.is_active ? '1' : '0'"
                                 :items="statusOptions"
                                 size="xs"
-                                class="w-24"
+                                class="w-20"
                                 @update:model-value="(v: string) => handleStatusChange(category, v)"
                             />
                             <UBadge v-else :color="category.is_active ? 'success' : 'neutral'" variant="subtle" size="xs">
@@ -501,7 +501,7 @@ function destroy() {
         <!-- ── Slideover: Crear ──────────────────────────────────────────── -->
         <USlideover v-model:open="createOpen" :side="slideoverSide" :ui="slideoverUi">
             <template #content>
-                <div class="flex h-full flex-col">
+                <div class="flex flex-1 min-h-0 flex-col">
                     <div class="flex items-center justify-between border-b px-6 py-4 rk-border-muted">
                         <h2 class="text-base font-semibold rk-text-strong">Nueva categoría</h2>
                         <UButton icon="i-lucide-x" variant="ghost" size="sm" @click="createOpen = false" />
@@ -531,7 +531,7 @@ function destroy() {
         <!-- ── Slideover: Editar ──────────────────────────────────────────── -->
         <USlideover v-model:open="editOpen" :side="slideoverSide" :ui="slideoverUi">
             <template #content>
-                <div class="flex h-full flex-col">
+                <div class="flex flex-1 min-h-0 flex-col">
                     <div class="flex items-center justify-between border-b px-6 py-4 rk-border-muted">
                         <h2 class="text-base font-semibold rk-text-strong">Editar categoría</h2>
                         <UButton icon="i-lucide-x" variant="ghost" size="sm" @click="editOpen = false" />
