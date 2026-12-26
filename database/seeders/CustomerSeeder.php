@@ -11,7 +11,7 @@ class CustomerSeeder extends Seeder
 {
     public function run(): void
     {
-        $role = Role::firstOrCreate(['name' => 'customer', 'guard_name' => 'web']);
+        $role = Role::where('name', 'customer')->first();
 
         $customers = [
             ['name' => 'María García',   'phone' => '+50255551234', 'email' => 'maria@ejemplo.com'],

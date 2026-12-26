@@ -24,6 +24,7 @@ class CustomerRequest extends FormRequest
             'status' => ['required', 'in:active,blocked'],
             'notes' => ['nullable', 'string', 'max:1000'],
             'bg_color' => ['nullable', 'string', 'regex:/^#[0-9A-Fa-f]{6}$/'],
+            'password' => [$this->isMethod('post') ? 'required' : 'nullable', 'string', 'min:4', 'max:50'],
         ];
     }
 
@@ -35,6 +36,7 @@ class CustomerRequest extends FormRequest
             'email' => 'correo electrónico',
             'status' => 'estado',
             'notes' => 'notas',
+            'password' => 'contraseña',
         ];
     }
 

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue'
-import { useForm, usePage, router } from '@inertiajs/vue3'
+import { useForm, router } from '@inertiajs/vue3'
 import { useToast } from '@nuxt/ui/composables/useToast'
 import { useBreakpoints, breakpointsTailwind } from '@vueuse/core'
 import AppLayout from '@/layouts/app/AppLayout.vue'
@@ -12,8 +12,7 @@ import { usePermissions } from '@/composables/usePermissions'
 
 defineOptions({ layout: AppLayout })
 
-const toast = useToast()
-const page  = usePage<{ flash: { generated_password?: string } }>()
+const toast   = useToast()
 const { can } = usePermissions()
 
 const avatarColors = ['#3b82f6', '#10b981', '#8b5cf6', '#f97316', '#ec4899', '#14b8a6', '#ef4444', '#6366f1']
@@ -28,6 +27,11 @@ function getAvatarStyle(customer: Customer): object {
 
 function randomAvatarColor(): string {
     return avatarColors[Math.floor(Math.random() * avatarColors.length)]
+}
+
+function generatePassword(): string {
+    const chars = 'abcdefghjkmnpqrstuvwxyz23456789'
+    return Array.from({ length: 4 }, () => chars[Math.floor(Math.random() * chars.length)]).join('')
 }
 
 function getInitials(name: string): string {
@@ -173,6 +177,7 @@ const createForm = useForm({
     status:   'active',
     notes:    '',
     bg_color: '',
+    password: '',
 })
 
 const createValid = computed(() => !!createForm.name && !!createForm.phone)
@@ -180,6 +185,7 @@ const createValid = computed(() => !!createForm.name && !!createForm.phone)
 function openCreate() {
     createForm.reset()
     createForm.bg_color = randomAvatarColor()
+    createForm.password = generatePassword()
     createOpen.value = true
 }
 
@@ -189,13 +195,7 @@ function create() {
         onSuccess: () => {
             createOpen.value = false
             createForm.reset()
-            const pwd = page.props.flash.generated_password
-            toast.add({
-                title:       'Cliente creado exitosamente',
-                description: pwd ? `Contraseña temporal: ${pwd}` : undefined,
-                color:       'success',
-                duration:    pwd ? 15000 : 4000,
-            })
+            toast.add({ title: 'Cliente creado exitosamente', color: 'success' })
         },
         onError: () => {
             toast.add({ title: 'No se pudo crear el cliente', description: 'Revisa la información ingresada e intenta de nuevo.', color: 'error' })
@@ -215,6 +215,7 @@ const editForm = useForm({
     status:   'active',
     notes:    '',
     bg_color: '',
+    password: '',
 })
 
 const editValid = computed(() => !!editForm.name && !!editForm.phone)
@@ -227,6 +228,7 @@ function openEdit(customer: Customer) {
     editForm.status    = customer.status
     editForm.notes     = customer.notes ?? ''
     editForm.bg_color  = customer.bg_color ?? randomAvatarColor()
+    editForm.password  = ''
     editOpen.value     = true
 }
 
@@ -553,6 +555,13 @@ function destroy() {
                             <UTextarea v-model="createForm.notes" placeholder="Observaciones opcionales" :rows="3" maxlength="1000" class="w-full" />
                         </UFormField>
 
+                        <UFormField label="Contraseña" :error="createForm.errors.password">
+                            <div class="flex gap-2">
+                                <UInput v-model="createForm.password" class="flex-1 font-mono" maxlength="50" placeholder="Mínimo 4 caracteres" />
+                                <UButton icon="i-lucide-refresh-cw" color="neutral" variant="outline" @click="createForm.password = generatePassword()" />
+                            </div>
+                        </UFormField>
+
                         <UFormField label="Color de avatar" :error="createForm.errors.bg_color">
                             <div class="flex items-center gap-3">
                                 <input v-model="createForm.bg_color" type="color" class="color-input h-9 w-14 cursor-pointer overflow-hidden rounded border rk-border-muted" />
@@ -597,6 +606,13 @@ function destroy() {
 
                         <UFormField label="Notas" :error="editForm.errors.notes">
                             <UTextarea v-model="editForm.notes" placeholder="Observaciones opcionales" :rows="3" maxlength="1000" class="w-full" />
+                        </UFormField>
+
+                        <UFormField label="Nueva contraseña" hint="Dejar vacío para no cambiarla" :error="editForm.errors.password">
+                            <div class="flex gap-2">
+                                <UInput v-model="editForm.password" class="flex-1 font-mono" maxlength="50" placeholder="Mínimo 4 caracteres" />
+                                <UButton icon="i-lucide-refresh-cw" color="neutral" variant="outline" @click="editForm.password = generatePassword()" />
+                            </div>
                         </UFormField>
 
                         <UFormField label="Color de avatar" :error="editForm.errors.bg_color">

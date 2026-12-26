@@ -56,15 +56,13 @@ class CustomerController extends Controller
             return back()->with('error', 'No tienes permiso para crear clientes.');
         }
 
-        $plainPassword = substr(str_shuffle('abcdefghjkmnpqrstuvwxyz23456789'), 0, 4);
-
         $data = $this->normalizePhone($request->validated());
-        $data['password'] = Hash::make($plainPassword);
+        $data['password'] = Hash::make($data['password']);
 
         $customer = User::create($data);
         $customer->assignRole('customer');
 
-        return redirect()->back()->with('generated_password', $plainPassword);
+        return redirect()->back();
     }
 
     public function update(CustomerRequest $request, User $customer): RedirectResponse
@@ -74,7 +72,12 @@ class CustomerController extends Controller
         }
 
         $data = $this->normalizePhone($request->validated());
-        unset($data['password']);
+
+        if (! empty($data['password'])) {
+            $data['password'] = Hash::make($data['password']);
+        } else {
+            unset($data['password']);
+        }
 
         $customer->update($data);
 

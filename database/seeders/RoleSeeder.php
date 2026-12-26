@@ -11,9 +11,10 @@ class RoleSeeder extends Seeder
 {
     public function run(): void
     {
-        $devRole = Role::firstOrCreate(['name' => 'dev',   'guard_name' => 'web']);
-        $ownerRole = Role::firstOrCreate(['name' => 'owner', 'guard_name' => 'web']);
-        $staffRole = Role::firstOrCreate(['name' => 'staff', 'guard_name' => 'web']);
+        $devRole = Role::firstOrCreate(['name' => 'dev',      'guard_name' => 'web']);
+        $ownerRole = Role::firstOrCreate(['name' => 'owner',    'guard_name' => 'web']);
+        $staffRole = Role::firstOrCreate(['name' => 'staff',    'guard_name' => 'web']);
+        $customerRole = Role::firstOrCreate(['name' => 'customer', 'guard_name' => 'web']);
 
         $devRole->alias = $devRole->alias ?? 'Desarrollador';
         $ownerRole->alias = $ownerRole->alias ?? 'Propietario';
