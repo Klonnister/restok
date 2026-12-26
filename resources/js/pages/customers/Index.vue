@@ -638,8 +638,13 @@ function destroy() {
                 <p class="text-sm rk-text-muted">
                     ¿Estás seguro de que deseas eliminar a
                     <span class="font-medium rk-text-strong">{{ deletingCustomer?.name }}</span>?
-                    Esta acción no se puede deshacer.
                 </p>
+                <div class="mt-3 flex items-start gap-2 rounded-lg bg-amber-50 dark:bg-amber-950/30 px-3 py-2.5">
+                    <UIcon name="i-lucide-triangle-alert" class="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
+                    <p class="text-sm text-amber-800 dark:text-amber-300">
+                        También se eliminarán todos los pedidos asociados a este cliente.
+                    </p>
+                </div>
             </template>
             <template #footer>
                 <div class="flex justify-end gap-2">

@@ -101,6 +101,7 @@ class CustomerController extends Controller
             return back()->with('error', 'No tienes permiso para eliminar clientes.');
         }
 
+        $customer->orders()->delete();
         $customer->delete();
 
         return redirect()->back();

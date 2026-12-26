@@ -3,6 +3,7 @@
 use App\Models\User;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Spatie\Permission\Models\Role;
 
@@ -17,11 +18,11 @@ return new class extends Migration
 
         $devRole = Role::firstOrCreate(['name' => 'dev', 'guard_name' => 'web']);
 
-        $devUser = User::where('email', 'deherfi25@gmail.com')->first();
-        if ($devUser) {
-            $devUser->status = 'active';
-            $devUser->save();
-            $devUser->assignRole($devRole);
+        $devUserRow = DB::table('users')->where('email', 'deherfi25@gmail.com')->first();
+        if ($devUserRow) {
+            DB::table('users')->where('id', $devUserRow->id)->update(['status' => 'active']);
+            $devUser = User::withoutGlobalScopes()->find($devUserRow->id);
+            $devUser?->assignRole($devRole);
         }
     }
 
