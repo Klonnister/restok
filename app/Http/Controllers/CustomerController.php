@@ -19,11 +19,11 @@ class CustomerController extends Controller
     {
         $filters = $request->only(['search', 'status', 'sort_by', 'sort_dir']);
 
-        $sortBy = in_array($filters['sort_by'] ?? '', ['name', 'created_at']) ? $filters['sort_by'] : 'created_at';
+        $sortBy = in_array($filters['sort_by'] ?? '', ['name', 'created_at', 'orders_count']) ? $filters['sort_by'] : 'created_at';
         $sortDir = ($filters['sort_dir'] ?? 'desc') === 'asc' ? 'asc' : 'desc';
 
         $query = User::role('customer')
-            ->withCount('orders')
+            ->withCount(['orders' => fn ($q) => $q->where('status', '!=', 'cancelled')])
             ->when($filters['search'] ?? '', fn ($q, $s) => $q->where(fn ($inner) => $inner->where('name', 'ilike', "%{$s}%")
                 ->orWhere('phone', 'ilike', "%{$s}%")
                 ->orWhere('email', 'ilike', "%{$s}%")
