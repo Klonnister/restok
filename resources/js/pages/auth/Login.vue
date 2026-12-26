@@ -1,13 +1,14 @@
 <script setup lang="ts">
-import { watch } from 'vue'
-import { useForm } from '@inertiajs/vue3'
+import { watch, onMounted } from 'vue'
+import { useForm, usePage } from '@inertiajs/vue3'
 import { useToast } from '@nuxt/ui/composables/useToast'
-import login from '@/routes/login'
+import admin from '@/routes/admin'
 import AuthLayout from '@/layouts/auth/AuthLayout.vue'
 
 defineOptions({ layout: AuthLayout })
 
 const toast = useToast()
+const page  = usePage<{ flash: { success?: string } }>()
 
 const form = useForm({
     email: '',
@@ -20,8 +21,15 @@ watch(() => form.errors.account, (msg) => {
     }
 })
 
+onMounted(() => {
+    const msg = page.props.flash.success
+    if (msg) {
+        toast.add({ title: msg, color: 'success', duration: 8000 })
+    }
+})
+
 function submit() {
-    form.post(login.store.url(), {
+    form.post(admin.store.url(), {
         onFinish: () => form.reset('password'),
     })
 }

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useForm } from '@inertiajs/vue3'
-import register from '@/routes/register'
+import register from '@/routes/register-admin'
 import PhoneInput from '@/components/PhoneInput.vue'
 import AuthLayout from '@/layouts/auth/AuthLayout.vue'
 

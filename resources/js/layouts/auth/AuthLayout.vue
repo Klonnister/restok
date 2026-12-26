@@ -12,6 +12,7 @@ function toggleDark() {
 </script>
 
 <template>
+    <UApp :toaster="{ position: 'top-center' }">
     <div class="min-h-screen flex">
         <div class="w-full flex">
             <div
@@ -44,4 +45,5 @@ function toggleDark() {
             </div>
         </div>
     </div>
+    </UApp>
 </template>
