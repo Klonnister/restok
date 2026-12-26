@@ -54,11 +54,12 @@ const productTypes  = computed(() => typeStore.types)
 const currentTypeId = computed(() => typeStore.currentTypeId)
 const currentType   = computed(() => typeStore.currentType)
 
-const switcherOpen = ref(false)
+const typeSelectItems = computed(() =>
+    typeStore.types.map(t => ({ label: t.name, value: t.id }))
+)
 
 function switchType(id: number) {
     typeStore.setType(id)
-    switcherOpen.value = false
     const catalogPaths = ['/productos', '/categorias', '/marcas', '/combos']
     if (catalogPaths.some(p => window.location.pathname.startsWith(p))) {
         router.visit(`${window.location.pathname}?tipo=${id}`, { preserveState: false })
@@ -178,34 +179,14 @@ watch(() => page.url, () => { mobileMenuOpen.value = false })
                 <nav class="px-3 py-4 space-y-5 overflow-y-auto h-full">
 
                     <!-- Switcher de tipo -->
-                    <div v-if="productTypes.length > 1" class="relative">
-                        <button
-                            type="button"
-                            class="w-full flex items-center justify-between px-3 py-2.5 rounded border rk-border-card text-sm rk-text-muted hover:rk-text-strong hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors"
-                            @click="switcherOpen = !switcherOpen"
-                        >
-                            <span class="flex items-center gap-2 font-medium truncate">
-                                <UIcon v-if="currentType?.icon" :name="`i-${currentType.icon}`" class="w-4 h-4 shrink-0" />
-                                {{ currentType?.name ?? '—' }}
-                            </span>
-                            <UIcon :name="switcherOpen ? 'i-lucide-chevron-up' : 'i-lucide-chevron-down'" class="w-4 h-4 shrink-0 ml-1" />
-                        </button>
-                        <div v-if="switcherOpen" class="mt-1 rounded border rk-border-card rk-bg-elevated shadow-md overflow-hidden">
-                            <button
-                                v-for="type in productTypes"
-                                :key="type.id"
-                                type="button"
-                                class="w-full text-left px-4 py-2.5 text-sm transition-colors flex items-center gap-2"
-                                :class="type.id === currentTypeId
-                                    ? 'rk-text-strong font-semibold bg-zinc-100 dark:bg-zinc-800'
-                                    : 'rk-text-muted hover:rk-text-strong hover:bg-zinc-100 dark:hover:bg-zinc-800'"
-                                @click="switchType(type.id)"
-                            >
-                                <UIcon v-if="type.icon" :name="`i-${type.icon}`" class="w-4 h-4 shrink-0" />
-                                <span v-else class="w-4 h-4 shrink-0" />
-                                {{ type.name }}
-                            </button>
-                        </div>
+                    <div v-if="productTypes.length > 1">
+                        <USelect
+                            :model-value="currentTypeId"
+                            :items="typeSelectItems"
+                            :leading-icon="currentType?.icon ? `i-${currentType.icon}` : undefined"
+                            class="w-full"
+                            @update:model-value="(v) => switchType(v as number)"
+                        />
                     </div>
 
                     <!-- Catálogo -->
@@ -462,42 +443,15 @@ watch(() => page.url, () => { mobileMenuOpen.value = false })
                 <!-- Catálogo -->
                 <div>
                     <!-- Switcher de tipo -->
-                    <div v-if="productTypes.length > 1" class="relative px-1 mb-4">
-                        <button
-                            type="button"
-                            class="w-full flex items-center justify-between px-2 py-1.5 rounded rk-border-card border text-xs rk-text-muted hover:rk-text-strong hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors"
-                            @click="switcherOpen = !switcherOpen"
-                        >
-                            <span class="flex items-center gap-1.5 font-medium truncate">
-                                <UIcon v-if="currentType?.icon" :name="`i-${currentType.icon}`" class="w-3.5 h-3.5 shrink-0" />
-                                {{ currentType?.name ?? '—' }}
-                            </span>
-                            <UIcon
-                                :name="switcherOpen ? 'i-lucide-chevron-up' : 'i-lucide-chevron-down'"
-                                class="w-3 h-3 shrink-0 ml-1"
-                            />
-                        </button>
-
-                        <!-- Dropdown tipos -->
-                        <div
-                            v-if="switcherOpen"
-                            class="absolute left-0 right-0 top-full mt-1 z-20 rounded border rk-border-card rk-bg-elevated shadow-md overflow-hidden"
-                        >
-                            <button
-                                v-for="type in productTypes"
-                                :key="type.id"
-                                type="button"
-                                class="w-full text-left px-3 py-2 text-xs transition-colors flex items-center gap-2"
-                                :class="type.id === currentTypeId
-                                    ? 'rk-text-strong font-semibold bg-zinc-100 dark:bg-zinc-800'
-                                    : 'rk-text-muted hover:rk-text-strong hover:bg-zinc-100 dark:hover:bg-zinc-800'"
-                                @click="switchType(type.id)"
-                            >
-                                <UIcon v-if="type.icon" :name="`i-${type.icon}`" class="w-3.5 h-3.5 shrink-0" />
-                                <span v-else class="w-3.5 h-3.5 shrink-0" />
-                                {{ type.name }}
-                            </button>
-                        </div>
+                    <div v-if="productTypes.length > 1" class="px-1 mb-4">
+                        <USelect
+                            :model-value="currentTypeId"
+                            :items="typeSelectItems"
+                            :leading-icon="currentType?.icon ? `i-${currentType.icon}` : undefined"
+                            size="xs"
+                            class="w-full"
+                            @update:model-value="(v) => switchType(v as number)"
+                        />
                     </div>
 
                     <p class="px-3 pb-1 text-[10px] font-semibold uppercase tracking-wider rk-text-muted border-b rk-border-muted mb-1">
