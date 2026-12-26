@@ -374,7 +374,6 @@ function update() {
         ...data,
         _method: 'put',
         _page: props.bundles.meta.current_page,
-        ...(editClearImage.value && !data.image ? { remove_image: '1' } : {}),
     }))
         .post(`/combos/${editingId.value}`, {
             preserveScroll: true,

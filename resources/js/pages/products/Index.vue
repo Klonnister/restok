@@ -364,7 +364,6 @@ function update() {
         _method: 'put',
         _page: props.products.meta.current_page,
         product_type_id: typeStore.currentTypeId,
-        ...(editClearImage.value && !data.image ? { remove_image: '1' } : {}),
     }))
         .post(`/productos/${editingId.value}`, {
             preserveScroll: true,
@@ -661,7 +660,7 @@ function doUpdateAvailability(product: Product, isAvailable: boolean, deactivate
         <div v-if="view === 'cards'">
             <div
                 v-if="props.products.data.length > 0"
-                class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5 gap-4"
+                class="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-4"
             >
                 <div
                     v-for="product in props.products.data"
@@ -698,7 +697,7 @@ function doUpdateAvailability(product: Product, isAvailable: boolean, deactivate
                     <div class="p-3 flex flex-col gap-2 flex-1">
                         <p class="text-sm font-medium rk-text-strong leading-snug">{{ product.name }}</p>
 
-                        <div class="flex flex-col gap-1.5 mt-auto pt-1 sm:flex-row sm:items-center sm:justify-between sm:gap-2">
+                        <div class="flex flex-col gap-1.5 pt-1 sm:flex-row sm:items-center sm:justify-between sm:gap-2">
                             <div class="flex items-baseline gap-1.5">
                                 <p class="text-lg font-bold" :class="product.sale_price ? 'text-green-600 dark:text-green-400' : 'rk-text-strong'">
                                     Q{{ (product.sale_price ?? product.price).toFixed(2) }}

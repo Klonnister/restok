@@ -175,7 +175,7 @@ const createForm = useForm({
     image:       null as File | null,
 })
 
-const createValid = computed(() => !!createForm.name && !!createForm.image)
+const createValid = computed(() => !!createForm.name)
 
 function openCreate() {
     createForm.reset()
@@ -228,7 +228,6 @@ function update() {
     editForm.transform(data => ({
         ...data,
         _method: 'put',
-        ...(editClearImage.value && !data.image ? { remove_image: '1' } : {}),
     }))
         .post(`/categorias/${editingId.value}`, {
             preserveScroll: true,
@@ -450,7 +449,7 @@ function destroy() {
                     <!-- Cabecera con imagen -->
                     <div class="relative aspect-5/3 overflow-hidden rk-bg-elevated flex items-center justify-center">
                         <img v-if="category.image_url" :src="category.image_url" :alt="category.name" class="h-full w-full object-cover" />
-                        <UIcon v-else name="i-lucide-folder" class="h-10 w-10 rk-text-muted" />
+                        <UIcon v-else name="i-lucide-layers" class="h-10 w-10 rk-text-muted" />
                         <UBadge
                             :color="category.is_active ? 'info' : 'error'"
                             variant="solid"

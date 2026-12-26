@@ -103,8 +103,6 @@ class BundleController extends Controller
         if ($request->hasFile('image')) {
             $bundle->clearMediaCollection('cover');
             $bundle->addMediaFromRequest('image')->toMediaCollection('cover');
-        } elseif ($request->boolean('remove_image')) {
-            $bundle->clearMediaCollection('cover');
         }
 
         return redirect()->back();

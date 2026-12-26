@@ -87,8 +87,6 @@ class BrandController extends Controller
         if ($request->hasFile('image')) {
             $brand->clearMediaCollection('logo');
             $brand->addMediaFromRequest('image')->toMediaCollection('logo');
-        } elseif ($request->boolean('remove_image')) {
-            $brand->clearMediaCollection('logo');
         }
 
         return redirect()->back();

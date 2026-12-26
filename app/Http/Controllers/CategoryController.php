@@ -87,8 +87,6 @@ class CategoryController extends Controller
         if ($request->hasFile('image')) {
             $category->clearMediaCollection('image');
             $category->addMediaFromRequest('image')->toMediaCollection('image');
-        } elseif ($request->boolean('remove_image')) {
-            $category->clearMediaCollection('image');
         }
 
         return redirect()->back();

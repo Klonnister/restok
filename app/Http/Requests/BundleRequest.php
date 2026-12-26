@@ -20,7 +20,9 @@ class BundleRequest extends FormRequest
         return [
             'name' => ['required', 'string', 'min:3', 'max:120'],
             'description' => ['nullable', 'string', 'max:2000'],
-            'image' => ['nullable', 'image', 'max:1536'],
+            'image' => $this->route('bundle')
+                ? ['nullable', 'image', 'max:1536']
+                : ['required', 'image', 'max:1536'],
             'price' => ['required', 'numeric', 'min:0.01', 'max:999999.99'],
             'sale_price' => ['nullable', 'numeric', 'min:0.01', 'lt:price'],
             'sale_percentage' => ['nullable', 'integer', 'min:1', 'max:99'],
@@ -53,6 +55,7 @@ class BundleRequest extends FormRequest
     {
         return [
             'price.min' => 'El precio debe ser mayor a Q0.00.',
+            'image.required' => 'La imagen es obligatoria al crear un combo.',
             'products.min' => 'El combo debe tener al menos un producto.',
             'products.*.product_id.exists' => 'El producto seleccionado no existe.',
         ];

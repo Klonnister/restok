@@ -116,8 +116,6 @@ class ProductController extends Controller
         if ($request->hasFile('image')) {
             $product->clearMediaCollection('cover');
             $product->addMediaFromRequest('image')->toMediaCollection('cover');
-        } elseif ($request->boolean('remove_image')) {
-            $product->clearMediaCollection('cover');
         }
 
         return redirect()->back();
