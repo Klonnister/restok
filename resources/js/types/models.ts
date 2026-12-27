@@ -1,3 +1,48 @@
+export type Paginator<T> = {
+    data: T[]
+    meta: {
+        current_page: number
+        last_page: number
+        per_page: number
+        total: number
+        from: number | null
+        to: number | null
+    }
+    links: {
+        first: string | null
+        last: string | null
+        prev: string | null
+        next: string | null
+    }
+}
+
+export type CatalogFilterOption = {
+    id: number
+    name: string
+    slug: string
+}
+
+export type CatalogFilters = {
+    categories: string[]
+    brands: string[]
+    sale: boolean
+    available: boolean
+    min_price: number | null
+    max_price: number | null
+    sort: 'name' | 'price'
+    sort_dir: 'asc' | 'desc'
+    search: string
+}
+
+export type WebCardItem = {
+    id: number
+    name: string
+    price: number
+    sale_price: number | null
+    sale_percentage: number | null
+    image_url: string | null
+}
+
 export type Brand = {
     id: number
     product_type_id: number
