@@ -27,6 +27,7 @@ export default defineConfig({
             },
         }),
         ui({
+            router: 'inertia',
             ui: {
                 colors: {
                     neutral: 'zinc',
