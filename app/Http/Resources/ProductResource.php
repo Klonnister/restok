@@ -14,6 +14,7 @@ class ProductResource extends JsonResource
     {
         return [
             'id' => $this->id,
+            'slug' => $this->slug,
             'name' => $this->name,
             'description' => $this->description,
             'price' => (float) $this->price,
@@ -25,7 +26,11 @@ class ProductResource extends JsonResource
                 ? ['id' => $this->category->id, 'name' => $this->category->name]
                 : null,
             'brand' => $this->brand
-                ? ['id' => $this->brand->id, 'name' => $this->brand->name]
+                ? [
+                    'id' => $this->brand->id,
+                    'name' => $this->brand->name,
+                    'logo_url' => $this->brand->getFirstMediaUrl('logo') ?: null,
+                ]
                 : null,
             'product_type' => [
                 'id' => $this->productType->id,
