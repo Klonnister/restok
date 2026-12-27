@@ -258,6 +258,12 @@ export type AiRequest = {
     user:              { id: number; name: string } | null
 }
 
+export type AiEmbeddingSummary = {
+    count:        number
+    total_tokens: number
+    cost_usd:     number
+}
+
 export type Product = {
     id: number
     slug: string

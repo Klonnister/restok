@@ -3,7 +3,7 @@ import { ref } from 'vue'
 import { router, usePage } from '@inertiajs/vue3'
 import AppLayout from '@/layouts/app/AppLayout.vue'
 import UsageController from '@/actions/App/Http/Controllers/AI/UsageController'
-import type { AiRequest } from '@/types'
+import type { AiRequest, AiEmbeddingSummary } from '@/types'
 
 const page = usePage<{ auth: { permissions: string[] } }>()
 function can(permission: string): boolean {
@@ -30,7 +30,8 @@ const props = defineProps<{
         from:          number | null
         to:            number | null
     }
-    estimatedCostUsd: number
+    estimatedCostUsd:  number
+    embeddingSummary:  AiEmbeddingSummary
     filters: {
         start_date: string
         end_date:   string
@@ -280,6 +281,34 @@ function isImageResponse(req: AiRequest) { return req.type === 'image' }
                             </td>
                         </tr>
                     </tbody>
+
+                    <!-- Fila resumen de embeddings -->
+                    <tfoot v-if="embeddingSummary.count > 0">
+                        <tr class="rk-bg-card border-t-2 rk-border-card">
+                            <td class="px-4 py-3 rk-text-muted whitespace-nowrap text-xs italic">Agrupado</td>
+                            <td class="px-4 py-3 rk-text-muted">—</td>
+                            <td class="px-4 py-3">
+                                <UBadge label="Embedding" color="neutral" variant="solid" size="sm" />
+                            </td>
+                            <td class="px-4 py-3 rk-text-muted text-sm">
+                                {{ embeddingSummary.count.toLocaleString('es-GT') }} peticiones agrupadas
+                            </td>
+                            <td class="px-4 py-3 rk-text-muted">—</td>
+                            <td v-if="can('ai.tokens.read')" class="px-4 py-3 text-right rk-text-muted">—</td>
+                            <td v-if="can('ai.tokens.read')" class="px-4 py-3 text-right rk-text-muted">—</td>
+                            <td v-if="can('ai.tokens.read')" class="px-4 py-3 text-right rk-text-strong font-medium tabular-nums">
+                                {{ formatTokens(embeddingSummary.total_tokens) }}
+                            </td>
+                            <td v-if="can('ai.tokens.read')" class="px-4 py-3 text-right whitespace-nowrap">
+                                <p class="rk-text-strong font-medium tabular-nums">{{ formatUsd(embeddingSummary.cost_usd) }}</p>
+                                <p class="text-xs rk-text-muted tabular-nums">{{ formatGtq(embeddingSummary.cost_usd) }}</p>
+                            </td>
+                            <td class="px-4 py-3 text-right rk-text-muted">—</td>
+                            <td class="px-4 py-3 text-center rk-text-muted">—</td>
+                            <td class="px-4 py-3 rk-text-muted">—</td>
+                            <td class="px-4 py-3"></td>
+                        </tr>
+                    </tfoot>
                 </table>
             </div>
 
