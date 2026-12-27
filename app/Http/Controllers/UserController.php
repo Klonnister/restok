@@ -49,7 +49,7 @@ class UserController extends Controller
             'users' => UserResource::collection($query->paginate(12)),
             'filters' => $filters,
             'stats' => $stats,
-            'roles' => Role::orderBy('name')->pluck('name'),
+            'roles' => Role::orderBy('name')->whereNotIn('name', ['dev', 'owner', 'customer'])->pluck('name'),
         ]);
     }
 
