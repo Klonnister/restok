@@ -18,7 +18,7 @@ class CatalogController extends Controller
         $selectedCategories = array_values(array_filter(explode(',', $request->input('categoria', ''))));
         $selectedBrands = array_values(array_filter(explode(',', $request->input('marca', ''))));
         $sale = $request->boolean('oferta');
-        $available = $request->input('disponibilidad', '1') !== '0';
+        $available = $request->input('disponibilidad') === '1';
         $minPrice = $request->filled('precio_min') ? (float) $request->input('precio_min') : null;
         $maxPrice = $request->filled('precio_max') ? (float) $request->input('precio_max') : null;
         $sort = in_array($request->input('orden'), ['name', 'price']) ? $request->input('orden') : 'name';
