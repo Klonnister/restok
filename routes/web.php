@@ -18,6 +18,7 @@ use App\Http\Controllers\ProductTypeController;
 use App\Http\Controllers\RoleController;
 use App\Http\Controllers\ScheduleController;
 use App\Http\Controllers\UserController;
+use App\Http\Controllers\Web\BrandCatalogController;
 use App\Http\Controllers\Web\BundleCatalogController;
 use App\Http\Controllers\Web\CatalogController;
 use App\Http\Controllers\Web\CategoryCatalogController;
@@ -28,6 +29,7 @@ Route::get('/', [HomeController::class, 'index'])->name('home');
 Route::get('/catalogo', [CatalogController::class, 'index'])->name('catalog.index');
 Route::get('/catalogo/{product:slug}', [CatalogController::class, 'show'])->name('catalog.show');
 Route::get('/categorias/{category:slug}', [CategoryCatalogController::class, 'index'])->name('category.index');
+Route::get('/marcas/{brand:slug}', [BrandCatalogController::class, 'index'])->name('brand.index');
 Route::get('/combos', [BundleCatalogController::class, 'index'])->name('bundles.index');
 
 Route::get('/forbidden', fn () => Inertia\Inertia::render('errors/403'))->name('forbidden');

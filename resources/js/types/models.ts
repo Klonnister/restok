@@ -47,6 +47,7 @@ export type Brand = {
     id: number
     product_type_id: number
     name: string
+    slug: string
     is_active: boolean
     logo_url: string | null
     products_count: number

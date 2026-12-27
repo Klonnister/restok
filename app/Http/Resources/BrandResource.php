@@ -14,6 +14,7 @@ class BrandResource extends JsonResource
     {
         return [
             'id' => $this->id,
+            'slug' => $this->slug,
             'product_type_id' => $this->product_type_id,
             'name' => $this->name,
             'is_active' => $this->is_active,
