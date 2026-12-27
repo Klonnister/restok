@@ -63,7 +63,7 @@ class CatalogController extends Controller
 
         $query->orderBy($sort, $sortDir);
 
-        $products = $query->paginate(12)->withQueryString();
+        $products = $query->paginate(24)->withQueryString();
 
         $allBrands = Brand::active()->orderBy('name')->get(['id', 'name', 'slug']);
         $allCategories = Category::active()->orderBy('name')->get(['id', 'name', 'slug']);
