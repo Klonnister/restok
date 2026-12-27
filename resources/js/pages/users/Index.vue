@@ -7,6 +7,7 @@ import { parsePhoneNumberFromString } from 'libphonenumber-js'
 import AppLayout from '@/layouts/app/AppLayout.vue'
 import StatCard from '@/components/StatCard.vue'
 import PhoneInput from '@/components/PhoneInput.vue'
+import PasswordInput from '@/components/PasswordInput.vue'
 import ImageUpload from '@/components/ImageUpload.vue'
 import AiImageModal from '@/components/AiImageModal.vue'
 import type { User } from '@/types'
@@ -265,8 +266,8 @@ function create() {
 
 // ─── Editar ───────────────────────────────────────────────────────────────────
 
-const editOpen        = ref(false)
-const editStep        = ref(0)
+const editOpen = ref(false)
+const editStep = ref(0)
 const editingId       = ref<number | null>(null)
 const editAvatarUrl   = ref<string>('')
 const editClearAvatar = ref(false)
@@ -667,7 +668,7 @@ function destroy() {
                         <!-- Step 1: Seguridad -->
                         <div v-else key="create-step-1" class="space-y-4">
                             <UFormField label="Contraseña" :error="createForm.errors.password">
-                                <UInput v-model="createForm.password" type="password" autocomplete="new-password" placeholder="Mínimo 8 caracteres" maxlength="255" class="w-full" />
+                                <PasswordInput v-model="createForm.password" />
                             </UFormField>
 
                             <UFormField label="Rol" :error="createForm.errors.role">
@@ -748,7 +749,7 @@ function destroy() {
                         <!-- Step 1: Seguridad -->
                         <div v-else key="edit-step-1" class="space-y-4">
                             <UFormField label="Contraseña" :error="editForm.errors.password" hint="Dejar vacío para no cambiarla">
-                                <UInput v-model="editForm.password" type="password" autocomplete="new-password" placeholder="Nueva contraseña" maxlength="255" class="w-full" />
+                                <PasswordInput v-model="editForm.password" placeholder="Nueva contraseña" />
                             </UFormField>
 
                             <UFormField label="Rol" :error="editForm.errors.role">
