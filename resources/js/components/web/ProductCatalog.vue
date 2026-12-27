@@ -5,6 +5,7 @@ import { useDebounceFn } from '@vueuse/core'
 import ProductCard from '@/components/web/ProductCard.vue'
 import CatalogFilters from '@/components/web/CatalogFilters.vue'
 import type { CatalogFilterOption, CatalogFilters as FiltersType, Paginator, Product } from '@/types'
+import catalog from '@/routes/catalog'
 
 const props = withDefaults(defineProps<{
     products: Paginator<Product>
@@ -235,7 +236,7 @@ function toggleSort(field: 'name' | 'price') {
                         v-for="product in products.data"
                         :key="product.id"
                         :item="product"
-                        :href="`/catalogo/${product.slug}`"
+                        :href="catalog.show.url(product)"
                     />
                 </div>
 

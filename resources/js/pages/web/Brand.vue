@@ -4,6 +4,7 @@ import { Head } from '@inertiajs/vue3'
 import WebLayout from '@/layouts/web/WebLayout.vue'
 import ProductCatalog from '@/components/web/ProductCatalog.vue'
 import type { Category, CatalogFilterOption, CatalogFilters as FiltersType, Paginator, Product } from '@/types'
+import brandRoute from '@/routes/brand'
 
 defineOptions({ layout: WebLayout })
 
@@ -16,7 +17,7 @@ const props = defineProps<{
 }>()
 
 function applyCategoryFilter(slug: string) {
-    router.visit(`/marcas/${props.brand.slug}`, {
+    router.visit(brandRoute.index.url(props.brand), {
         data: { categoria: slug },
         preserveState: true,
         preserveScroll: false,
@@ -32,7 +33,7 @@ function applyCategoryFilter(slug: string) {
         :brands="[]"
         :categories="categories"
         :filters="filters"
-        :base-url="`/marcas/${brand.slug}`"
+        :base-url="brandRoute.index.url(brand)"
         :show-brands="false"
         :title="brand.name"
         item-label="producto"

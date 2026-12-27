@@ -3,6 +3,9 @@ import { Head, Link } from '@inertiajs/vue3'
 import WebLayout from '@/layouts/web/WebLayout.vue'
 import ProductCatalog from '@/components/web/ProductCatalog.vue'
 import type { Brand, CatalogFilterOption, CatalogFilters as FiltersType, Category, Paginator, Product } from '@/types'
+import catalog from '@/routes/catalog'
+import category from '@/routes/category'
+import brand from '@/routes/brand'
 
 defineOptions({ layout: WebLayout })
 
@@ -24,7 +27,7 @@ defineProps<{
         :brands="brands"
         :categories="[]"
         :filters="filters"
-        base-url="/catalogo"
+        :base-url="catalog.index.url()"
         :show-categories="false"
     >
         <template
@@ -32,7 +35,7 @@ defineProps<{
             #carousels
         >
             <!-- Category carousel -->
-            <div v-if="carouselCategories.length && !filters.categories.length">
+            <div v-if="carouselCategories.length && !filters.categories.length" class="mb-4">
                 <p class="text-sm font-semibold text-zinc-500 dark:text-zinc-400 mb-3">Categorías</p>
                 <div class="mask-[linear-gradient(to_right,transparent,black_8%,black_92%,transparent)]">
                     <UCarousel
@@ -44,7 +47,7 @@ defineProps<{
                         :ui="{ item: 'basis-1/4 sm:basis-1/6 lg:basis-1/8', viewport: 'overflow-hidden pt-1' }"
                     >
                         <Link
-                            :href="`/categorias/${item.slug}`"
+                            :href="category.index.url(item)"
                             class="flex flex-col items-center gap-2 px-3"
                         >
                             <img
@@ -78,7 +81,7 @@ defineProps<{
                         :ui="{ item: 'basis-1/3 sm:basis-1/4 lg:basis-1/6 2xl:basis-1/7', viewport: 'overflow-hidden pt-1' }"
                     >
                         <Link
-                            :href="`/marcas/${item.slug}`"
+                            :href="brand.index.url(item)"
                             class="flex flex-col gap-2 px-2"
                         >
                             <div class="aspect-5/3 overflow-hidden rounded-lg bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700">

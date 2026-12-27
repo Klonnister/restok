@@ -2,7 +2,12 @@
 import { Head, Link } from '@inertiajs/vue3'
 import WebLayout from '@/layouts/web/WebLayout.vue'
 import ProductCard from '@/components/web/ProductCard.vue'
+import BundleCard from '@/components/web/BundleCard.vue'
 import type { Brand, Bundle, Category, Product } from '@/types'
+import catalog from '@/routes/catalog'
+import category from '@/routes/category'
+import brand from '@/routes/brand'
+import BundleCatalogController from '@/actions/App/Http/Controllers/Web/BundleCatalogController'
 
 defineOptions({ layout: WebLayout })
 
@@ -40,7 +45,7 @@ defineProps<{
                 </p>
                 <div class="mt-8 flex flex-wrap gap-3">
                     <UButton
-                        href="/catalogo"
+                        :href="catalog.index.url()"
                         color="neutral"
                         variant="solid"
                         size="lg"
@@ -77,7 +82,7 @@ defineProps<{
                 :ui="{ item: 'basis-1/3 sm:basis-1/6 lg:basis-1/8', viewport: 'overflow-hidden pt-1' }"
             >
                 <Link
-                    :href="`/categorias/${item.slug}`"
+                    :href="category.index.url(item)"
                     class="flex flex-col items-center gap-2 px-3"
                 >
                     <img
@@ -116,7 +121,7 @@ defineProps<{
             :items="brands"
             :ui="{ item: 'basis-1/3 sm:basis-1/4 lg:basis-1/6 2xl:basis-1/7', viewport: 'overflow-hidden pt-1' }"
         >
-            <div class="flex flex-col gap-2 px-2">
+            <Link :href="brand.index.url(item)" class="flex flex-col gap-2 px-2 hover:opacity-80 transition-opacity">
                 <div class="aspect-5/3 overflow-hidden rounded-lg bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700">
                     <img
                         v-if="item.logo_url"
@@ -136,7 +141,7 @@ defineProps<{
                 <span class="text-xs text-center text-zinc-600 dark:text-zinc-400 truncate w-full">
                     {{ item.name }}
                 </span>
-            </div>
+            </Link>
         </UCarousel>
         </div>
     </section>
@@ -156,7 +161,7 @@ defineProps<{
             :ui="{ item: 'basis-1/2 sm:basis-1/3 lg:basis-1/4' }"
         >
             <div class="mx-2">
-                <ProductCard :item="item" :href="`/catalogo/${item.slug}`" :brand="item.brand?.name" />
+                <ProductCard :item="item" :href="catalog.show.url(item)" :brand="item.brand?.name" />
             </div>
         </UCarousel>
     </section>
@@ -176,7 +181,7 @@ defineProps<{
             :ui="{ item: 'basis-1/2 sm:basis-1/3 lg:basis-1/4' }"
         >
             <div class="mx-2">
-                <ProductCard :item="item" />
+                <BundleCard :item="item" :href="BundleCatalogController.show.url(item)" />
             </div>
         </UCarousel>
     </section>

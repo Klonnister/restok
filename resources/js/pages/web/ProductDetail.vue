@@ -3,6 +3,7 @@ import { Head, Link } from '@inertiajs/vue3'
 import WebLayout from '@/layouts/web/WebLayout.vue'
 import { formatMoney } from '@/composables/usePrice'
 import type { Product } from '@/types'
+import catalog from '@/routes/catalog'
 
 defineOptions({ layout: WebLayout })
 
@@ -15,7 +16,7 @@ defineProps<{ product: Product }>()
     <div class="p-4 lg:p-8">
 
         <Link
-            href="/catalogo"
+            :href="catalog.index.url()"
             class="inline-flex items-center gap-1.5 text-sm text-zinc-500 hover:text-zinc-800 dark:text-zinc-400 dark:hover:text-zinc-100 mb-8 transition-colors"
         >
             <UIcon name="i-lucide-arrow-left" class="w-4 h-4" />
@@ -25,7 +26,7 @@ defineProps<{ product: Product }>()
         <div class="lg:grid lg:grid-cols-2 lg:gap-16 lg:items-start">
 
             <!-- Image -->
-            <div class="relative aspect-square rounded-2xl overflow-hidden bg-zinc-100 dark:bg-zinc-800 mb-8 lg:mb-0">
+            <div class="relative aspect-square rounded-2xl overflow-hidden bg-zinc-100 dark:bg-zinc-800 mb-8 lg:mb-0 lg:sticky lg:top-8">
                 <img
                     v-if="product.image_url"
                     :src="product.image_url"
