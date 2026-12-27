@@ -8,6 +8,7 @@ import catalog from '@/routes/catalog'
 import category from '@/routes/category'
 import brand from '@/routes/brand'
 import BundleCatalogController from '@/actions/App/Http/Controllers/Web/BundleCatalogController'
+import { about } from '@/routes'
 
 defineOptions({ layout: WebLayout })
 
@@ -44,24 +45,18 @@ defineProps<{
                     Ut enim ad minim veniam, quis nostrud exercitation ullamco.
                 </p>
                 <div class="mt-8 flex flex-wrap gap-3">
-                    <UButton
+                    <Link
                         :href="catalog.index.url()"
-                        color="neutral"
-                        variant="solid"
-                        size="lg"
-                        class="bg-white! text-zinc-900! hover:bg-zinc-100! focus-visible:outline-white!"
+                        class="rounded-md font-medium inline-flex items-center transition-colors px-3 py-2 text-sm gap-2 text-inverted bg-inverted hover:bg-inverted/90 active:bg-inverted/90 outline-inverted/25 focus-visible:outline-3"
                     >
                         Catálogo
-                    </UButton>
-                    <UButton
-                        href="/nosotros"
-                        color="neutral"
-                        variant="outline"
-                        size="lg"
-                        class="ring-white/70! text-white! hover:bg-white/10! focus-visible:ring-white!"
+                    </Link>
+                    <Link
+                        :href="about.url()"
+                        class="rounded-md font-medium inline-flex items-center transition-colors px-3 py-2 text-sm gap-2 ring ring-inset ring-accented text-default bg-default hover:bg-elevated active:bg-elevated outline-inverted/25 focus-visible:outline-3 focus-visible:ring-inverted"
                     >
-                        Nuestra historia
-                    </UButton>
+                        Quienes somos
+                    </Link>
                 </div>
             </div>
         </div>
