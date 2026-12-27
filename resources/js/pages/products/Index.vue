@@ -14,6 +14,7 @@ import { useAiImageStore } from '@/stores/aiImage'
 import { useAiStore } from '@/stores/ai'
 import AiImageModal from '@/components/AiImageModal.vue'
 import AiTextModal from '@/components/AiTextModal.vue'
+import DescriptionEditor from '@/components/DescriptionEditor.vue'
 
 defineOptions({ layout: AppLayout })
 
@@ -839,7 +840,7 @@ function doUpdateAvailability(product: Product, isAvailable: boolean, deactivate
                                         Generar
                                     </button>
                                 </div>
-                                <UTextarea v-model="createForm.description" placeholder="Descripción opcional" :rows="10" maxlength="2500" class="w-full" />
+                                <DescriptionEditor v-model="createForm.description" />
                                 <p v-if="createForm.errors.description" class="text-sm text-red-500 mt-1">{{ createForm.errors.description }}</p>
                             </div>
                         </div>
@@ -928,7 +929,7 @@ function doUpdateAvailability(product: Product, isAvailable: boolean, deactivate
                                         Generar
                                     </button>
                                 </div>
-                                <UTextarea v-model="editForm.description" placeholder="Descripción opcional" :rows="10" maxlength="2500" class="w-full" />
+                                <DescriptionEditor v-model="editForm.description" />
                                 <p v-if="editForm.errors.description" class="text-sm text-red-500 mt-1">{{ editForm.errors.description }}</p>
                             </div>
                         </div>

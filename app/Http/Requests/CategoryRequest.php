@@ -19,7 +19,7 @@ class CategoryRequest extends FormRequest
     {
         return [
             'name' => ['required', 'string', 'min:3', 'max:120'],
-            'description' => ['nullable', 'string', 'min:3', 'max:2000'],
+            'description' => ['nullable', 'string', 'max:20000'],
             'is_active' => ['required', 'boolean'],
             'image' => $this->route('category')
                 ? ['nullable', 'image', 'max:1536']

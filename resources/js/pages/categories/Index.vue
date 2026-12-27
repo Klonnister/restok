@@ -6,6 +6,7 @@ import { useBreakpoints, breakpointsTailwind } from '@vueuse/core'
 import AppLayout from '@/layouts/app/AppLayout.vue'
 import StatCard from '@/components/StatCard.vue'
 import ImageUpload from '@/components/ImageUpload.vue'
+import DescriptionEditor from '@/components/DescriptionEditor.vue'
 import { usePermissions } from '@/composables/usePermissions'
 import { useProductTypeStore } from '@/stores/productType'
 import CategoryController from '@/actions/App/Http/Controllers/CategoryController'
@@ -540,7 +541,7 @@ function destroy() {
                             <UInput v-model="createForm.name" placeholder="Nombre de la categoría" maxlength="120" class="w-full" />
                         </UFormField>
                         <UFormField label="Descripción" :error="createForm.errors.description">
-                            <UTextarea v-model="createForm.description" placeholder="Descripción opcional" :rows="3" maxlength="2000" class="w-full" />
+                            <DescriptionEditor v-model="createForm.description" />
                         </UFormField>
                         <UFormField label="Imagen" :error="createForm.errors.image">
                             <ImageUpload v-model="createForm.image" />
@@ -570,7 +571,7 @@ function destroy() {
                             <UInput v-model="editForm.name" placeholder="Nombre de la categoría" maxlength="120" class="w-full" />
                         </UFormField>
                         <UFormField label="Descripción" :error="editForm.errors.description">
-                            <UTextarea v-model="editForm.description" placeholder="Descripción opcional" :rows="3" maxlength="2000" class="w-full" />
+                            <DescriptionEditor v-model="editForm.description" />
                         </UFormField>
                         <UFormField label="Imagen" :error="editForm.errors.image">
                             <ImageUpload v-model="editForm.image" v-model:cleared="editClearImage" :current-url="props.categories.data.find(c => c.id === editingId)?.image_url" />

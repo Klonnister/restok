@@ -8,6 +8,7 @@ import StatCard from '@/components/StatCard.vue'
 import ImageUpload from '@/components/ImageUpload.vue'
 import AiImageModal from '@/components/AiImageModal.vue'
 import AiTextModal from '@/components/AiTextModal.vue'
+import DescriptionEditor from '@/components/DescriptionEditor.vue'
 import type { Bundle } from '@/types'
 import { usePermissions } from '@/composables/usePermissions'
 import { useAiImageStore } from '@/stores/aiImage'
@@ -851,7 +852,7 @@ function destroy() {
                                         Generar
                                     </button>
                                 </div>
-                                <UTextarea v-model="createForm.description" placeholder="Descripción opcional" :rows="10" maxlength="2000" class="w-full" />
+                                <DescriptionEditor v-model="createForm.description" />
                                 <p v-if="createForm.errors.description" class="mt-1 text-sm text-red-500">{{ createForm.errors.description }}</p>
                             </div>
                         </div>
@@ -1002,7 +1003,7 @@ function destroy() {
                                         Generar
                                     </button>
                                 </div>
-                                <UTextarea v-model="editForm.description" placeholder="Descripción opcional" :rows="10" maxlength="2000" class="w-full" />
+                                <DescriptionEditor v-model="editForm.description" />
                                 <p v-if="editForm.errors.description" class="mt-1 text-sm text-red-500">{{ editForm.errors.description }}</p>
                             </div>
                         </div>

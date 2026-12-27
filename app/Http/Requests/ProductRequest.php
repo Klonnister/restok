@@ -23,7 +23,7 @@ class ProductRequest extends FormRequest
 
         return [
             'name' => ['required', 'string', 'min:3', 'max:120'],
-            'description' => ['nullable', 'string', 'min:5', 'max:2500'],
+            'description' => ['nullable', 'string', 'max:20000'],
             'price' => ['required', 'numeric', 'min:0.01', 'max:999999.99'],
             'sale_price' => ['nullable', 'numeric', 'min:0.01', 'lt:price'],
             'sale_percentage' => ['nullable', 'integer', 'min:1', 'max:99'],
