@@ -11,7 +11,6 @@ const props = defineProps<{
 
 const emit = defineEmits<{
     apply: [filters: CatalogFilters]
-    clear: []
 }>()
 
 const selectedCategories = ref<string[]>([...props.filters.categories])
@@ -27,15 +26,6 @@ const categoryItems = computed(() =>
 
 const brandItems = computed(() =>
     props.brands.map(b => ({ label: b.name, value: b.slug }))
-)
-
-const hasActiveFilters = computed(() =>
-    selectedCategories.value.length > 0
-    || selectedBrands.value.length > 0
-    || filterSale.value
-    || !filterAvailable.value
-    || !!minPrice.value
-    || !!maxPrice.value
 )
 
 function buildFilters(): CatalogFilters {
@@ -62,15 +52,6 @@ watch(filterAvailable,    debouncedApply)
 watch(minPrice,           debouncedApplyPrice)
 watch(maxPrice,           debouncedApplyPrice)
 
-function clear() {
-    selectedCategories.value = []
-    selectedBrands.value      = []
-    filterSale.value          = false
-    filterAvailable.value     = true
-    minPrice.value            = ''
-    maxPrice.value            = ''
-    emit('clear')
-}
 </script>
 
 <template>
@@ -148,19 +129,5 @@ function clear() {
             </div>
         </div>
 
-        <!-- Acciones -->
-        <div class="pt-1">
-            <UButton
-                color="error"
-                variant="soft"
-                size="sm"
-                leading-icon="i-lucide-trash-2"
-                block
-                :disabled="!hasActiveFilters"
-                @click="clear"
-            >
-                Limpiar filtros
-            </UButton>
-        </div>
     </div>
 </template>
