@@ -1,9 +1,10 @@
 ﻿<script setup lang="ts">
 import { ref, computed, watch, nextTick } from 'vue'
 import { useBreakpoints, breakpointsTailwind } from '@vueuse/core'
-import { useForm, router } from '@inertiajs/vue3'
+import { useForm, router, Link } from '@inertiajs/vue3'
 import { useToast } from '@nuxt/ui/composables/useToast'
 import ProductController from '@/actions/App/Http/Controllers/ProductController'
+import WebCatalogController from '@/actions/App/Http/Controllers/Web/CatalogController'
 import AppLayout from '@/layouts/app/AppLayout.vue'
 import StatCard from '@/components/StatCard.vue'
 import ImageUpload from '@/components/ImageUpload.vue'
@@ -354,9 +355,11 @@ watch(() => editForm.sale_price, () => {
 })
 
 const editClearImage = ref(false)
+const editingSlug    = ref<string | null>(null)
 
 function openEdit(product: Product) {
     editingId.value          = product.id
+    editingSlug.value        = product.slug
     editForm.name            = product.name
     editForm.description     = product.description ?? ''
     editForm.price           = product.price
@@ -878,7 +881,18 @@ function doUpdateAvailability(product: Product, isAvailable: boolean, deactivate
                 <div class="flex flex-1 min-h-0 flex-col">
                     <div class="flex items-center justify-between px-6 py-4 border-b rk-border-muted">
                         <h2 class="text-base font-semibold rk-text-strong">Editar producto</h2>
-                        <UButton icon="i-lucide-x" variant="ghost" size="sm" @click="editOpen = false" />
+                        <div class="flex items-center gap-3">
+                            <Link
+                                v-if="editingSlug"
+                                :href="WebCatalogController.show.url({ slug: editingSlug })"
+                                target="_blank"
+                                class="inline-flex items-center gap-1.5 rounded-md bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 px-2.5 py-1.5 text-sm font-medium text-zinc-700 dark:text-zinc-200 transition-colors"
+                            >
+                                <UIcon name="i-lucide-globe" class="size-4 shrink-0" />
+                                Ver
+                            </Link>
+                            <UButton icon="i-lucide-x" variant="ghost" size="sm" @click="editOpen = false" />
+                        </div>
                     </div>
 
                     <div class="flex-1 overflow-y-auto px-6 py-5">
@@ -970,7 +984,17 @@ function doUpdateAvailability(product: Product, isAvailable: boolean, deactivate
                             <h2 class="text-base font-semibold rk-text-strong">{{ detailProduct.name }}</h2>
                             <p class="mt-0.5 text-xs rk-text-muted">Registrado el {{ formatDate(detailProduct.created_at) }}</p>
                         </div>
-                        <UButton icon="i-lucide-x" variant="ghost" size="sm" @click="detailOpen = false" />
+                        <div class="flex items-center gap-3">
+                            <Link
+                                :href="WebCatalogController.show.url(detailProduct)"
+                                target="_blank"
+                                class="inline-flex items-center gap-1.5 rounded-md bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 px-2.5 py-1.5 text-sm font-medium text-zinc-700 dark:text-zinc-200 transition-colors"
+                            >
+                                <UIcon name="i-lucide-globe" class="size-4 shrink-0" />
+                                Ver
+                            </Link>
+                            <UButton icon="i-lucide-x" variant="ghost" size="sm" @click="detailOpen = false" />
+                        </div>
                     </div>
 
                     <div class="flex-1 overflow-y-auto px-6 py-5">
