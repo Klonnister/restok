@@ -16,7 +16,7 @@ class CouponController extends Controller
 {
     public function index(Request $request): Response
     {
-        $filters = $request->only(['search', 'status', 'sort_by', 'sort_dir']);
+        $filters = $request->only(['search', 'status', 'sort_by', 'sort_dir', 'date_from', 'date_to']);
 
         $sortBy = in_array($filters['sort_by'] ?? '', ['code', 'discount', 'created_at']) ? $filters['sort_by'] : 'created_at';
         $sortDir = ($filters['sort_dir'] ?? 'desc') === 'asc' ? 'asc' : 'desc';
@@ -30,6 +30,8 @@ class CouponController extends Controller
                     $q->where('is_active', false);
                 }
             })
+            ->when($filters['date_from'] ?? '', fn ($q, $d) => $q->whereDate('created_at', '>=', $d))
+            ->when($filters['date_to'] ?? '', fn ($q, $d) => $q->whereDate('created_at', '<=', $d))
             ->orderBy($sortBy, $sortDir)
             ->orderBy('id', 'desc');
 

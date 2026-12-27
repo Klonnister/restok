@@ -78,7 +78,7 @@ const props = defineProps<{
     products:   { data: Product[], meta: PaginationMeta }
     categories: Category[]
     brands:     Brand[]
-    filters:    { search?: string; category_id?: string; brand_id?: string; is_available?: string; on_sale?: string; price_min?: string; price_max?: string; sort_by?: string; sort_dir?: string }
+    filters:    { search?: string; category_id?: string; brand_id?: string; is_available?: string; on_sale?: string; price_min?: string; price_max?: string; sort_by?: string; sort_dir?: string; date_from?: string; date_to?: string }
     stats:      { total: number; available: number; unavailable: number }
 }>()
 
@@ -134,6 +134,8 @@ const priceMin    = ref(props.filters.price_min ?? '')
 const priceMax    = ref(props.filters.price_max ?? '')
 const sortBy      = ref(props.filters.sort_by  ?? 'created_at')
 const sortDir     = ref(props.filters.sort_dir ?? 'desc')
+const dateFrom    = ref(props.filters.date_from ?? '')
+const dateTo      = ref(props.filters.date_to   ?? '')
 
 const categoryFilterItems = computed(() =>
     props.categories.map(c => ({ label: c.name, value: String(c.id) }))
@@ -171,6 +173,8 @@ const activeFiltersCount = computed(() => [
     onSale.value !== null,
     !!priceMin.value,
     !!priceMax.value,
+    !!dateFrom.value,
+    !!dateTo.value,
 ].filter(Boolean).length)
 
 const hasActiveFilters = computed(() =>
@@ -185,6 +189,8 @@ function clearFilters() {
     onSale.value      = null
     priceMin.value    = ''
     priceMax.value    = ''
+    dateFrom.value    = ''
+    dateTo.value      = ''
     applyFilters()
 }
 
@@ -207,6 +213,8 @@ watch(isAvailable, applyFilters)
 watch(onSale,      applyFilters)
 watch(sortBy,      applyFilters)
 watch(sortDir,     applyFilters)
+watch(dateFrom,    applyFilters)
+watch(dateTo,      applyFilters)
 
 function applyFilters() {
     router.get('/productos', {
@@ -220,6 +228,8 @@ function applyFilters() {
         price_max:    priceMax.value || undefined,
         sort_by:      sortBy.value !== 'created_at' ? sortBy.value  : undefined,
         sort_dir:     sortDir.value !== 'desc'      ? sortDir.value : undefined,
+        date_from:    dateFrom.value || undefined,
+        date_to:      dateTo.value   || undefined,
         page:         1,
     }, { preserveState: true, preserveScroll: true, replace: true })
 }
@@ -236,6 +246,8 @@ function goToPage(n: number) {
         price_max:    priceMax.value || undefined,
         sort_by:      sortBy.value !== 'created_at' ? sortBy.value  : undefined,
         sort_dir:     sortDir.value !== 'desc'      ? sortDir.value : undefined,
+        date_from:    dateFrom.value || undefined,
+        date_to:      dateTo.value   || undefined,
         page:         n,
     }, { preserveState: true, preserveScroll: false })
 }
@@ -404,6 +416,10 @@ function destroy() {
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
+function formatDate(dateStr: string): string {
+    return new Date(dateStr).toLocaleDateString('es-GT', { day: '2-digit', month: '2-digit', year: 'numeric' })
+}
+
 function availabilityColor(available: boolean) {
     return available ? 'success' : 'neutral'
 }
@@ -541,6 +557,13 @@ function doUpdateAvailability(product: Product, isAvailable: boolean, deactivate
                                         <UInput v-model="priceMax" type="number" min="0" step="0.01" placeholder="Máx" class="flex-1" />
                                     </div>
                                 </UFormField>
+                                <UFormField label="Fecha de registro">
+                                    <div class="flex items-center gap-2">
+                                        <UInput v-model="dateFrom" type="date" class="flex-1" />
+                                        <span class="text-sm rk-text-muted">—</span>
+                                        <UInput v-model="dateTo" type="date" class="flex-1" />
+                                    </div>
+                                </UFormField>
                             </div>
                         </div>
 
@@ -583,6 +606,7 @@ function doUpdateAvailability(product: Product, isAvailable: boolean, deactivate
                         <th v-if="acceptsCategory" class="text-left px-4 py-3 rk-text-muted font-normal">Categoría</th>
                         <th v-if="acceptsBrand"    class="text-left px-4 py-3 rk-text-muted font-normal">Marca</th>
                         <th class="text-center px-4 py-3 rk-text-muted font-normal">Disponible</th>
+                        <th class="text-left px-4 py-3 rk-text-muted font-normal">Registro</th>
                         <th class="text-right px-4 py-3 rk-text-muted font-normal">Acciones</th>
                     </tr>
                 </thead>
@@ -629,6 +653,7 @@ function doUpdateAvailability(product: Product, isAvailable: boolean, deactivate
                                 {{ product.is_available ? 'Disponible' : 'No disponible' }}
                             </UBadge>
                         </td>
+                        <td class="px-4 py-3 rk-text-muted text-sm">{{ formatDate(product.created_at) }}</td>
                         <td class="px-4 py-3 text-right">
                             <div class="flex items-center justify-end gap-1">
                                 <UButton v-if="can('products.update')" icon="i-lucide-pencil" size="xs" color="neutral" variant="ghost" @click="openEdit(product)" />
@@ -637,7 +662,7 @@ function doUpdateAvailability(product: Product, isAvailable: boolean, deactivate
                         </td>
                     </tr>
                     <tr v-if="props.products.data.length === 0">
-                        <td :colspan="3 + (acceptsCategory ? 1 : 0) + (acceptsBrand ? 1 : 0)" class="px-4 py-8 text-center rk-text-muted">
+                        <td :colspan="4 + (acceptsCategory ? 1 : 0) + (acceptsBrand ? 1 : 0)" class="px-4 py-8 text-center rk-text-muted">
                             No se encontraron products.
                         </td>
                     </tr>

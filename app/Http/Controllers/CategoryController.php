@@ -19,7 +19,7 @@ class CategoryController extends Controller
     public function index(Request $request): Response
     {
         $typeId = (int) $request->query('tipo', 1);
-        $filters = $request->only(['search', 'is_active', 'sort_by', 'sort_dir']);
+        $filters = $request->only(['search', 'is_active', 'sort_by', 'sort_dir', 'date_from', 'date_to']);
         $search = $filters['search'] ?? '';
 
         $sortBy = in_array($filters['sort_by'] ?? '', ['name', 'created_at']) ? $filters['sort_by'] : 'created_at';
@@ -40,6 +40,8 @@ class CategoryController extends Controller
                 isset($filters['is_active']) && $filters['is_active'] !== '',
                 fn ($q) => $q->where('is_active', $filters['is_active'] === '1')
             )
+            ->when($filters['date_from'] ?? '', fn ($q, $d) => $q->whereDate('created_at', '>=', $d))
+            ->when($filters['date_to'] ?? '', fn ($q, $d) => $q->whereDate('created_at', '<=', $d))
             ->orderBy($sortBy, $sortDir)
             ->orderBy('id', 'desc');
 

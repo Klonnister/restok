@@ -33,6 +33,7 @@ class ProductResource extends JsonResource
             ],
             'bundles_count' => (int) ($this->active_bundles_count ?? 0),
             'active_bundles' => $this->whenLoaded('bundles', fn () => $this->bundles->map(fn ($b) => ['id' => $b->id, 'name' => $b->name])->values()),
+            'created_at' => $this->created_at?->toDateTimeString(),
         ];
     }
 }

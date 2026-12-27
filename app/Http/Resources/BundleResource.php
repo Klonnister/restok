@@ -28,6 +28,7 @@ class BundleResource extends JsonResource
                 'quantity' => $p->pivot->quantity,
                 'thumbnail_url' => $p->getFirstMediaUrl('cover', 'thumbnail') ?: null,
             ]),
+            'created_at' => $this->created_at?->toDateTimeString(),
         ];
     }
 }

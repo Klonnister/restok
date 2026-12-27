@@ -24,6 +24,7 @@ class CouponResource extends JsonResource
             'uses_count' => $this->uses_count,
             'is_valid' => $this->isValid(),
             'is_exhausted' => $this->isExhausted(),
+            'created_at' => $this->created_at?->toDateTimeString(),
         ];
     }
 }

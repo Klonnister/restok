@@ -19,6 +19,7 @@ class UserResource extends JsonResource
             'role_alias' => $this->roles->first()?->alias ?? $this->roles->first()?->name,
             'status' => $this->status,
             'notes' => $this->notes,
+            'created_at' => $this->created_at?->toDateTimeString(),
         ];
     }
 }

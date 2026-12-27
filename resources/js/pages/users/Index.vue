@@ -56,7 +56,7 @@ interface PaginationMeta {
 const props = defineProps<{
     users:   { data: User[], meta: PaginationMeta }
     roles:   string[]
-    filters: { search?: string; status?: string; role?: string; sort_by?: string; sort_dir?: string }
+    filters: { search?: string; status?: string; role?: string; sort_by?: string; sort_dir?: string; date_from?: string; date_to?: string }
     stats:   { total: number; pending: number; active: number; blocked: number }
 }>()
 
@@ -79,11 +79,13 @@ const filterSlideoverUi = computed(() => isMobile.value ? { content: 'rounded-t-
 
 // ─── Filtros server-side ─────────────────────────────────────────────────────
 
-const search       = ref(props.filters.search   ?? '')
+const search       = ref(props.filters.search    ?? '')
 const filterStatus = ref<string | null>(props.filters.status  ?? null)
 const filterRole   = ref<string | null>(props.filters.role    ?? null)
-const sortBy       = ref(props.filters.sort_by  ?? 'created_at')
-const sortDir      = ref(props.filters.sort_dir ?? 'desc')
+const sortBy       = ref(props.filters.sort_by   ?? 'created_at')
+const sortDir      = ref(props.filters.sort_dir  ?? 'desc')
+const dateFrom     = ref(props.filters.date_from ?? '')
+const dateTo       = ref(props.filters.date_to   ?? '')
 
 const filterOpen = ref(false)
 
@@ -102,6 +104,8 @@ const sortDirItems = [
 const activeFiltersCount = computed(() => [
     filterStatus.value !== null,
     filterRole.value !== null,
+    !!dateFrom.value,
+    !!dateTo.value,
 ].filter(Boolean).length)
 
 const hasActiveFilters = computed(() =>
@@ -112,6 +116,8 @@ function clearFilters() {
     search.value       = ''
     filterStatus.value = null
     filterRole.value   = null
+    dateFrom.value     = ''
+    dateTo.value       = ''
     applyFilters()
 }
 
@@ -130,26 +136,32 @@ watch(filterStatus, applyFilters)
 watch(filterRole,   applyFilters)
 watch(sortBy,       applyFilters)
 watch(sortDir,      applyFilters)
+watch(dateFrom,     applyFilters)
+watch(dateTo,       applyFilters)
 
 function applyFilters() {
     router.get('/usuarios', {
-        search:   search.value || undefined,
-        status:   filterStatus.value ?? undefined,
-        role:     filterRole.value   ?? undefined,
-        sort_by:  sortBy.value !== 'created_at' ? sortBy.value  : undefined,
-        sort_dir: sortDir.value !== 'desc'      ? sortDir.value : undefined,
-        page:     1,
+        search:    search.value || undefined,
+        status:    filterStatus.value ?? undefined,
+        role:      filterRole.value   ?? undefined,
+        sort_by:   sortBy.value !== 'created_at' ? sortBy.value  : undefined,
+        sort_dir:  sortDir.value !== 'desc'      ? sortDir.value : undefined,
+        date_from: dateFrom.value || undefined,
+        date_to:   dateTo.value   || undefined,
+        page:      1,
     }, { preserveState: true, preserveScroll: true, replace: true })
 }
 
 function goToPage(n: number) {
     router.get('/usuarios', {
-        search:   search.value || undefined,
-        status:   filterStatus.value ?? undefined,
-        role:     filterRole.value   ?? undefined,
-        sort_by:  sortBy.value !== 'created_at' ? sortBy.value  : undefined,
-        sort_dir: sortDir.value !== 'desc'      ? sortDir.value : undefined,
-        page:     n,
+        search:    search.value || undefined,
+        status:    filterStatus.value ?? undefined,
+        role:      filterRole.value   ?? undefined,
+        sort_by:   sortBy.value !== 'created_at' ? sortBy.value  : undefined,
+        sort_dir:  sortDir.value !== 'desc'      ? sortDir.value : undefined,
+        date_from: dateFrom.value || undefined,
+        date_to:   dateTo.value   || undefined,
+        page:      n,
     }, { preserveState: true, preserveScroll: false })
 }
 
@@ -187,6 +199,11 @@ function formatPhone(phone: string | null): string {
     } catch {
         return phone
     }
+}
+
+function formatDate(dateStr: string): string {
+    if (!dateStr) return '—'
+    return new Date(dateStr).toLocaleDateString('es-GT', { year: 'numeric', month: 'short', day: 'numeric' })
 }
 
 // ─── Vista ────────────────────────────────────────────────────────────────────
@@ -423,6 +440,13 @@ function destroy() {
                                 <UFormField label="Por rol">
                                     <USelect v-model="filterRole" :items="roleFilterItems" placeholder="Todos" class="w-full" />
                                 </UFormField>
+                                <UFormField label="Fecha de registro">
+                                    <div class="flex items-center gap-2">
+                                        <UInput v-model="dateFrom" type="date" class="flex-1" />
+                                        <span class="text-sm rk-text-muted">—</span>
+                                        <UInput v-model="dateTo" type="date" class="flex-1" />
+                                    </div>
+                                </UFormField>
                             </div>
                         </div>
 
@@ -461,6 +485,7 @@ function destroy() {
                         <th class="px-4 py-3 text-left font-normal rk-text-muted">Email / Teléfono</th>
                         <th class="px-4 py-3 text-center font-normal rk-text-muted">Rol</th>
                         <th class="px-4 py-3 text-center font-normal rk-text-muted">Estado</th>
+                        <th class="px-4 py-3 text-left font-normal rk-text-muted">Registro</th>
                         <th class="px-4 py-3 text-right font-normal rk-text-muted">Acciones</th>
                     </tr>
                 </thead>
@@ -500,6 +525,7 @@ function destroy() {
                                 {{ statusConfig[user.status].label }}
                             </UBadge>
                         </td>
+                        <td class="px-4 py-3 rk-text-muted text-sm">{{ formatDate(user.created_at) }}</td>
                         <td class="px-4 py-3 text-right">
                             <div class="flex items-center justify-end gap-1">
                                 <UButton v-if="can('users.update')" icon="i-lucide-pencil" size="xs" color="neutral" variant="ghost" @click="openEdit(user)" />
@@ -508,7 +534,7 @@ function destroy() {
                         </td>
                     </tr>
                     <tr v-if="props.users.data.length === 0">
-                        <td colspan="5" class="px-4 py-8 text-center rk-text-muted">
+                        <td colspan="6" class="px-4 py-8 text-center rk-text-muted">
                             No se encontraron usuarios.
                         </td>
                     </tr>

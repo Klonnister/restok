@@ -5,6 +5,7 @@ export type Brand = {
     is_active: boolean
     logo_url: string | null
     products_count: number
+    created_at: string
 }
 
 export type Category = {
@@ -14,6 +15,7 @@ export type Category = {
     is_active: boolean
     image_url: string | null
     products_count: number
+    created_at: string
 }
 
 export type ProductType = {
@@ -53,6 +55,7 @@ export type User = {
     status: 'pending' | 'active' | 'blocked'
     notes: string | null
     avatar_url: string
+    created_at: string
 }
 
 export type Customer = {
@@ -64,6 +67,7 @@ export type Customer = {
     notes: string | null
     orders_count: number
     bg_color: string | null
+    created_at: string
 }
 
 export type BundleProduct = {
@@ -84,6 +88,7 @@ export type Bundle = {
     disabled_at: string | null
     is_active: boolean
     products: BundleProduct[]
+    created_at: string
 }
 
 export type OrderItemLine = {
@@ -118,6 +123,7 @@ export type Coupon = {
     uses_count:   number
     is_valid:     boolean
     is_exhausted: boolean
+    created_at:   string
 }
 
 export type Order = {
@@ -219,4 +225,5 @@ export type Product = {
     product_type: { id: number; name: string }
     bundles_count: number
     active_bundles: Array<{ id: number; name: string }>
+    created_at: string
 }

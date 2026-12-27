@@ -43,7 +43,7 @@ type ProductOption  = { id: number; name: string; price: number; sale_price: num
 
 const props = defineProps<{
     orders:            { data: Order[], meta: PaginationMeta }
-    filters:           { search?: string; status?: string; fulfillment_type?: string; sort_by?: string; sort_dir?: string }
+    filters:           { search?: string; status?: string; fulfillment_type?: string; sort_by?: string; sort_dir?: string; date_from?: string; date_to?: string }
     stats:             { total: number; pending: number; preparing: number; ready: number }
     fulfillment_types: { value: string; label: string }[]
 }>()
@@ -100,9 +100,12 @@ const stats = computed(() => [
 const search            = ref(props.filters.search           ?? '')
 const filterStatus      = ref<string | null>(props.filters.status           ?? null)
 const filterFulfillment = ref<string | null>(props.filters.fulfillment_type ?? null)
+const dateFrom          = ref(props.filters.date_from ?? '')
+const dateTo            = ref(props.filters.date_to   ?? '')
 
 const activeFiltersCount = computed(() =>
     [filterStatus.value, filterFulfillment.value].filter(v => v !== null).length
+    + (dateFrom.value ? 1 : 0) + (dateTo.value ? 1 : 0)
 )
 
 const hasActiveFilters = computed(() => !!search.value || activeFiltersCount.value > 0)
@@ -111,6 +114,8 @@ function clearFilters() {
     search.value            = ''
     filterStatus.value      = null
     filterFulfillment.value = null
+    dateFrom.value          = ''
+    dateTo.value            = ''
     applyFilters()
 }
 
@@ -123,8 +128,10 @@ watch(search, () => {
 
 watch(filterStatus,      () => applyFilters())
 watch(filterFulfillment, () => applyFilters())
-watch(sortBy,  applyFilters)
-watch(sortDir, applyFilters)
+watch(sortBy,    applyFilters)
+watch(sortDir,   applyFilters)
+watch(dateFrom,  applyFilters)
+watch(dateTo,    applyFilters)
 
 function applyFilters() {
     router.get('/pedidos', {
@@ -133,6 +140,8 @@ function applyFilters() {
         fulfillment_type: filterFulfillment.value ?? undefined,
         sort_by:          sortBy.value  !== 'created_at' ? sortBy.value  : undefined,
         sort_dir:         sortDir.value !== 'desc'       ? sortDir.value : undefined,
+        date_from:        dateFrom.value || undefined,
+        date_to:          dateTo.value   || undefined,
         page:             1,
     }, { preserveState: true, preserveScroll: true, replace: true })
 }
@@ -144,6 +153,8 @@ function goToPage(n: number) {
         fulfillment_type: filterFulfillment.value ?? undefined,
         sort_by:          sortBy.value  !== 'created_at' ? sortBy.value  : undefined,
         sort_dir:         sortDir.value !== 'desc'       ? sortDir.value : undefined,
+        date_from:        dateFrom.value || undefined,
+        date_to:          dateTo.value   || undefined,
         page:             n,
     }, { preserveState: true, preserveScroll: false })
 }
@@ -815,6 +826,13 @@ function fulfill() {
                                         placeholder="Todos"
                                         class="w-full"
                                     />
+                                </UFormField>
+                                <UFormField label="Fecha de registro">
+                                    <div class="flex items-center gap-2">
+                                        <UInput v-model="dateFrom" type="date" class="flex-1" />
+                                        <span class="text-sm rk-text-muted">—</span>
+                                        <UInput v-model="dateTo" type="date" class="flex-1" />
+                                    </div>
                                 </UFormField>
                             </div>
                         </div>

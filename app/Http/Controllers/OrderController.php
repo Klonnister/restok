@@ -24,7 +24,7 @@ class OrderController extends Controller
 {
     public function index(Request $request): Response
     {
-        $filters = $request->only(['search', 'status', 'fulfillment_type', 'sort_by', 'sort_dir']);
+        $filters = $request->only(['search', 'status', 'fulfillment_type', 'sort_by', 'sort_dir', 'date_from', 'date_to']);
 
         $sortBy = in_array($filters['sort_by'] ?? '', ['created_at', 'total', 'status']) ? $filters['sort_by'] : 'created_at';
         $sortDir = ($filters['sort_dir'] ?? 'desc') === 'asc' ? 'asc' : 'desc';
@@ -36,6 +36,8 @@ class OrderController extends Controller
             )
             ->when($filters['status'] ?? '', fn ($q, $s) => $q->where('status', $s))
             ->when($filters['fulfillment_type'] ?? '', fn ($q, $s) => $q->where('fulfillment_type', $s))
+            ->when($filters['date_from'] ?? '', fn ($q, $d) => $q->whereDate('created_at', '>=', $d))
+            ->when($filters['date_to'] ?? '', fn ($q, $d) => $q->whereDate('created_at', '<=', $d))
             ->orderBy($sortBy, $sortDir)
             ->orderBy('id', 'desc');
 

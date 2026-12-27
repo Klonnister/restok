@@ -16,13 +16,14 @@ class UserController extends Controller
 {
     public function index(Request $request): Response
     {
-        $filters = $request->only(['search', 'status', 'role', 'sort_by', 'sort_dir']);
+        $filters = $request->only(['search', 'status', 'role', 'sort_by', 'sort_dir', 'date_from', 'date_to']);
 
         $allowedSort = ['name', 'email', 'status', 'created_at'];
         $sortBy = in_array($filters['sort_by'] ?? '', $allowedSort) ? $filters['sort_by'] : 'created_at';
         $sortDir = in_array($filters['sort_dir'] ?? '', ['asc', 'desc']) ? $filters['sort_dir'] : 'desc';
 
         $query = User::with('roles')
+            ->whereDoesntHave('roles', fn ($q) => $q->where('name', 'customer'))
             ->when($filters['search'] ?? '', fn ($q, $s) => $q->where(fn ($inner) => $inner->where('name', 'ilike', "%{$s}%")
                 ->orWhere('email', 'ilike', "%{$s}%")
                 ->orWhere('phone', 'ilike', "%{$s}%")
@@ -30,14 +31,18 @@ class UserController extends Controller
             )
             ->when($filters['status'] ?? '', fn ($q, $s) => $q->where('status', $s))
             ->when($filters['role'] ?? '', fn ($q, $s) => $q->role($s))
+            ->when($filters['date_from'] ?? '', fn ($q, $d) => $q->whereDate('created_at', '>=', $d))
+            ->when($filters['date_to'] ?? '', fn ($q, $d) => $q->whereDate('created_at', '<=', $d))
             ->orderBy($sortBy, $sortDir)
             ->orderBy('id', 'desc');
 
+        $baseStats = User::whereDoesntHave('roles', fn ($q) => $q->where('name', 'customer'));
+
         $stats = [
-            'total' => User::count(),
-            'pending' => User::where('status', 'pending')->count(),
-            'active' => User::where('status', 'active')->count(),
-            'blocked' => User::where('status', 'blocked')->count(),
+            'total' => (clone $baseStats)->count(),
+            'pending' => (clone $baseStats)->where('status', 'pending')->count(),
+            'active' => (clone $baseStats)->where('status', 'active')->count(),
+            'blocked' => (clone $baseStats)->where('status', 'blocked')->count(),
         ];
 
         return Inertia::render('users/Index', [

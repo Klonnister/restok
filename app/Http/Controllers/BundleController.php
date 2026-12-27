@@ -18,7 +18,7 @@ class BundleController extends Controller
 
     public function index(Request $request): Response
     {
-        $filters = $request->only(['search', 'is_active', 'on_sale', 'price_min', 'price_max', 'sort_by', 'sort_dir']);
+        $filters = $request->only(['search', 'is_active', 'on_sale', 'price_min', 'price_max', 'sort_by', 'sort_dir', 'date_from', 'date_to']);
         $search = $filters['search'] ?? '';
 
         $sortBy = in_array($filters['sort_by'] ?? '', ['name', 'price', 'created_at']) ? $filters['sort_by'] : 'created_at';
@@ -59,6 +59,8 @@ class BundleController extends Controller
                 isset($filters['price_max']) && $filters['price_max'] !== '',
                 fn ($q) => $q->whereRaw('COALESCE(sale_price, price) <= ?', [(float) $filters['price_max']])
             )
+            ->when($filters['date_from'] ?? '', fn ($q, $d) => $q->whereDate('created_at', '>=', $d))
+            ->when($filters['date_to'] ?? '', fn ($q, $d) => $q->whereDate('created_at', '<=', $d))
             ->orderBy($sortBy, $sortDir)
             ->orderBy('id', 'desc');
 

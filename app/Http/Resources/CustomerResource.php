@@ -18,6 +18,7 @@ class CustomerResource extends JsonResource
             'notes' => $this->notes,
             'orders_count' => $this->orders_count ?? 0,
             'bg_color' => $this->bg_color,
+            'created_at' => $this->created_at?->toDateTimeString(),
         ];
     }
 }

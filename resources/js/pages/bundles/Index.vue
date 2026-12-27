@@ -65,7 +65,7 @@ interface PaginationMeta {
 
 const props = defineProps<{
     bundles: { data: Bundle[], meta: PaginationMeta }
-    filters: { search?: string; is_active?: string; on_sale?: string; price_min?: string; price_max?: string; sort_by?: string; sort_dir?: string }
+    filters: { search?: string; is_active?: string; on_sale?: string; price_min?: string; price_max?: string; sort_by?: string; sort_dir?: string; date_from?: string; date_to?: string }
     stats:   { total: number; active: number; inactive: number }
 }>()
 
@@ -108,6 +108,8 @@ const priceMax       = ref(props.filters.price_max ?? '')
 const filterOpen     = ref(false)
 const sortBy         = ref(props.filters.sort_by  ?? 'created_at')
 const sortDir        = ref<'asc' | 'desc'>(props.filters.sort_dir === 'asc' ? 'asc' : 'desc')
+const dateFrom       = ref(props.filters.date_from ?? '')
+const dateTo         = ref(props.filters.date_to   ?? '')
 
 const onSaleFilterItems = [
     { label: 'En oferta',  value: '1' },
@@ -131,6 +133,8 @@ const activeFiltersCount = computed(() =>
         onSale.value !== null,
         !!priceMin.value,
         !!priceMax.value,
+        !!dateFrom.value,
+        !!dateTo.value,
     ].filter(Boolean).length
 )
 
@@ -144,6 +148,8 @@ function clearFilters() {
     onSale.value         = null
     priceMin.value       = ''
     priceMax.value       = ''
+    dateFrom.value       = ''
+    dateTo.value         = ''
     applyFilters()
 }
 
@@ -164,6 +170,8 @@ watch(isActiveFilter, applyFilters)
 watch(onSale,         applyFilters)
 watch(sortBy,         applyFilters)
 watch(sortDir,        applyFilters)
+watch(dateFrom,       applyFilters)
+watch(dateTo,         applyFilters)
 
 function applyFilters() {
     router.get('/combos', {
@@ -174,6 +182,8 @@ function applyFilters() {
         price_max: priceMax.value || undefined,
         sort_by:   sortBy.value !== 'created_at' ? sortBy.value : undefined,
         sort_dir:  sortDir.value !== 'desc' ? sortDir.value : undefined,
+        date_from: dateFrom.value || undefined,
+        date_to:   dateTo.value   || undefined,
         page:      1,
     }, { preserveState: true, preserveScroll: true, replace: true })
 }
@@ -187,6 +197,8 @@ function goToPage(n: number) {
         price_max: priceMax.value || undefined,
         sort_by:   sortBy.value !== 'created_at' ? sortBy.value : undefined,
         sort_dir:  sortDir.value !== 'desc' ? sortDir.value : undefined,
+        date_from: dateFrom.value || undefined,
+        date_to:   dateTo.value   || undefined,
         page:      n,
     }, { preserveState: true, preserveScroll: false })
 }
@@ -231,6 +243,10 @@ function clearSearch() {
 }
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
+
+function formatDate(dateStr: string): string {
+    return new Date(dateStr).toLocaleDateString('es-GT', { day: '2-digit', month: '2-digit', year: 'numeric' })
+}
 
 function formatPrice(price: number) {
     return `Q ${price.toFixed(2)}`
@@ -483,6 +499,7 @@ function destroy() {
                         <th class="px-4 py-3 text-left font-normal rk-text-muted">Precio</th>
                         <th class="px-4 py-3 text-left font-normal rk-text-muted">Productos</th>
                         <th class="px-4 py-3 text-center font-normal rk-text-muted">Activo</th>
+                        <th class="text-left px-4 py-3 rk-text-muted font-normal">Registro</th>
                         <th class="px-4 py-3 text-right font-normal rk-text-muted">Acciones</th>
                     </tr>
                 </thead>
@@ -529,6 +546,7 @@ function destroy() {
                                 {{ bundle.is_active ? 'Sí' : 'No' }}
                             </UBadge>
                         </td>
+                        <td class="px-4 py-3 rk-text-muted text-sm">{{ formatDate(bundle.created_at) }}</td>
                         <td class="px-4 py-3 text-right">
                             <div class="flex items-center justify-end gap-1">
                                 <UButton v-if="can('bundles.update')" icon="i-lucide-pencil" size="xs" color="neutral" variant="ghost" @click="openEdit(bundle)" />
@@ -537,7 +555,7 @@ function destroy() {
                         </td>
                     </tr>
                     <tr v-if="props.bundles.data.length === 0">
-                        <td colspan="5" class="px-4 py-8 text-center rk-text-muted">No se encontraron combos.</td>
+                        <td colspan="7" class="px-4 py-8 text-center rk-text-muted">No se encontraron combos.</td>
                     </tr>
                 </tbody>
             </table>
@@ -663,6 +681,13 @@ function destroy() {
                                         <UInput v-model="priceMin" type="number" min="0" step="0.01" placeholder="Mín" class="flex-1" />
                                         <span class="text-sm rk-text-muted">—</span>
                                         <UInput v-model="priceMax" type="number" min="0" step="0.01" placeholder="Máx" class="flex-1" />
+                                    </div>
+                                </UFormField>
+                                <UFormField label="Fecha de registro">
+                                    <div class="flex items-center gap-2">
+                                        <UInput v-model="dateFrom" type="date" class="flex-1" />
+                                        <span class="text-sm rk-text-muted">—</span>
+                                        <UInput v-model="dateTo" type="date" class="flex-1" />
                                     </div>
                                 </UFormField>
                             </div>

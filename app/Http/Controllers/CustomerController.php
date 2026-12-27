@@ -17,7 +17,7 @@ class CustomerController extends Controller
 {
     public function index(Request $request): Response
     {
-        $filters = $request->only(['search', 'status', 'sort_by', 'sort_dir']);
+        $filters = $request->only(['search', 'status', 'sort_by', 'sort_dir', 'date_from', 'date_to']);
 
         $sortBy = in_array($filters['sort_by'] ?? '', ['name', 'created_at', 'orders_count']) ? $filters['sort_by'] : 'created_at';
         $sortDir = ($filters['sort_dir'] ?? 'desc') === 'asc' ? 'asc' : 'desc';
@@ -29,6 +29,8 @@ class CustomerController extends Controller
                 ->orWhere('email', 'ilike', "%{$s}%")
             ))
             ->when($filters['status'] ?? '', fn ($q, $s) => $q->where('status', $s))
+            ->when($filters['date_from'] ?? '', fn ($q, $d) => $q->whereDate('created_at', '>=', $d))
+            ->when($filters['date_to'] ?? '', fn ($q, $d) => $q->whereDate('created_at', '<=', $d))
             ->orderBy($sortBy, $sortDir)
             ->orderBy('id', 'desc');
 

@@ -47,6 +47,10 @@ function formatPhone(phone: string | null): string {
     }
 }
 
+function formatDate(dateStr: string): string {
+    return new Date(dateStr).toLocaleDateString('es-GT', { day: '2-digit', month: '2-digit', year: 'numeric' })
+}
+
 // ─── Types ────────────────────────────────────────────────────────────────────
 
 interface PaginationMeta {
@@ -60,7 +64,7 @@ interface PaginationMeta {
 
 const props = defineProps<{
     customers: { data: Customer[], meta: PaginationMeta }
-    filters:   { search?: string; status?: string; sort_by?: string; sort_dir?: string }
+    filters:   { search?: string; status?: string; sort_by?: string; sort_dir?: string; date_from?: string; date_to?: string }
     stats:     { total: number; active: number; blocked: number }
 }>()
 
@@ -98,6 +102,8 @@ const search       = ref(props.filters.search  ?? '')
 const statusFilter = ref<string | null>(props.filters.status   ?? null)
 const sortBy       = ref(props.filters.sort_by  ?? 'created_at')
 const sortDir      = ref(props.filters.sort_dir ?? 'desc')
+const dateFrom     = ref(props.filters.date_from ?? '')
+const dateTo       = ref(props.filters.date_to   ?? '')
 
 const statusOptions = [
     { label: 'Activo',    value: 'active' },
@@ -124,6 +130,8 @@ const sortDirItems = [
 
 const activeFiltersCount = computed(() => [
     statusFilter.value !== null,
+    !!dateFrom.value,
+    !!dateTo.value,
 ].filter(Boolean).length)
 
 const hasActiveFilters = computed(() =>
@@ -133,6 +141,8 @@ const hasActiveFilters = computed(() =>
 function clearFilters() {
     search.value       = ''
     statusFilter.value = null
+    dateFrom.value     = ''
+    dateTo.value       = ''
     applyFilters()
 }
 
@@ -146,24 +156,30 @@ watch(search, () => {
 watch(statusFilter, applyFilters)
 watch(sortBy,       applyFilters)
 watch(sortDir,      applyFilters)
+watch(dateFrom,     applyFilters)
+watch(dateTo,       applyFilters)
 
 function applyFilters() {
     router.get('/clientes', {
-        search:   search.value || undefined,
-        status:   statusFilter.value ?? undefined,
-        sort_by:  sortBy.value !== 'created_at' ? sortBy.value  : undefined,
-        sort_dir: sortDir.value !== 'desc'       ? sortDir.value : undefined,
-        page:     1,
+        search:    search.value || undefined,
+        status:    statusFilter.value ?? undefined,
+        sort_by:   sortBy.value !== 'created_at' ? sortBy.value  : undefined,
+        sort_dir:  sortDir.value !== 'desc'       ? sortDir.value : undefined,
+        date_from: dateFrom.value || undefined,
+        date_to:   dateTo.value   || undefined,
+        page:      1,
     }, { preserveState: true, preserveScroll: true, replace: true })
 }
 
 function goToPage(n: number) {
     router.get('/clientes', {
-        search:   search.value || undefined,
-        status:   statusFilter.value ?? undefined,
-        sort_by:  sortBy.value !== 'created_at' ? sortBy.value  : undefined,
-        sort_dir: sortDir.value !== 'desc'       ? sortDir.value : undefined,
-        page:     n,
+        search:    search.value || undefined,
+        status:    statusFilter.value ?? undefined,
+        sort_by:   sortBy.value !== 'created_at' ? sortBy.value  : undefined,
+        sort_dir:  sortDir.value !== 'desc'       ? sortDir.value : undefined,
+        date_from: dateFrom.value || undefined,
+        date_to:   dateTo.value   || undefined,
+        page:      n,
     }, { preserveState: true, preserveScroll: false })
 }
 
@@ -355,6 +371,13 @@ function destroy() {
                                 <UFormField label="Estado">
                                     <USelect v-model="statusFilter" :items="statusOptions" placeholder="Todos" class="w-full" />
                                 </UFormField>
+                                <UFormField label="Fecha de registro">
+                                    <div class="flex items-center gap-2">
+                                        <UInput v-model="dateFrom" type="date" class="flex-1" />
+                                        <span class="text-sm rk-text-muted">—</span>
+                                        <UInput v-model="dateTo" type="date" class="flex-1" />
+                                    </div>
+                                </UFormField>
                             </div>
                         </div>
 
@@ -396,6 +419,7 @@ function destroy() {
                             <th class="px-4 py-3 text-left font-normal rk-text-muted">Email</th>
                             <th class="px-4 py-3 text-center font-normal rk-text-muted">Pedidos</th>
                             <th class="px-4 py-3 text-center font-normal rk-text-muted">Estado</th>
+                            <th class="px-4 py-3 text-left font-normal rk-text-muted">Registro</th>
                             <th class="px-4 py-3 text-right font-normal rk-text-muted">Acciones</th>
                         </tr>
                     </thead>
@@ -432,6 +456,7 @@ function destroy() {
                                     {{ customer.status === 'active' ? 'Activo' : 'Bloqueado' }}
                                 </UBadge>
                             </td>
+                            <td class="px-4 py-3 rk-text-muted text-sm">{{ formatDate(customer.created_at) }}</td>
                             <td class="px-4 py-3 text-right">
                                 <div class="flex items-center justify-end gap-1">
                                     <UButton v-if="can('customers.update')" icon="i-lucide-pencil" size="xs" color="neutral" variant="ghost" @click="openEdit(customer)" />
@@ -440,7 +465,7 @@ function destroy() {
                             </td>
                         </tr>
                         <tr v-if="props.customers.data.length === 0">
-                            <td colspan="6" class="px-4 py-8 text-center rk-text-muted">
+                            <td colspan="7" class="px-4 py-8 text-center rk-text-muted">
                                 No se encontraron clientes.
                             </td>
                         </tr>
