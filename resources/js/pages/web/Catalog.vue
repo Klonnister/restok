@@ -106,7 +106,7 @@ function toggleSort(field: 'name' | 'price') {
                 <div class="flex items-center justify-between mb-4">
                     <div class="flex items-center gap-2">
                         <!-- <UIcon name="i-lucide-funnel" class="w-4 h-4 text-zinc-100 dark:text-zinc-100" /> -->
-                        <p class="text-sm font-semibold text-zinc-100 dark:text-zinc-100">
+                        <p class="text-sm font-semibold text-zinc-600 dark:text-zinc-100">
                             Filtros
                         </p>
                     </div>
