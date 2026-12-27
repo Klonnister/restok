@@ -64,8 +64,15 @@ class BundleCatalogController extends Controller
 
         $bundles = $query->paginate(24)->withQueryString();
 
-        $allBrands = Brand::active()->orderBy('name')->get(['id', 'name', 'slug']);
-        $allCategories = Category::active()->orderBy('name')->get(['id', 'name', 'slug']);
+        $allBrands = Brand::active()
+            ->whereHas('products', fn ($q) => $q->whereHas('bundles', fn ($q2) => $q2->where('is_active', true)))
+            ->orderBy('name')
+            ->get(['id', 'name', 'slug']);
+
+        $allCategories = Category::active()
+            ->whereHas('products', fn ($q) => $q->whereHas('bundles', fn ($q2) => $q2->where('is_active', true)))
+            ->orderBy('name')
+            ->get(['id', 'name', 'slug']);
 
         return Inertia::render('web/Bundles', [
             'bundles' => BundleResource::collection($bundles),

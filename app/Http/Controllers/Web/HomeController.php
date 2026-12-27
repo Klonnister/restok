@@ -18,9 +18,17 @@ class HomeController extends Controller
 {
     public function index(): Response
     {
-        $brands = Brand::active()->with('media')->orderBy('name')->get();
+        $brands = Brand::active()
+            ->whereHas('products', fn ($q) => $q->where('is_available', true))
+            ->with('media')
+            ->orderBy('name')
+            ->get();
 
-        $categories = Category::active()->with('media')->orderBy('name')->get();
+        $categories = Category::active()
+            ->whereHas('products', fn ($q) => $q->where('is_available', true))
+            ->with('media')
+            ->orderBy('name')
+            ->get();
 
         $products = Product::available()
             ->with(['media', 'category', 'brand', 'productType'])
