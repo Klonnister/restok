@@ -18,9 +18,10 @@ use App\Http\Controllers\ProductTypeController;
 use App\Http\Controllers\RoleController;
 use App\Http\Controllers\ScheduleController;
 use App\Http\Controllers\UserController;
+use App\Http\Controllers\Web\HomeController;
 use Illuminate\Support\Facades\Route;
 
-Route::redirect('/', '/admin')->name('home');
+Route::get('/', [HomeController::class, 'index'])->name('home');
 
 Route::get('/forbidden', fn () => Inertia\Inertia::render('errors/403'))->name('forbidden');
 

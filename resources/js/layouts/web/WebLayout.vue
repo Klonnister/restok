@@ -1,0 +1,49 @@
+<script setup lang="ts">
+import { Link } from '@inertiajs/vue3'
+
+const navLinks = [
+    { label: 'Inicio', href: '/' },
+    { label: 'Productos', href: '/catalogo' },
+]
+</script>
+
+<template>
+    <UApp>
+        <div class="min-h-screen flex flex-col">
+            <header class="border-b border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950">
+                <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+                    <Link href="/" class="shrink-0">
+                        <img
+                            src="/images/logos/logo-color.png"
+                            alt="Logo"
+                            class="h-12 w-auto object-contain"
+                        />
+                    </Link>
+
+                    <nav class="flex items-center gap-6">
+                        <Link
+                            v-for="link in navLinks"
+                            :key="link.href"
+                            :href="link.href"
+                            class="text-sm font-medium text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100 transition-colors"
+                        >
+                            {{ link.label }}
+                        </Link>
+                    </nav>
+                </div>
+            </header>
+
+            <main class="flex-1 max-w-7xl w-full mx-auto">
+                <slot />
+            </main>
+
+            <footer class="border-t border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950">
+                <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-14 flex items-center justify-center">
+                    <p class="text-xs text-zinc-400 dark:text-zinc-600">
+                        &copy; {{ new Date().getFullYear() }} Restok
+                    </p>
+                </div>
+            </footer>
+        </div>
+    </UApp>
+</template>

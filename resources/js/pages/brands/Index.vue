@@ -252,6 +252,12 @@ function destroy() {
             deletingBrand.value = null
             toast.add({ title: 'Marca eliminada', color: 'neutral' })
         },
+        onError: (errors) => {
+            deleteOpen.value = false
+            deletingBrand.value = null
+            const message = errors.bundle_conflict ?? 'No se pudo eliminar la marca.'
+            toast.add({ title: 'No se pudo eliminar', description: message, color: 'error' })
+        },
     })
 }
 </script>

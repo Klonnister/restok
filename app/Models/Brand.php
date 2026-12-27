@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Casts\VectorCast;
 use App\Support\MediaLibrary\BrandPathGenerator;
 use App\Traits\HasEmbedding;
+use App\Traits\HasSlug;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -18,9 +19,9 @@ use Spatie\MediaLibrary\Support\PathGenerator\PathGeneratorFactory;
 
 class Brand extends Model implements HasMedia
 {
-    use HasEmbedding, HasFactory, InteractsWithMedia, SoftDeletes;
+    use HasEmbedding, HasFactory, HasSlug, InteractsWithMedia, SoftDeletes;
 
-    protected $fillable = ['product_type_id', 'name', 'is_active'];
+    protected $fillable = ['product_type_id', 'name', 'slug', 'is_active'];
 
     protected function casts(): array
     {

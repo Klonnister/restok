@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Casts\VectorCast;
 use App\Support\MediaLibrary\ProductPathGenerator;
 use App\Traits\HasEmbedding;
+use App\Traits\HasSlug;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -19,7 +20,7 @@ use Spatie\MediaLibrary\Support\PathGenerator\PathGeneratorFactory;
 
 class Product extends Model implements HasMedia
 {
-    use HasEmbedding, HasFactory, InteractsWithMedia, SoftDeletes;
+    use HasEmbedding, HasFactory, HasSlug, InteractsWithMedia, SoftDeletes;
 
     protected static function booting(): void
     {
@@ -31,6 +32,7 @@ class Product extends Model implements HasMedia
         'product_type_id',
         'brand_id',
         'name',
+        'slug',
         'description',
         'price',
         'sale_price',

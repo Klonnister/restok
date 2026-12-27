@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Casts\VectorCast;
 use App\Support\MediaLibrary\BundlePathGenerator;
 use App\Traits\HasEmbedding;
+use App\Traits\HasSlug;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -16,14 +17,14 @@ use Spatie\MediaLibrary\Support\PathGenerator\PathGeneratorFactory;
 
 class Bundle extends Model implements HasMedia
 {
-    use HasEmbedding, HasFactory, InteractsWithMedia, SoftDeletes;
+    use HasEmbedding, HasFactory, HasSlug, InteractsWithMedia, SoftDeletes;
 
     protected static function booting(): void
     {
         PathGeneratorFactory::setCustomPathGenerators(static::class, BundlePathGenerator::class);
     }
 
-    protected $fillable = ['name', 'description', 'price', 'sale_price', 'sale_percentage', 'is_active', 'disabled_at'];
+    protected $fillable = ['name', 'slug', 'description', 'price', 'sale_price', 'sale_percentage', 'is_active', 'disabled_at'];
 
     protected function casts(): array
     {
