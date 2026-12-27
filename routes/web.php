@@ -18,12 +18,14 @@ use App\Http\Controllers\ProductTypeController;
 use App\Http\Controllers\RoleController;
 use App\Http\Controllers\ScheduleController;
 use App\Http\Controllers\UserController;
+use App\Http\Controllers\Web\BundleCatalogController;
 use App\Http\Controllers\Web\CatalogController;
 use App\Http\Controllers\Web\HomeController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [HomeController::class, 'index'])->name('home');
 Route::get('/catalogo', [CatalogController::class, 'index'])->name('catalog.index');
+Route::get('/combos', [BundleCatalogController::class, 'index'])->name('bundles.index');
 
 Route::get('/forbidden', fn () => Inertia\Inertia::render('errors/403'))->name('forbidden');
 
