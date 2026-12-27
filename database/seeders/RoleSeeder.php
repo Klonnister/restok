@@ -19,10 +19,12 @@ class RoleSeeder extends Seeder
         $devRole->alias = $devRole->alias ?? 'Desarrollador';
         $ownerRole->alias = $ownerRole->alias ?? 'Propietario';
         $staffRole->alias = $staffRole->alias ?? 'Staff';
+        $customerRole->alias = $customerRole->alias ?? 'Cliente';
 
         $devRole->save();
         $ownerRole->save();
         $staffRole->save();
+        $customerRole->save();
 
         // dev always has every permission
         $devRole->syncPermissions(Permission::all());

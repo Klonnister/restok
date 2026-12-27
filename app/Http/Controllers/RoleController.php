@@ -27,7 +27,7 @@ class RoleController extends Controller
 
         return Inertia::render('users/Roles', [
             'roles' => Role::with('permissions')
-                ->where('name', '!=', 'dev')
+                ->whereNotIn('name', ['dev', 'owner', 'customer'])
                 ->orderBy('name')
                 ->get()
                 ->map(fn ($role) => [
