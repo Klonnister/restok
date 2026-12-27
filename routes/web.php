@@ -31,6 +31,7 @@ Route::get('/catalogo/{product:slug}', [CatalogController::class, 'show'])->name
 Route::get('/categorias/{category:slug}', [CategoryCatalogController::class, 'index'])->name('category.index');
 Route::get('/marcas/{brand:slug}', [BrandCatalogController::class, 'index'])->name('brand.index');
 Route::get('/combos', [BundleCatalogController::class, 'index'])->name('bundles.index');
+Route::get('/combos/{bundle:slug}', [BundleCatalogController::class, 'show'])->name('bundles.show');
 
 Route::get('/forbidden', fn () => Inertia\Inertia::render('errors/403'))->name('forbidden');
 

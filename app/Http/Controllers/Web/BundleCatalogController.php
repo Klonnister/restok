@@ -13,6 +13,15 @@ use Inertia\Response;
 
 class BundleCatalogController extends Controller
 {
+    public function show(Bundle $bundle): Response
+    {
+        $bundle->load(['media', 'products.media']);
+
+        return Inertia::render('web/BundleDetail', [
+            'bundle' => BundleResource::make($bundle)->resolve(),
+        ]);
+    }
+
     public function index(Request $request): Response
     {
         $selectedCategories = array_values(array_filter(explode(',', $request->input('categoria', ''))));

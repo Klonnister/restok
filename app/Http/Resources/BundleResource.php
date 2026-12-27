@@ -14,6 +14,7 @@ class BundleResource extends JsonResource
     {
         return [
             'id' => $this->id,
+            'slug' => $this->slug,
             'name' => $this->name,
             'description' => $this->description,
             'image_url' => $this->getFirstMediaUrl('cover') ?: null,
@@ -24,6 +25,7 @@ class BundleResource extends JsonResource
             'is_active' => $this->is_active,
             'products' => $this->products->map(fn ($p) => [
                 'id' => $p->id,
+                'slug' => $p->slug,
                 'name' => $p->name,
                 'quantity' => $p->pivot->quantity,
                 'thumbnail_url' => $p->getFirstMediaUrl('cover', 'thumbnail') ?: null,

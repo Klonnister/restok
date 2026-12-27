@@ -1,12 +1,17 @@
 <script setup lang="ts">
+import { Link } from '@inertiajs/vue3'
 import { formatMoney } from '@/composables/usePrice'
 import type { Bundle } from '@/types'
 
-defineProps<{ item: Bundle }>()
+defineProps<{ item: Bundle; href?: string }>()
 </script>
 
 <template>
-    <div class="group flex flex-col overflow-hidden rounded-xl bg-zinc-100/5 dark:bg-zinc-800/50 border border-zinc-300 dark:border-zinc-700">
+    <component
+        :is="href ? Link : 'div'"
+        v-bind="href ? { href } : {}"
+        class="group flex flex-col overflow-hidden rounded-xl bg-zinc-100/5 dark:bg-zinc-800/50 border border-zinc-300 dark:border-zinc-700"
+    >
         <!-- Image -->
         <div class="relative aspect-5/4 overflow-hidden bg-zinc-200 dark:bg-zinc-800 flex items-center justify-center">
             <img
@@ -67,5 +72,5 @@ defineProps<{ item: Bundle }>()
                 </div>
             </div>
         </div>
-    </div>
+    </component>
 </template>

@@ -119,6 +119,7 @@ export type Customer = {
 
 export type BundleProduct = {
     id: number
+    slug: string
     name: string
     quantity: number
     thumbnail_url: string | null
@@ -126,6 +127,7 @@ export type BundleProduct = {
 
 export type Bundle = {
     id: number
+    slug: string
     name: string
     description: string | null
     image_url: string | null

@@ -7,6 +7,7 @@ import WebLayout from '@/layouts/web/WebLayout.vue'
 import BundleCard from '@/components/web/BundleCard.vue'
 import CatalogFilters from '@/components/web/CatalogFilters.vue'
 import type { Bundle, CatalogFilterOption, CatalogFilters as FiltersType, Paginator } from '@/types'
+import BundleCatalogController from '@/actions/App/Http/Controllers/Web/BundleCatalogController'
 
 defineOptions({ layout: WebLayout })
 
@@ -37,7 +38,7 @@ const hasAnyFilter = computed(() =>
 
 function navigate(partial: Partial<FiltersType>, page = 1) {
     const f = { ...props.filters, ...partial }
-    router.visit('/combos', {
+    router.visit(BundleCatalogController.index.url(), {
         data: {
             buscar:         f.search || undefined,
             categoria:      f.categories.length ? f.categories.join(',') : undefined,
@@ -219,6 +220,7 @@ function toggleSort(field: 'name' | 'price') {
                         v-for="bundle in bundles.data"
                         :key="bundle.id"
                         :item="bundle"
+                        :href="BundleCatalogController.show.url(bundle)"
                     />
                 </div>
 
