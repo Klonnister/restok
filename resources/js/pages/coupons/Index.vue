@@ -191,7 +191,7 @@ function openCreate() {
     createForm.code          = generateCode()
     createForm.discount_type = 'percentage'
     createForm.is_active     = true
-    createForm.max_uses      = null
+    createForm.max_uses      = 1
     createOpen.value         = true
 }
 
@@ -413,7 +413,7 @@ function destroy() {
                             <td class="px-4 py-3 rk-text-muted">{{ usageLabel(coupon) }}</td>
                             <td class="px-4 py-3 text-center">
                                 <USelect
-                                    v-if="can('coupons.update')"
+                                    v-if="can('coupons.update') && !coupon.is_exhausted"
                                     :model-value="coupon.is_active ? '1' : '0'"
                                     :items="statusOptions"
                                     size="sm"
@@ -422,17 +422,22 @@ function destroy() {
                                 />
                                 <UBadge
                                     v-else
-                                    :color="coupon.is_active ? (coupon.is_exhausted ? 'warning' : 'success') : 'neutral'"
+                                    :color="coupon.is_active ? 'success' : 'neutral'"
                                     variant="subtle"
                                     size="sm"
                                 >
-                                    {{ coupon.is_active ? (coupon.is_exhausted ? 'Agotado' : 'Activo') : 'Inactivo' }}
+                                    {{ coupon.is_active ? (coupon.is_exhausted ? 'Utilizado' : 'Activo') : 'Inactivo' }}
                                 </UBadge>
                             </td>
                             <td class="px-4 py-3 text-right">
                                 <div class="flex items-center justify-end gap-1">
-                                    <UButton v-if="can('coupons.update')" icon="i-lucide-pencil" size="xs" color="neutral" variant="ghost" @click="openEdit(coupon)" />
-                                    <UButton v-if="can('coupons.delete')" icon="i-lucide-trash-2" size="xs" color="error" variant="ghost" @click="confirmDelete(coupon)" />
+                                    <UTooltip v-if="coupon.uses_count > 0" text="Cupón utilizado — no se puede editar ni eliminar">
+                                        <UIcon name="i-lucide-lock" class="h-4 w-4 rk-text-muted" />
+                                    </UTooltip>
+                                    <template v-else>
+                                        <UButton v-if="can('coupons.update')" icon="i-lucide-pencil" size="xs" color="neutral" variant="ghost" @click="openEdit(coupon)" />
+                                        <UButton v-if="can('coupons.delete')" icon="i-lucide-trash-2" size="xs" color="error" variant="ghost" @click="confirmDelete(coupon)" />
+                                    </template>
                                 </div>
                             </td>
                         </tr>
@@ -455,15 +460,20 @@ function destroy() {
                     <div class="flex items-start justify-between gap-2">
                         <span class="font-mono font-semibold tracking-widest rk-text-strong">{{ coupon.code }}</span>
                         <div class="flex shrink-0 gap-1 opacity-0 transition-opacity group-hover:opacity-100">
-                            <UButton v-if="can('coupons.update')" icon="i-lucide-pencil" size="xs" color="neutral" variant="ghost" @click="openEdit(coupon)" />
-                            <UButton v-if="can('coupons.delete')" icon="i-lucide-trash-2" size="xs" color="error" variant="ghost" @click="confirmDelete(coupon)" />
+                            <UTooltip v-if="coupon.uses_count > 0" text="Cupón utilizado — no se puede editar ni eliminar">
+                                <UIcon name="i-lucide-lock" class="h-4 w-4 rk-text-muted" />
+                            </UTooltip>
+                            <template v-else>
+                                <UButton v-if="can('coupons.update')" icon="i-lucide-pencil" size="xs" color="neutral" variant="ghost" @click="openEdit(coupon)" />
+                                <UButton v-if="can('coupons.delete')" icon="i-lucide-trash-2" size="xs" color="error" variant="ghost" @click="confirmDelete(coupon)" />
+                            </template>
                         </div>
                     </div>
                     <span class="text-2xl font-bold rk-text-strong">{{ discountLabel(coupon) }}</span>
                     <div class="flex items-center justify-between gap-2">
                         <p class="text-xs rk-text-muted">{{ usageLabel(coupon) }}</p>
                         <USelect
-                            v-if="can('coupons.update')"
+                            v-if="can('coupons.update') && !coupon.is_exhausted"
                             :model-value="coupon.is_active ? '1' : '0'"
                             :items="statusOptions"
                             size="sm"
@@ -472,11 +482,11 @@ function destroy() {
                         />
                         <UBadge
                             v-else
-                            :color="coupon.is_active ? (coupon.is_exhausted ? 'warning' : 'success') : 'neutral'"
+                            :color="coupon.is_active ? 'success' : 'neutral'"
                             variant="subtle"
                             size="sm"
                         >
-                            {{ coupon.is_active ? (coupon.is_exhausted ? 'Agotado' : 'Activo') : 'Inactivo' }}
+                            {{ coupon.is_active ? (coupon.is_exhausted ? 'Utilizado' : 'Activo') : 'Inactivo' }}
                         </UBadge>
                     </div>
                 </div>

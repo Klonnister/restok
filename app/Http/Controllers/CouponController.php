@@ -70,6 +70,10 @@ class CouponController extends Controller
             return back()->with('error', 'No tienes permiso para editar cupones.');
         }
 
+        if ($coupon->uses_count >= 1) {
+            return back()->with('error', 'No se puede editar un cupón que ya ha sido utilizado.');
+        }
+
         $coupon->update([
             'code' => Str::upper($request->code),
             'discount_type' => $request->discount_type,
@@ -96,6 +100,10 @@ class CouponController extends Controller
     {
         if (! $request->user()->can('coupons.delete')) {
             return back()->with('error', 'No tienes permiso para eliminar cupones.');
+        }
+
+        if ($coupon->uses_count >= 1) {
+            return back()->with('error', 'No se puede eliminar un cupón que ya ha sido utilizado.');
         }
 
         $coupon->delete();
