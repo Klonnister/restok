@@ -1,10 +1,21 @@
 <script setup lang="ts">
+import { computed } from 'vue'
+import { useColorMode } from '@vueuse/core'
 import { Link } from '@inertiajs/vue3'
 
 const navLinks = [
     { label: 'Inicio', href: '/' },
     { label: 'Productos', href: '/catalogo' },
+    { label: 'Combos', href: '/combos' },
 ]
+
+const colorMode = useColorMode()
+const isDark    = computed(() => colorMode.value === 'dark')
+
+function toggleDark() {
+    colorMode.value = isDark.value ? 'light' : 'dark'
+    document.cookie = `appearance=${colorMode.value}; path=/; max-age=31536000; SameSite=Lax`
+}
 </script>
 
 <template>
@@ -29,6 +40,13 @@ const navLinks = [
                         >
                             {{ link.label }}
                         </Link>
+                        <UButton
+                            :icon="isDark ? 'i-lucide-sun' : 'i-lucide-moon'"
+                            variant="ghost"
+                            color="neutral"
+                            size="sm"
+                            @click="toggleDark"
+                        />
                     </nav>
                 </div>
             </header>
