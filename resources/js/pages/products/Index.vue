@@ -3,6 +3,7 @@ import { ref, computed, watch, nextTick } from 'vue'
 import { useBreakpoints, breakpointsTailwind } from '@vueuse/core'
 import { useForm, router } from '@inertiajs/vue3'
 import { useToast } from '@nuxt/ui/composables/useToast'
+import ProductController from '@/actions/App/Http/Controllers/ProductController'
 import AppLayout from '@/layouts/app/AppLayout.vue'
 import StatCard from '@/components/StatCard.vue'
 import ImageUpload from '@/components/ImageUpload.vue'
@@ -217,7 +218,7 @@ watch(dateFrom,    applyFilters)
 watch(dateTo,      applyFilters)
 
 function applyFilters() {
-    router.get('/productos', {
+    router.get(ProductController.index.url(), {
         tipo:         typeStore.currentTypeId,
         search:       search.value || undefined,
         category_id:  categoryId.value ?? undefined,
@@ -235,7 +236,7 @@ function applyFilters() {
 }
 
 function goToPage(n: number) {
-    router.get('/productos', {
+    router.get(ProductController.index.url(), {
         tipo:         typeStore.currentTypeId,
         search:       search.value || undefined,
         category_id:  categoryId.value ?? undefined,
@@ -305,7 +306,7 @@ function openCreate() {
 function create() {
     createForm
         .transform(data => ({ ...data, product_type_id: typeStore.currentTypeId }))
-        .post('/productos', {
+        .post(ProductController.store.url(), {
             preserveScroll: true,
             onSuccess: () => {
                 createOpen.value = false
@@ -377,7 +378,7 @@ function update() {
         _page: props.products.meta.current_page,
         product_type_id: typeStore.currentTypeId,
     }))
-        .post(`/productos/${editingId.value}`, {
+        .post(ProductController.update.url(editingId.value!), {
             preserveScroll: true,
             onSuccess: () => {
                 editOpen.value = false
@@ -401,7 +402,7 @@ function confirmDelete(product: Product) {
 
 function destroy() {
     if (!deletingProduct.value) return
-    router.delete(`/productos/${deletingProduct.value.id}`, {
+    router.delete(ProductController.destroy.url(deletingProduct.value.id), {
         preserveScroll: true,
         onSuccess: () => {
             deleteOpen.value = false
@@ -442,7 +443,7 @@ function updateAvailability(product: Product, value: string) {
 }
 
 function doUpdateAvailability(product: Product, isAvailable: boolean, deactivateBundles: boolean) {
-    router.patch(`/productos/${product.id}/disponibilidad`, {
+    router.patch(ProductController.updateAvailability.url(product.id), {
         is_available:      isAvailable,
         deactivate_bundles: deactivateBundles,
     }, {

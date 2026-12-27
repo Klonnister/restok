@@ -7,6 +7,7 @@ import AppLayout from '@/layouts/app/AppLayout.vue'
 import StatCard from '@/components/StatCard.vue'
 import type { ProductType } from '@/types'
 import { usePermissions } from '@/composables/usePermissions'
+import ProductTypeController from '@/actions/App/Http/Controllers/ProductTypeController'
 
 defineOptions({ layout: AppLayout })
 
@@ -72,7 +73,7 @@ function openCreate() {
 }
 
 function create() {
-    createForm.post('/tipos-producto', {
+    createForm.post(ProductTypeController.store.url(), {
         preserveScroll: true,
         onSuccess: () => {
             createOpen.value = false
@@ -107,7 +108,7 @@ function openEdit(productType: ProductType) {
 
 function update() {
     if (!editingId.value) return
-    editForm.put(`/tipos-producto/${editingId.value}`, {
+    editForm.put(ProductTypeController.update.url(editingId.value!), {
         preserveScroll: true,
         onSuccess: () => {
             editOpen.value = false
@@ -131,7 +132,7 @@ function confirmDelete(productType: ProductType) {
 
 function destroy() {
     if (!deletingProductType.value) return
-    router.delete(`/tipos-producto/${deletingProductType.value.id}`, {
+    router.delete(ProductTypeController.destroy.url(deletingProductType.value.id), {
         preserveScroll: true,
         onSuccess: () => {
             deleteOpen.value = false

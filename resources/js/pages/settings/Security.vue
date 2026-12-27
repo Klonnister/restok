@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useForm, Link } from '@inertiajs/vue3'
 import AppLayout from '@/layouts/app/AppLayout.vue'
+import SecurityController from '@/actions/App/Http/Controllers/Settings/SecurityController'
 
 defineOptions({ layout: AppLayout })
 
@@ -11,7 +12,7 @@ const form = useForm({
 })
 
 function submit() {
-    form.put('/configuraciones/seguridad', {
+    form.put(SecurityController.update.url(), {
         onFinish: () => form.reset(),
     })
 }

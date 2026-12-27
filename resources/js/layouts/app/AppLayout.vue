@@ -31,7 +31,7 @@ const user = computed(() => page.props.auth?.user)
 
 const logoutForm = useForm({})
 function logout() {
-    logoutForm.post('/logout')
+    logoutForm.post('/admin/logout')
 }
 
 const colorMode = useColorMode()
@@ -60,7 +60,7 @@ const typeSelectItems = computed(() =>
 
 function switchType(id: number) {
     typeStore.setType(id)
-    const catalogPaths = ['/productos', '/categorias', '/marcas', '/combos']
+    const catalogPaths = ['/admin/productos', '/admin/categorias', '/admin/marcas', '/admin/combos']
     if (catalogPaths.some(p => window.location.pathname.startsWith(p))) {
         router.visit(`${window.location.pathname}?tipo=${id}`, { preserveState: false })
     }
@@ -69,18 +69,18 @@ function switchType(id: number) {
 // ─── Nav ──────────────────────────────────────────────────────────────────────
 
 const catalogItems = computed(() => [
-    ...(can('bundles.read') ? [{ label: 'Combos', path: '/combos', href: '/combos', icon: 'i-lucide-boxes' }] : []),
+    ...(can('bundles.read') ? [{ label: 'Combos', path: '/admin/combos', href: '/admin/combos', icon: 'i-lucide-boxes' }] : []),
 ])
 
 const productChildren = computed(() => [
     ...(can('categories.read') && currentType.value?.accepts_category !== false
-        ? [{ label: 'Categorías', path: '/categorias',     href: `/categorias?tipo=${currentTypeId.value}`,     icon: 'i-lucide-layers' }]
+        ? [{ label: 'Categorías', path: '/admin/categorias',     href: `/admin/categorias?tipo=${currentTypeId.value}`,     icon: 'i-lucide-layers' }]
         : []),
     ...(can('brands.read') && currentType.value?.accepts_brand !== false
-        ? [{ label: 'Marcas',     path: '/marcas',         href: `/marcas?tipo=${currentTypeId.value}`,         icon: 'i-lucide-tag'    }]
+        ? [{ label: 'Marcas',     path: '/admin/marcas',         href: `/admin/marcas?tipo=${currentTypeId.value}`,         icon: 'i-lucide-tag'    }]
         : []),
     ...(can('types.read')
-        ? [{ label: 'Tipos',      path: '/tipos-producto', href: '/tipos-producto', icon: 'i-lucide-folder' }]
+        ? [{ label: 'Tipos',      path: '/admin/tipos-producto', href: '/admin/tipos-producto', icon: 'i-lucide-folder' }]
         : []),
 ])
 
@@ -89,10 +89,10 @@ const staticGroups = computed(() => [
         label: 'Operaciones',
         items: [
             ...(can('orders.read')
-                ? [{ label: 'Pedidos', path: '/pedidos', href: '/pedidos', icon: 'i-lucide-shopping-cart' }]
+                ? [{ label: 'Pedidos', path: '/admin/pedidos', href: '/admin/pedidos', icon: 'i-lucide-shopping-cart' }]
                 : []),
-            ...(can('customers.read') ? [{ label: 'Clientes', path: '/clientes', href: '/clientes', icon: 'i-lucide-users' }] : []),
-            ...(can('coupons.read') ? [{ label: 'Cupones', path: '/cupones', href: '/cupones', icon: 'i-lucide-ticket-percent' }] : []),
+            ...(can('customers.read') ? [{ label: 'Clientes', path: '/admin/clientes', href: '/admin/clientes', icon: 'i-lucide-users' }] : []),
+            ...(can('coupons.read') ? [{ label: 'Cupones', path: '/admin/cupones', href: '/admin/cupones', icon: 'i-lucide-ticket-percent' }] : []),
         ],
     },
 ])
@@ -100,11 +100,11 @@ const staticGroups = computed(() => [
 const visibleStaticGroups = computed(() => staticGroups.value.filter(g => g.items.length > 0))
 
 const webChildren = computed(() => [
-    ...(can('schedule.read') ? [{ label: 'Horario', path: '/horario', href: '/horario', icon: 'i-lucide-clock' }] : []),
+    ...(can('schedule.read') ? [{ label: 'Horario', path: '/admin/horario', href: '/admin/horario', icon: 'i-lucide-clock' }] : []),
 ])
 
 const userChildren = [
-    { label: 'Roles', path: '/usuarios/roles', href: '/usuarios/roles', icon: 'i-lucide-shield-check' },
+    { label: 'Roles', path: '/admin/usuarios/roles', href: '/admin/usuarios/roles', icon: 'i-lucide-shield-check' },
 ]
 
 function isActive(path: string) {
@@ -112,16 +112,16 @@ function isActive(path: string) {
 }
 
 const isProductChildActive = computed(() =>
-    isActive('/categorias') || isActive('/marcas') || isActive('/tipos-producto')
+    isActive('/admin/categorias') || isActive('/admin/marcas') || isActive('/admin/tipos-producto')
 )
 
-const isUserChildActive = computed(() => isActive('/usuarios/roles'))
-const isWebChildActive  = computed(() => isActive('/horario'))
-const isIaActive        = computed(() => isActive('/ia'))
+const isUserChildActive = computed(() => isActive('/admin/usuarios/roles'))
+const isWebChildActive  = computed(() => isActive('/admin/horario'))
+const isIaActive        = computed(() => isActive('/admin/ia'))
 
 const iaChildren = computed(() => [
-    ...(can('ai.usage.read')     ? [{ label: 'Uso',       path: '/ia/uso',       href: '/ia/uso',       icon: 'i-lucide-activity'        }] : []),
-    { label: 'Plantillas', path: '/ia/templates', href: '/ia/templates', icon: 'i-lucide-layout-template' },
+    ...(can('ai.usage.read')     ? [{ label: 'Uso',       path: '/admin/ia/uso',       href: '/admin/ia/uso',       icon: 'i-lucide-activity'        }] : []),
+    { label: 'Plantillas', path: '/admin/ia/templates', href: '/admin/ia/templates', icon: 'i-lucide-layout-template' },
 ])
 
 const productsOpen    = ref(isProductChildActive.value)
@@ -197,9 +197,9 @@ watch(() => page.url, () => { mobileMenuOpen.value = false })
                             <div v-if="can('products.read')">
                                 <div class="relative">
                                     <a
-                                        :href="`/productos?tipo=${currentTypeId}`"
+                                        :href="`/admin/productos?tipo=${currentTypeId}`"
                                         class="flex items-center gap-3 px-3 py-2.5 pr-10 rounded text-sm transition-colors"
-                                        :class="isActive('/productos')
+                                        :class="isActive('/admin/productos')
                                             ? 'bg-zinc-900 text-white dark:bg-white dark:text-zinc-900'
                                             : 'rk-text-muted hover:rk-text-strong hover:bg-zinc-100 dark:hover:bg-zinc-800'"
                                     >
@@ -210,7 +210,7 @@ watch(() => page.url, () => { mobileMenuOpen.value = false })
                                         v-if="productChildren.length > 0"
                                         type="button"
                                         class="absolute right-0 top-0 h-full px-3 flex items-center rounded-r transition-colors"
-                                        :class="isActive('/productos')
+                                        :class="isActive('/admin/productos')
                                             ? 'text-white dark:text-zinc-900 hover:bg-white/10 dark:hover:bg-black/10'
                                             : 'rk-text-muted hover:rk-text-strong hover:bg-zinc-100 dark:hover:bg-zinc-800'"
                                         @click="mobileProdOpen = !mobileProdOpen"
@@ -270,7 +270,7 @@ watch(() => page.url, () => { mobileMenuOpen.value = false })
                             <div v-if="can('ai.text.create') || can('ai.image.create')">
                                 <div class="relative">
                                     <a
-                                        href="/ia"
+                                        href="/admin/ia"
                                         class="flex items-center gap-3 px-3 py-2.5 pr-10 rounded text-sm transition-colors"
                                         :class="isIaActive
                                             ? 'bg-zinc-900 text-white dark:bg-white dark:text-zinc-900'
@@ -317,9 +317,9 @@ watch(() => page.url, () => { mobileMenuOpen.value = false })
                             <div v-if="can('web.read')">
                                 <div class="relative">
                                     <a
-                                        href="/web"
+                                        href="/admin/web"
                                         class="flex items-center gap-3 px-3 py-2.5 pr-10 rounded text-sm transition-colors"
-                                        :class="isActive('/web')
+                                        :class="isActive('/admin/web')
                                             ? 'bg-zinc-900 text-white dark:bg-white dark:text-zinc-900'
                                             : 'rk-text-muted hover:rk-text-strong hover:bg-zinc-100 dark:hover:bg-zinc-800'"
                                     >
@@ -330,7 +330,7 @@ watch(() => page.url, () => { mobileMenuOpen.value = false })
                                         v-if="webChildren.length > 0"
                                         type="button"
                                         class="absolute right-0 top-0 h-full px-3 flex items-center rounded-r transition-colors"
-                                        :class="isActive('/web')
+                                        :class="isActive('/admin/web')
                                             ? 'text-white dark:text-zinc-900 hover:bg-white/10 dark:hover:bg-black/10'
                                             : 'rk-text-muted hover:rk-text-strong hover:bg-zinc-100 dark:hover:bg-zinc-800'"
                                         @click="mobileWebOpen = !mobileWebOpen"
@@ -359,9 +359,9 @@ watch(() => page.url, () => { mobileMenuOpen.value = false })
                                 <div>
                                     <div class="relative">
                                         <a
-                                            href="/usuarios"
+                                            href="/admin/usuarios"
                                             class="flex items-center gap-3 px-3 py-2.5 pr-10 rounded text-sm transition-colors"
-                                            :class="isActive('/usuarios')
+                                            :class="isActive('/admin/usuarios')
                                                 ? 'bg-zinc-900 text-white dark:bg-white dark:text-zinc-900'
                                                 : 'rk-text-muted hover:rk-text-strong hover:bg-zinc-100 dark:hover:bg-zinc-800'"
                                         >
@@ -372,7 +372,7 @@ watch(() => page.url, () => { mobileMenuOpen.value = false })
                                             v-if="can('roles.read')"
                                             type="button"
                                             class="absolute right-0 top-0 h-full px-3 flex items-center rounded-r transition-colors"
-                                            :class="isActive('/usuarios')
+                                            :class="isActive('/admin/usuarios')
                                                 ? 'text-white dark:text-zinc-900 hover:bg-white/10 dark:hover:bg-black/10'
                                                 : 'rk-text-muted hover:rk-text-strong hover:bg-zinc-100 dark:hover:bg-zinc-800'"
                                             @click="mobileUsersOpen = !mobileUsersOpen"
@@ -427,7 +427,7 @@ watch(() => page.url, () => { mobileMenuOpen.value = false })
         <aside class="w-56 rk-bg-elevated flex-col fixed inset-y-0 left-0 z-10 hidden lg:flex">
             <!-- Usuario -->
             <Link
-                href="/configuraciones/perfil"
+                href="/admin/configuraciones/perfil"
                 class="p-4 flex items-center gap-3 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors"
             >
                 <img src="/images/logos/logo-color.png" alt="Logo" class="h-10 w-auto shrink-0 object-contain scale-115" />
@@ -464,9 +464,9 @@ watch(() => page.url, () => { mobileMenuOpen.value = false })
                         <div v-if="can('products.read')">
                             <div class="relative">
                                 <a
-                                    :href="`/productos?tipo=${currentTypeId}`"
+                                    :href="`/admin/productos?tipo=${currentTypeId}`"
                                     class="flex items-center gap-2.5 px-3 py-2 pr-8 rounded text-sm transition-colors"
-                                    :class="isActive('/productos')
+                                    :class="isActive('/admin/productos')
                                         ? 'bg-zinc-900 text-white dark:bg-white dark:text-zinc-900'
                                         : 'rk-text-muted hover:rk-text-strong hover:bg-zinc-100 dark:hover:bg-zinc-800'"
                                 >
@@ -477,7 +477,7 @@ watch(() => page.url, () => { mobileMenuOpen.value = false })
                                     v-if="productChildren.length > 0"
                                     type="button"
                                     class="absolute right-0 top-0 h-full px-2.5 flex items-center rounded-r transition-colors"
-                                    :class="isActive('/productos')
+                                    :class="isActive('/admin/productos')
                                         ? 'text-white dark:text-zinc-900 hover:bg-white/10 dark:hover:bg-black/10'
                                         : 'rk-text-muted hover:rk-text-strong hover:bg-zinc-100 dark:hover:bg-zinc-800'"
                                     @click="toggleProducts"
@@ -545,7 +545,7 @@ watch(() => page.url, () => { mobileMenuOpen.value = false })
                         <div v-if="can('ai.text.create') || can('ai.image.create')">
                             <div class="relative">
                                 <a
-                                    href="/ia"
+                                    href="/admin/ia"
                                     class="flex items-center gap-2.5 px-3 py-2 pr-8 rounded text-sm transition-colors"
                                     :class="isIaActive
                                         ? 'bg-zinc-900 text-white dark:bg-white dark:text-zinc-900'
@@ -594,9 +594,9 @@ watch(() => page.url, () => { mobileMenuOpen.value = false })
                         <div v-if="can('web.read')">
                             <div class="relative">
                                 <a
-                                    href="/web"
+                                    href="/admin/web"
                                     class="flex items-center gap-2.5 px-3 py-2 pr-8 rounded text-sm transition-colors"
-                                    :class="isActive('/web')
+                                    :class="isActive('/admin/web')
                                         ? 'bg-zinc-900 text-white dark:bg-white dark:text-zinc-900'
                                         : 'rk-text-muted hover:rk-text-strong hover:bg-zinc-100 dark:hover:bg-zinc-800'"
                                 >
@@ -607,7 +607,7 @@ watch(() => page.url, () => { mobileMenuOpen.value = false })
                                     v-if="webChildren.length > 0"
                                     type="button"
                                     class="absolute right-0 top-0 h-full px-2.5 flex items-center rounded-r transition-colors"
-                                    :class="isActive('/web')
+                                    :class="isActive('/admin/web')
                                         ? 'text-white dark:text-zinc-900 hover:bg-white/10 dark:hover:bg-black/10'
                                         : 'rk-text-muted hover:rk-text-strong hover:bg-zinc-100 dark:hover:bg-zinc-800'"
                                     @click="toggleWeb"
@@ -636,9 +636,9 @@ watch(() => page.url, () => { mobileMenuOpen.value = false })
                             <div>
                                 <div class="relative">
                                     <a
-                                        href="/usuarios"
+                                        href="/admin/usuarios"
                                         class="flex items-center gap-2.5 px-3 py-2 pr-8 rounded text-sm transition-colors"
-                                        :class="isActive('/usuarios')
+                                        :class="isActive('/admin/usuarios')
                                             ? 'bg-zinc-900 text-white dark:bg-white dark:text-zinc-900'
                                             : 'rk-text-muted hover:rk-text-strong hover:bg-zinc-100 dark:hover:bg-zinc-800'"
                                     >
@@ -649,7 +649,7 @@ watch(() => page.url, () => { mobileMenuOpen.value = false })
                                         v-if="can('roles.read')"
                                         type="button"
                                         class="absolute right-0 top-0 h-full px-2.5 flex items-center rounded-r transition-colors"
-                                        :class="isActive('/usuarios')
+                                        :class="isActive('/admin/usuarios')
                                             ? 'text-white dark:text-zinc-900 hover:bg-white/10 dark:hover:bg-black/10'
                                             : 'rk-text-muted hover:rk-text-strong hover:bg-zinc-100 dark:hover:bg-zinc-800'"
                                         @click="toggleUsers"

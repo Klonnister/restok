@@ -12,6 +12,8 @@ import type { Bundle } from '@/types'
 import { usePermissions } from '@/composables/usePermissions'
 import { useAiImageStore } from '@/stores/aiImage'
 import { useAiStore } from '@/stores/ai'
+import BundleController from '@/actions/App/Http/Controllers/BundleController'
+import ProductController from '@/actions/App/Http/Controllers/ProductController'
 
 defineOptions({ layout: AppLayout })
 
@@ -26,7 +28,7 @@ const statusOptions = [
 ]
 
 function updateStatus(bundle: Bundle, value: string) {
-    router.patch(`/combos/${bundle.id}/estado`, { is_active: value === '1' }, {
+    router.patch(BundleController.updateStatus.url(bundle.id), { is_active: value === '1' }, {
         preserveScroll: true,
         onSuccess: () => toast.add({ title: 'Estado actualizado', color: 'success' }),
     })
@@ -174,7 +176,7 @@ watch(dateFrom,       applyFilters)
 watch(dateTo,         applyFilters)
 
 function applyFilters() {
-    router.get('/combos', {
+    router.get(BundleController.index.url(), {
         search:    search.value || undefined,
         is_active: isActiveFilter.value ?? undefined,
         on_sale:   onSale.value ?? undefined,
@@ -189,7 +191,7 @@ function applyFilters() {
 }
 
 function goToPage(n: number) {
-    router.get('/combos', {
+    router.get(BundleController.index.url(), {
         search:    search.value || undefined,
         is_active: isActiveFilter.value ?? undefined,
         on_sale:   onSale.value ?? undefined,
@@ -225,7 +227,7 @@ function scheduleSearch(excludeIds: number[]) {
     isSearching.value = true
     searchDebounce = setTimeout(async () => {
         try {
-            const res  = await fetch(`/api/productos/buscar?q=${encodeURIComponent(searchQuery.value)}`)
+            const res  = await fetch(ProductController.search.url({ query: { q: searchQuery.value } }))
             const data = await res.json() as ProductOption[]
             data.forEach(p => { productsCache.value[p.id] = p })
             searchResults.value = data.filter(p => !excludeIds.includes(p.id))
@@ -313,7 +315,7 @@ function removeFromCreate(index: number) {
 }
 
 function create() {
-    createForm.post('/combos', {
+    createForm.post(BundleController.store.url(), {
         preserveScroll: true,
         onSuccess: () => {
             createOpen.value = false
@@ -391,7 +393,7 @@ function update() {
         _method: 'put',
         _page: props.bundles.meta.current_page,
     }))
-        .post(`/combos/${editingId.value}`, {
+        .post(BundleController.update.url(editingId.value!), {
             preserveScroll: true,
             onSuccess: () => {
                 editOpen.value = false
@@ -415,7 +417,7 @@ function confirmDelete(bundle: Bundle) {
 
 function destroy() {
     if (!deletingBundle.value) return
-    router.delete(`/combos/${deletingBundle.value.id}`, {
+    router.delete(BundleController.destroy.url(deletingBundle.value.id), {
         preserveScroll: true,
         onSuccess: () => {
             deleteOpen.value = false

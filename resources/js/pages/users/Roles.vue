@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import { useForm, usePage, router } from '@inertiajs/vue3'
 import AppLayout from '@/layouts/app/AppLayout.vue'
 import PermissionMatrix from '@/components/PermissionMatrix.vue'
+import RoleController from '@/actions/App/Http/Controllers/RoleController'
 
 defineOptions({ layout: AppLayout })
 
@@ -55,7 +56,7 @@ function toggleCreate(permKey: string) {
 }
 
 function create() {
-    createForm.post('/usuarios/roles', {
+    createForm.post(RoleController.store.url(), {
         preserveScroll: true,
         onSuccess: () => { createOpen.value = false },
     })
@@ -92,7 +93,7 @@ function toggleEdit(permKey: string) {
 
 function save() {
     if (!editingRole.value) return
-    editForm.put(`/usuarios/roles/${editingRole.value.id}`, {
+    editForm.put(RoleController.update.url(editingRole.value.id), {
         preserveScroll: true,
         onSuccess: () => { editOpen.value = false },
     })
@@ -101,7 +102,7 @@ function save() {
 // ─── Eliminar ─────────────────────────────────────────────────────────────────
 
 function destroy(role: RoleData) {
-    router.delete(`/usuarios/roles/${role.id}`, { preserveScroll: true })
+    router.delete(RoleController.destroy.url(role.id), { preserveScroll: true })
 }
 
 // ─── Labels ───────────────────────────────────────────────────────────────────

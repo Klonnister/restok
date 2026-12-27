@@ -7,6 +7,7 @@ import AppLayout from '@/layouts/app/AppLayout.vue'
 import StatCard from '@/components/StatCard.vue'
 import type { Schedule, ClosedPeriod } from '@/types'
 import { usePermissions } from '@/composables/usePermissions'
+import ScheduleController from '@/actions/App/Http/Controllers/ScheduleController'
 
 defineOptions({ layout: AppLayout })
 
@@ -60,7 +61,7 @@ const scheduleForm = useForm({
 })
 
 function saveSchedule() {
-    scheduleForm.put('/horario', {
+    scheduleForm.put(ScheduleController.update.url(), {
         preserveScroll: true,
         onSuccess: () => toast.add({ title: 'Horario actualizado exitosamente', color: 'success' }),
     })
@@ -86,7 +87,7 @@ function openCreate() {
 }
 
 function create() {
-    createForm.post('/horario/cierres', {
+    createForm.post(ScheduleController.storeClosure.url(), {
         preserveScroll: true,
         onSuccess: () => {
             createOpen.value = false
@@ -123,7 +124,7 @@ function openEdit(period: ClosedPeriod) {
 
 function update() {
     if (!editingId.value) return
-    editForm.put(`/horario/cierres/${editingId.value}`, {
+    editForm.put(ScheduleController.updateClosure.url(editingId.value!), {
         preserveScroll: true,
         onSuccess: () => {
             editOpen.value = false
@@ -135,7 +136,7 @@ function update() {
 // ─── Eliminar cierre ──────────────────────────────────────────────────────────
 
 function destroy(period: ClosedPeriod) {
-    router.delete(`/horario/cierres/${period.id}`, {
+    router.delete(ScheduleController.destroyClosure.url(period.id), {
         preserveScroll: true,
         onSuccess: () => toast.add({ title: 'Cierre eliminado', color: 'neutral' }),
     })

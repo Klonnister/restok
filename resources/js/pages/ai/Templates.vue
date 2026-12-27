@@ -3,6 +3,7 @@ import { ref } from 'vue'
 import { useForm } from '@inertiajs/vue3'
 import { useToast } from '@nuxt/ui/composables/useToast'
 import AppLayout from '@/layouts/app/AppLayout.vue'
+import TemplateController from '@/actions/App/Http/Controllers/AI/TemplateController'
 
 defineOptions({ layout: AppLayout })
 
@@ -40,7 +41,7 @@ function confirmDelete(id: number) {
 
 function destroy() {
     if (!deleteId.value) return
-    useForm({}).delete(`/ia/templates/${deleteId.value}`, {
+    useForm({}).delete(TemplateController.destroy.url(deleteId.value!), {
         onSuccess: () => {
             deleteModal.value = false
             toast.add({ title: 'Plantilla eliminada', color: 'neutral' })

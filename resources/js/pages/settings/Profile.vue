@@ -2,6 +2,7 @@
 import { ref } from 'vue'
 import { useForm, usePage, Link } from '@inertiajs/vue3'
 import AppLayout from '@/layouts/app/AppLayout.vue'
+import ProfileController from '@/actions/App/Http/Controllers/Settings/ProfileController'
 import PhoneInput from '@/components/PhoneInput.vue'
 import ImageUpload from '@/components/ImageUpload.vue'
 
@@ -26,7 +27,7 @@ function submit() {
         ...data,
         _method: 'patch',
         ...(clearAvatar.value && !data.avatar ? { remove_avatar: '1' } : {}),
-    })).post('/configuraciones/perfil')
+    })).post(ProfileController.update.url())
 }
 </script>
 

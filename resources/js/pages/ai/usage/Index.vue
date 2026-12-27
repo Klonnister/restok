@@ -2,6 +2,7 @@
 import { ref } from 'vue'
 import { router, usePage } from '@inertiajs/vue3'
 import AppLayout from '@/layouts/app/AppLayout.vue'
+import UsageController from '@/actions/App/Http/Controllers/AI/UsageController'
 import type { AiRequest } from '@/types'
 
 const page = usePage<{ auth: { permissions: string[] } }>()
@@ -40,14 +41,14 @@ const startDate = ref(props.filters.start_date)
 const endDate   = ref(props.filters.end_date)
 
 function search() {
-    router.get('/ia/uso', { start_date: startDate.value, end_date: endDate.value }, {
+    router.get(UsageController.index.url(), { start_date: startDate.value, end_date: endDate.value }, {
         preserveState: true,
         preserveScroll: true,
     })
 }
 
 function goToPage(page: number) {
-    router.get('/ia/uso', {
+    router.get(UsageController.index.url(), {
         start_date: props.filters.start_date,
         end_date:   props.filters.end_date,
         page,

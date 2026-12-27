@@ -9,6 +9,7 @@ import PhoneInput from '@/components/PhoneInput.vue'
 import { parsePhoneNumber } from 'libphonenumber-js'
 import type { Customer } from '@/types'
 import { usePermissions } from '@/composables/usePermissions'
+import CustomerController from '@/actions/App/Http/Controllers/CustomerController'
 
 defineOptions({ layout: AppLayout })
 
@@ -111,7 +112,7 @@ const statusOptions = [
 ]
 
 function updateStatus(customer: Customer, value: string) {
-    router.patch(`/clientes/${customer.id}/estado`, { status: value }, {
+    router.patch(CustomerController.updateStatus.url(customer.id), { status: value }, {
         preserveScroll: true,
         onSuccess: () => toast.add({ title: 'Estado actualizado', color: 'success' }),
     })
@@ -160,7 +161,7 @@ watch(dateFrom,     applyFilters)
 watch(dateTo,       applyFilters)
 
 function applyFilters() {
-    router.get('/clientes', {
+    router.get(CustomerController.index.url(), {
         search:    search.value || undefined,
         status:    statusFilter.value ?? undefined,
         sort_by:   sortBy.value !== 'created_at' ? sortBy.value  : undefined,
@@ -172,7 +173,7 @@ function applyFilters() {
 }
 
 function goToPage(n: number) {
-    router.get('/clientes', {
+    router.get(CustomerController.index.url(), {
         search:    search.value || undefined,
         status:    statusFilter.value ?? undefined,
         sort_by:   sortBy.value !== 'created_at' ? sortBy.value  : undefined,
@@ -207,7 +208,7 @@ function openCreate() {
 }
 
 function create() {
-    createForm.post('/clientes', {
+    createForm.post(CustomerController.store.url(), {
         preserveScroll: true,
         onSuccess: () => {
             createOpen.value = false
@@ -251,7 +252,7 @@ function openEdit(customer: Customer) {
 
 function update() {
     if (!editingId.value) return
-    editForm.put(`/clientes/${editingId.value}`, {
+    editForm.put(CustomerController.update.url(editingId.value!), {
         preserveScroll: true,
         onSuccess: () => {
             editOpen.value = false
@@ -275,7 +276,7 @@ function confirmDelete(customer: Customer) {
 
 function destroy() {
     if (!deletingCustomer.value) return
-    router.delete(`/clientes/${deletingCustomer.value.id}`, {
+    router.delete(CustomerController.destroy.url(deletingCustomer.value.id), {
         preserveScroll: true,
         onSuccess: () => {
             deleteOpen.value = false

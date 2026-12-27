@@ -1,6 +1,9 @@
 import { defineStore } from 'pinia'
 import { computed, ref, watch } from 'vue'
 import type { AiModelOption, AiTemplate } from '@/types'
+import AiController from '@/actions/App/Http/Controllers/AI/AiController'
+import TextController from '@/actions/App/Http/Controllers/AI/TextController'
+import TemplateController from '@/actions/App/Http/Controllers/AI/TemplateController'
 
 export const useAiStore = defineStore('ai', () => {
     // ── Modal ──────────────────────────────────────────────────────────────────
@@ -83,7 +86,7 @@ export const useAiStore = defineStore('ai', () => {
         if (configLoaded.value) return
         configLoading.value = true
         try {
-            const res  = await fetch('/ia/config', {
+            const res  = await fetch(AiController.config.url(), {
                 headers: { 'Accept': 'application/json', 'X-CSRF-TOKEN': csrfToken(), 'X-Requested-With': 'XMLHttpRequest' },
             })
             const data = await res.json()
@@ -124,7 +127,7 @@ export const useAiStore = defineStore('ai', () => {
         response.value    = ''
 
         try {
-            const res = await fetch('/ia/texto', {
+            const res = await fetch(TextController.generate.url(), {
                 method:  'POST',
                 headers: {
                     'Content-Type':     'application/json',
@@ -159,7 +162,7 @@ export const useAiStore = defineStore('ai', () => {
         const raw  = prompt.value.trim()
         const name = raw.length > 60 ? raw.slice(0, 60) + '…' : raw
         try {
-            const res = await fetch('/ia/templates', {
+            const res = await fetch(TemplateController.store.url(), {
                 method: 'POST',
                 headers: {
                     'Content-Type':     'application/json',

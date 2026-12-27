@@ -8,6 +8,7 @@ import StatCard from '@/components/StatCard.vue'
 import ImageUpload from '@/components/ImageUpload.vue'
 import { usePermissions } from '@/composables/usePermissions'
 import { useProductTypeStore } from '@/stores/productType'
+import CategoryController from '@/actions/App/Http/Controllers/CategoryController'
 
 defineOptions({ layout: AppLayout })
 
@@ -21,7 +22,7 @@ const statusOptions = [
 ]
 
 function updateStatus(category: Category, value: string) {
-    router.patch(`/categorias/${category.id}/estado`, { is_active: value === '1' }, {
+    router.patch(CategoryController.updateStatus.url(category.id), { is_active: value === '1' }, {
         preserveScroll: true,
         onSuccess: () => toast.add({ title: 'Estado actualizado', color: 'success' }),
     })
@@ -152,7 +153,7 @@ watch(dateFrom,       applyFilters)
 watch(dateTo,         applyFilters)
 
 function applyFilters() {
-    router.get('/categorias', {
+    router.get(CategoryController.index.url(), {
         tipo:      typeStore.currentTypeId,
         search:    search.value || undefined,
         is_active: isActiveFilter.value ?? undefined,
@@ -165,7 +166,7 @@ function applyFilters() {
 }
 
 function goToPage(n: number) {
-    router.get('/categorias', {
+    router.get(CategoryController.index.url(), {
         tipo:      typeStore.currentTypeId,
         search:    search.value || undefined,
         is_active: isActiveFilter.value ?? undefined,
@@ -204,7 +205,7 @@ function openCreate() {
 function create() {
     createForm
         .transform(data => ({ ...data, product_type_id: typeStore.currentTypeId }))
-        .post('/categorias', {
+        .post(CategoryController.store.url(), {
             preserveScroll: true,
             onSuccess: () => {
                 createOpen.value = false
@@ -248,7 +249,7 @@ function update() {
         ...data,
         _method: 'put',
     }))
-        .post(`/categorias/${editingId.value}`, {
+        .post(CategoryController.update.url(editingId.value!), {
             preserveScroll: true,
             onSuccess: () => {
                 editOpen.value = false
@@ -274,7 +275,7 @@ function confirmDelete(category: Category) {
 
 function destroy() {
     if (!deletingCategory.value) return
-    router.delete(`/categorias/${deletingCategory.value.id}`, {
+    router.delete(CategoryController.destroy.url(deletingCategory.value.id), {
         preserveScroll: true,
         onSuccess: () => {
             deleteOpen.value       = false

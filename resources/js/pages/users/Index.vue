@@ -12,6 +12,7 @@ import AiImageModal from '@/components/AiImageModal.vue'
 import type { User } from '@/types'
 import { usePermissions } from '@/composables/usePermissions'
 import { useAiImageStore } from '@/stores/aiImage'
+import UserController from '@/actions/App/Http/Controllers/UserController'
 
 defineOptions({ layout: AppLayout })
 
@@ -140,7 +141,7 @@ watch(dateFrom,     applyFilters)
 watch(dateTo,       applyFilters)
 
 function applyFilters() {
-    router.get('/usuarios', {
+    router.get(UserController.index.url(), {
         search:    search.value || undefined,
         status:    filterStatus.value ?? undefined,
         role:      filterRole.value   ?? undefined,
@@ -153,7 +154,7 @@ function applyFilters() {
 }
 
 function goToPage(n: number) {
-    router.get('/usuarios', {
+    router.get(UserController.index.url(), {
         search:    search.value || undefined,
         status:    filterStatus.value ?? undefined,
         role:      filterRole.value   ?? undefined,
@@ -186,7 +187,7 @@ const roleOptions = computed(() =>
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
 function updateStatus(user: User, value: string) {
-    router.patch(`/usuarios/${user.id}/estado`, { status: value }, {
+    router.patch(UserController.updateStatus.url(user.id), { status: value }, {
         preserveScroll: true,
         onSuccess: () => toast.add({ title: 'Estado actualizado', color: 'success' }),
     })
@@ -252,7 +253,7 @@ function openCreate() {
 }
 
 function create() {
-    createForm.post('/usuarios', {
+    createForm.post(UserController.store.url(), {
         preserveScroll: true,
         onSuccess: () => {
             createOpen.value = false
@@ -305,7 +306,7 @@ function update() {
         ...data,
         _method: 'put',
         ...(editClearAvatar.value && !data.avatar ? { remove_avatar: '1' } : {}),
-    })).post(`/usuarios/${editingId.value}`, {
+    })).post(UserController.update.url(editingId.value!), {
         preserveScroll: true,
         onSuccess: () => {
             editOpen.value = false
@@ -329,7 +330,7 @@ function confirmDelete(user: User) {
 
 function destroy() {
     if (!deletingUser.value) return
-    router.delete(`/usuarios/${deletingUser.value.id}`, {
+    router.delete(UserController.destroy.url(deletingUser.value.id), {
         preserveScroll: true,
         onSuccess: () => {
             deleteOpen.value = false

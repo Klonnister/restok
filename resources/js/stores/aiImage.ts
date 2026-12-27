@@ -1,6 +1,9 @@
 import { defineStore } from 'pinia'
 import { computed, ref, watch } from 'vue'
 import type { AiModelOption, AiTemplate } from '@/types'
+import AiController from '@/actions/App/Http/Controllers/AI/AiController'
+import ImageController from '@/actions/App/Http/Controllers/AI/ImageController'
+import TemplateController from '@/actions/App/Http/Controllers/AI/TemplateController'
 
 export const useAiImageStore = defineStore('aiImage', () => {
     // ── Modal ──────────────────────────────────────────────────────────────────
@@ -72,7 +75,7 @@ export const useAiImageStore = defineStore('aiImage', () => {
         if (configLoaded.value) return
         configLoading.value = true
         try {
-            const res  = await fetch('/ia/config', {
+            const res  = await fetch(AiController.config.url(), {
                 headers: { 'Accept': 'application/json', 'X-CSRF-TOKEN': csrfToken(), 'X-Requested-With': 'XMLHttpRequest' },
             })
             const data = await res.json()
@@ -104,7 +107,7 @@ export const useAiImageStore = defineStore('aiImage', () => {
         const raw  = prompt.value.trim()
         const name = raw.length > 60 ? raw.slice(0, 60) + '…' : raw
         try {
-            const res = await fetch('/ia/templates', {
+            const res = await fetch(TemplateController.store.url(), {
                 method: 'POST',
                 headers: {
                     'Content-Type':     'application/json',
@@ -171,7 +174,7 @@ export const useAiImageStore = defineStore('aiImage', () => {
                 for (const [k, v] of Object.entries(paramValues.value)) {
                     formData.append(`params[${k}]`, String(v))
                 }
-                res = await fetch('/ia/imagen', {
+                res = await fetch(ImageController.generate.url(), {
                     method:  'POST',
                     headers: {
                         'Accept':           'application/json',
@@ -181,7 +184,7 @@ export const useAiImageStore = defineStore('aiImage', () => {
                     body: formData,
                 })
             } else {
-                res = await fetch('/ia/imagen', {
+                res = await fetch(ImageController.generate.url(), {
                     method:  'POST',
                     headers: {
                         'Content-Type':     'application/json',

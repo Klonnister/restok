@@ -9,6 +9,7 @@ import ImageUpload from '@/components/ImageUpload.vue'
 import type { Brand } from '@/types'
 import { usePermissions } from '@/composables/usePermissions'
 import { useProductTypeStore } from '@/stores/productType'
+import BrandController from '@/actions/App/Http/Controllers/BrandController'
 
 defineOptions({ layout: AppLayout })
 
@@ -22,7 +23,7 @@ const statusOptions = [
 ]
 
 function updateStatus(brand: Brand, value: string) {
-    router.patch(`/marcas/${brand.id}/estado`, { is_active: value === '1' }, {
+    router.patch(BrandController.updateStatus.url(brand.id), { is_active: value === '1' }, {
         preserveScroll: true,
         onSuccess: () => toast.add({ title: 'Estado actualizado', color: 'success' }),
     })
@@ -127,7 +128,7 @@ watch(dateFrom,       applyFilters)
 watch(dateTo,         applyFilters)
 
 function applyFilters() {
-    router.get('/marcas', {
+    router.get(BrandController.index.url(), {
         tipo:      typeStore.currentTypeId,
         search:    search.value || undefined,
         is_active: isActiveFilter.value ?? undefined,
@@ -140,7 +141,7 @@ function applyFilters() {
 }
 
 function goToPage(n: number) {
-    router.get('/marcas', {
+    router.get(BrandController.index.url(), {
         tipo:      typeStore.currentTypeId,
         search:    search.value || undefined,
         is_active: isActiveFilter.value ?? undefined,
@@ -178,7 +179,7 @@ function openCreate() {
 function create() {
     createForm
         .transform(data => ({ ...data, product_type_id: typeStore.currentTypeId }))
-        .post('/marcas', {
+        .post(BrandController.store.url(), {
             preserveScroll: true,
             onSuccess: () => {
                 createOpen.value = false
@@ -221,7 +222,7 @@ function update() {
         _method: 'put',
         ...(editClearImage.value && !data.image ? { remove_image: '1' } : {}),
     }))
-        .post(`/marcas/${editingId.value}`, {
+        .post(BrandController.update.url(editingId.value!), {
             preserveScroll: true,
             onSuccess: () => {
                 editOpen.value = false
@@ -245,7 +246,7 @@ function confirmDelete(brand: Brand) {
 
 function destroy() {
     if (!deletingBrand.value) return
-    router.delete(`/marcas/${deletingBrand.value.id}`, {
+    router.delete(BrandController.destroy.url(deletingBrand.value.id), {
         preserveScroll: true,
         onSuccess: () => {
             deleteOpen.value = false
@@ -575,11 +576,18 @@ function destroy() {
         <!-- ── Modal: Eliminar ───────────────────────────────────────────── -->
         <UModal v-model:open="deleteOpen" title="Eliminar marca">
             <template #body>
-                <p class="text-sm rk-text-muted">
-                    ¿Estás seguro de que deseas eliminar
-                    <span class="font-medium rk-text-strong">{{ deletingBrand?.name }}</span>?
-                    Esta acción no se puede deshacer.
-                </p>
+                <div class="space-y-3">
+                    <p class="text-sm rk-text-muted">
+                        ¿Estás seguro de que deseas eliminar
+                        <span class="font-medium rk-text-strong">{{ deletingBrand?.name }}</span>?
+                        Esta acción no se puede deshacer.
+                    </p>
+                    <p v-if="deletingBrand && deletingBrand.products_count > 0" class="text-sm text-amber-600 dark:text-amber-400">
+                        También se eliminarán
+                        <span class="font-medium">{{ deletingBrand.products_count }} producto{{ deletingBrand.products_count !== 1 ? 's' : '' }}</span>
+                        asociados a esta marca.
+                    </p>
+                </div>
             </template>
             <template #footer>
                 <div class="flex justify-end gap-2">

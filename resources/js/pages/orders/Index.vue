@@ -8,6 +8,11 @@ import StatCard from '@/components/StatCard.vue'
 import PhoneInput from '@/components/PhoneInput.vue'
 import type { Order } from '@/types'
 import { usePermissions } from '@/composables/usePermissions'
+import OrderController from '@/actions/App/Http/Controllers/OrderController'
+import ProductController from '@/actions/App/Http/Controllers/ProductController'
+import BundleController from '@/actions/App/Http/Controllers/BundleController'
+import CustomerController from '@/actions/App/Http/Controllers/CustomerController'
+import CouponController from '@/actions/App/Http/Controllers/CouponController'
 
 defineOptions({ layout: AppLayout })
 
@@ -134,7 +139,7 @@ watch(dateFrom,  applyFilters)
 watch(dateTo,    applyFilters)
 
 function applyFilters() {
-    router.get('/pedidos', {
+    router.get(OrderController.index.url(), {
         search:           search.value || undefined,
         status:           filterStatus.value      ?? undefined,
         fulfillment_type: filterFulfillment.value ?? undefined,
@@ -147,7 +152,7 @@ function applyFilters() {
 }
 
 function goToPage(n: number) {
-    router.get('/pedidos', {
+    router.get(OrderController.index.url(), {
         search:           search.value || undefined,
         status:           filterStatus.value      ?? undefined,
         fulfillment_type: filterFulfillment.value ?? undefined,
@@ -190,7 +195,7 @@ const statusColor: Record<string, string> = {
 }
 
 function updateStatus(order: Order, status: string) {
-    router.patch(`/pedidos/${order.id}/status`, { status }, {
+    router.patch(OrderController.updateStatus.url(order.id), { status }, {
         preserveScroll: true,
         onSuccess: () => toast.add({ title: 'Estado actualizado', color: 'success' }),
     })
@@ -214,7 +219,7 @@ const paymentStatusColor: Record<string, string> = {
 }
 
 function updatePayment(order: Order, paymentStatus: string, paymentMethod?: string | null) {
-    router.patch(`/pedidos/${order.id}/payment`, {
+    router.patch(OrderController.updatePayment.url(order.id), {
         payment_status: paymentStatus,
         payment_method: paymentMethod ?? order.payment_method,
     }, {
@@ -233,7 +238,7 @@ function confirmActivate(order: Order) {
 
 function reactivate() {
     if (! activatingOrder.value) { return }
-    router.patch(`/pedidos/${activatingOrder.value.id}/activate`, {}, {
+    router.patch(OrderController.activate.url(activatingOrder.value.id), {}, {
         preserveScroll: true,
         onSuccess: () => {
             activateOpen.value    = false
@@ -290,7 +295,7 @@ async function checkCoupon(
     setLoading(true)
     setError('')
     try {
-        const res  = await fetch(`/api/cupones/verificar?code=${encodeURIComponent(code)}`)
+        const res  = await fetch(CouponController.check.url({ query: { code } }))
         const data = await res.json() as { valid: boolean; message?: string; code?: string; discount?: number; discount_type?: 'percentage' | 'amount' }
         if (data.valid) {
             setVerified({ code: data.code!, discount: data.discount!, discount_type: data.discount_type! })
@@ -338,7 +343,7 @@ function scheduleSearch(excludeProductIds: number[]) {
     isSearching.value = true
     searchDebounce = setTimeout(async () => {
         try {
-            const res  = await fetch(`/api/productos/buscar?q=${encodeURIComponent(searchQuery.value)}`)
+            const res  = await fetch(ProductController.search.url({ query: { q: searchQuery.value } }))
             const data = await res.json() as ProductOption[]
             searchResults.value = data.filter(p => !excludeProductIds.includes(p.id))
         } finally { isSearching.value = false }
@@ -366,7 +371,7 @@ function scheduleBundleSearch(excludeIds: number[]) {
     isBundleSearching.value = true
     bundleDebounce = setTimeout(async () => {
         try {
-            const res  = await fetch(`/api/combos/buscar?q=${encodeURIComponent(bundleQuery.value)}`)
+            const res  = await fetch(BundleController.search.url({ query: { q: bundleQuery.value } }))
             const data = await res.json() as BundleOption[]
             bundleResults.value = data.filter(b => !excludeIds.includes(b.id))
         } finally { isBundleSearching.value = false }
@@ -428,7 +433,7 @@ function scheduleCustomerSearch() {
     isCustomerSearching.value = true
     customerSearchDebounce = setTimeout(async () => {
         try {
-            const res  = await fetch(`/api/clientes/buscar?q=${encodeURIComponent(customerSearchQuery.value)}`)
+            const res  = await fetch(CustomerController.search.url({ query: { q: customerSearchQuery.value } }))
             const data = await res.json() as SimpleCustomer[]
             customerResults.value = data
         } finally { isCustomerSearching.value = false }
@@ -540,7 +545,7 @@ function create() {
                 quantity:   i.quantity,
             })),
         }))
-        .post('/pedidos', {
+        .post(OrderController.store.url(), {
             preserveScroll: true,
             onSuccess: () => {
                 createOpen.value = false
@@ -569,7 +574,7 @@ function confirmDelete(order: Order) {
 
 function destroy() {
     if (!deletingOrder.value) return
-    router.delete(`/pedidos/${deletingOrder.value.id}`, {
+    router.delete(OrderController.destroy.url(deletingOrder.value.id), {
         preserveScroll: true,
         onSuccess: () => {
             deleteOpen.value = false
@@ -675,7 +680,7 @@ function update() {
                 quantity:   i.quantity,
             })),
         }))
-        .put(`/pedidos/${editingOrder.value.id}`, {
+        .put(OrderController.update.url(editingOrder.value.id), {
             preserveScroll: true,
             onSuccess: () => {
                 editOpen.value    = false
@@ -728,7 +733,7 @@ function fulfill() {
             payment_status:   data.payment_status || null,
             payment_method:   data.payment_method || null,
         }))
-        .patch(`/pedidos/${fulfillOrder.value.id}/fulfill`, {
+        .patch(OrderController.fulfill.url(fulfillOrder.value.id), {
             preserveScroll: true,
             onSuccess: () => {
                 fulfillOpen.value  = false

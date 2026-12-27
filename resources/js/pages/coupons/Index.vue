@@ -7,6 +7,7 @@ import AppLayout from '@/layouts/app/AppLayout.vue'
 import StatCard from '@/components/StatCard.vue'
 import type { Coupon } from '@/types'
 import { usePermissions } from '@/composables/usePermissions'
+import CouponController from '@/actions/App/Http/Controllers/CouponController'
 
 defineOptions({ layout: AppLayout })
 
@@ -113,7 +114,7 @@ watch(dateFrom,     applyFilters)
 watch(dateTo,       applyFilters)
 
 function applyFilters() {
-    router.get('/cupones', {
+    router.get(CouponController.index.url(), {
         search:    search.value || undefined,
         status:    statusFilter.value ?? undefined,
         sort_by:   sortBy.value !== 'created_at' ? sortBy.value  : undefined,
@@ -125,7 +126,7 @@ function applyFilters() {
 }
 
 function goToPage(n: number) {
-    router.get('/cupones', {
+    router.get(CouponController.index.url(), {
         search:    search.value || undefined,
         status:    statusFilter.value ?? undefined,
         sort_by:   sortBy.value !== 'created_at' ? sortBy.value  : undefined,
@@ -171,7 +172,7 @@ const statusOptions = [
 ]
 
 function updateStatus(coupon: Coupon, value: string) {
-    router.patch(`/cupones/${coupon.id}/estado`, {}, {
+    router.patch(CouponController.updateStatus.url(coupon.id), {}, {
         preserveScroll: true,
         onSuccess: () => {
             toast.add({ title: value === '1' ? 'Cupón activado' : 'Cupón desactivado', color: 'success' })
@@ -212,7 +213,7 @@ function openCreate() {
 }
 
 function create() {
-    createForm.post('/cupones', {
+    createForm.post(CouponController.store.url(), {
         preserveScroll: true,
         onSuccess: () => {
             createOpen.value = false
@@ -253,7 +254,7 @@ function openEdit(coupon: Coupon) {
 
 function update() {
     if (!editingCoupon.value) return
-    editForm.put(`/cupones/${editingCoupon.value.id}`, {
+    editForm.put(CouponController.update.url(editingCoupon.value.id), {
         preserveScroll: true,
         onSuccess: () => {
             editOpen.value = false
@@ -277,7 +278,7 @@ function confirmDelete(coupon: Coupon) {
 
 function destroy() {
     if (!deletingCoupon.value) return
-    router.delete(`/cupones/${deletingCoupon.value.id}`, {
+    router.delete(CouponController.destroy.url(deletingCoupon.value.id), {
         preserveScroll: true,
         onSuccess: () => {
             deleteOpen.value     = false
