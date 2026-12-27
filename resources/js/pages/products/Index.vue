@@ -391,6 +391,18 @@ function update() {
         })
 }
 
+// ─── Ver detalle ──────────────────────────────────────────────────────────────
+
+const detailOpen    = ref(false)
+const detailProduct = ref<Product | null>(null)
+const detailStep    = ref(0)
+
+function openDetail(product: Product) {
+    detailProduct.value = product
+    detailStep.value    = 0
+    detailOpen.value    = true
+}
+
 // ─── Eliminar ─────────────────────────────────────────────────────────────────
 
 const deleteOpen    = ref(false)
@@ -658,6 +670,7 @@ function doUpdateAvailability(product: Product, isAvailable: boolean, deactivate
                         <td class="px-4 py-3 rk-text-muted text-sm">{{ formatDate(product.created_at) }}</td>
                         <td class="px-4 py-3 text-right">
                             <div class="flex items-center justify-end gap-1">
+                                <UButton icon="i-lucide-eye" size="xs" color="neutral" variant="ghost" @click="openDetail(product)" />
                                 <UButton v-if="can('products.update')" icon="i-lucide-pencil" size="xs" color="neutral" variant="ghost" @click="openEdit(product)" />
                                 <UButton v-if="can('products.delete')" icon="i-lucide-trash-2" size="xs" color="error" variant="ghost" @click="confirmDelete(product)" />
                             </div>
@@ -715,6 +728,7 @@ function doUpdateAvailability(product: Product, isAvailable: boolean, deactivate
                         </div>
 
                         <div class="absolute top-2 right-2 z-10 flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                            <UButton icon="i-lucide-eye" size="xs" color="neutral" variant="solid" @click="openDetail(product)" />
                             <UButton v-if="can('products.update')" icon="i-lucide-pencil" size="xs" color="neutral" variant="solid" @click="openEdit(product)" />
                             <UButton v-if="can('products.delete')" icon="i-lucide-trash-2" size="xs" color="error" variant="solid" @click="confirmDelete(product)" />
                         </div>
@@ -942,6 +956,109 @@ function doUpdateAvailability(product: Product, isAvailable: boolean, deactivate
 
                         <UButton v-if="editStep === 0" icon="i-lucide-arrow-right" trailing color="neutral" variant="solid" :disabled="!editStep0Valid" @click="editStep = 1">Continuar</UButton>
                         <UButton v-else color="neutral" variant="solid" :loading="editForm.processing" @click="update">Guardar</UButton>
+                    </div>
+                </div>
+            </template>
+        </USlideover>
+
+        <!-- ── Slideover: Ver detalle ───────────────────────────────────── -->
+        <USlideover v-model:open="detailOpen" :side="slideoverSide" :ui="slideoverUi">
+            <template #content>
+                <div v-if="detailProduct" class="flex flex-1 min-h-0 flex-col">
+                    <div class="flex items-center justify-between px-6 py-4 border-b rk-border-muted">
+                        <div>
+                            <h2 class="text-base font-semibold rk-text-strong">{{ detailProduct.name }}</h2>
+                            <p class="mt-0.5 text-xs rk-text-muted">Registrado el {{ formatDate(detailProduct.created_at) }}</p>
+                        </div>
+                        <UButton icon="i-lucide-x" variant="ghost" size="sm" @click="detailOpen = false" />
+                    </div>
+
+                    <div class="flex-1 overflow-y-auto px-6 py-5">
+                        <UStepper v-model="detailStep" :items="productStepItems" color="neutral" :linear="false" size="xs" class="w-full mb-6" />
+
+                        <Transition name="fade" mode="out-in">
+                        <!-- Step 0: General -->
+                        <div v-if="detailStep === 0" key="detail-step-0" class="space-y-5">
+
+                            <!-- Campos -->
+                            <div class="space-y-3">
+                                <div class="flex items-center justify-between">
+                                    <span class="text-xs font-semibold uppercase tracking-wider rk-text-muted">Nombre</span>
+                                    <span class="text-sm rk-text-strong">{{ detailProduct.name }}</span>
+                                </div>
+
+                                <div v-if="acceptsCategory" class="flex items-center justify-between">
+                                    <span class="text-xs font-semibold uppercase tracking-wider rk-text-muted">Categoría</span>
+                                    <span class="text-sm rk-text-strong">{{ detailProduct.category?.name ?? '—' }}</span>
+                                </div>
+
+                                <div v-if="acceptsBrand" class="flex items-center justify-between">
+                                    <span class="text-xs font-semibold uppercase tracking-wider rk-text-muted">Marca</span>
+                                    <span class="text-sm rk-text-strong">{{ detailProduct.brand?.name ?? '—' }}</span>
+                                </div>
+
+                                <div class="flex items-center justify-between">
+                                    <span class="text-xs font-semibold uppercase tracking-wider rk-text-muted">Precio</span>
+                                    <span class="text-sm rk-text-strong">Q{{ detailProduct.price.toFixed(2) }}</span>
+                                </div>
+
+                                <div v-if="detailProduct.sale_price" class="flex items-center justify-between">
+                                    <span class="text-xs font-semibold uppercase tracking-wider rk-text-muted">Precio oferta</span>
+                                    <div class="flex items-center gap-2">
+                                        <span class="text-sm font-semibold text-green-600 dark:text-green-400">Q{{ detailProduct.sale_price.toFixed(2) }}</span>
+                                        <UBadge v-if="detailProduct.sale_percentage" color="success" variant="subtle" size="xs">-{{ Math.round(detailProduct.sale_percentage) }}%</UBadge>
+                                    </div>
+                                </div>
+
+                                <div class="flex items-center justify-between">
+                                    <span class="text-xs font-semibold uppercase tracking-wider rk-text-muted">Disponible</span>
+                                    <UBadge :color="availabilityColor(detailProduct.is_available)" variant="subtle" size="sm">
+                                        {{ detailProduct.is_available ? 'Disponible' : 'No disponible' }}
+                                    </UBadge>
+                                </div>
+                            </div>
+
+                            <!-- Combos -->
+                            <div v-if="detailProduct.active_bundles.length > 0">
+                                <p class="mb-2 text-xs font-semibold uppercase tracking-wider rk-text-muted">Incluido en combos</p>
+                                <div class="space-y-1.5">
+                                    <div
+                                        v-for="bundle in detailProduct.active_bundles"
+                                        :key="bundle.id"
+                                        class="flex items-center gap-2 rounded border px-3 py-2 rk-border-card text-sm rk-text-strong"
+                                    >
+                                        <UIcon name="i-lucide-boxes" class="h-3.5 w-3.5 shrink-0 rk-text-muted" />
+                                        {{ bundle.name }}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Step 1: Descripción -->
+                        <div v-else key="detail-step-1" class="space-y-5">
+                            <div v-if="detailProduct.image_url" class="overflow-hidden rounded-lg">
+                                <img :src="detailProduct.image_url" :alt="detailProduct.name" class="w-full object-cover" />
+                            </div>
+
+                            <div>
+                                <p class="mb-2 text-xs font-semibold uppercase tracking-wider rk-text-muted">Descripción</p>
+                                <div
+                                    v-if="detailProduct.description"
+                                    class="prose prose-sm dark:prose-invert max-w-none text-sm rk-text-strong"
+                                    v-html="detailProduct.description"
+                                />
+                                <p v-else class="text-sm rk-text-muted italic">Sin descripción.</p>
+                            </div>
+                        </div>
+                        </Transition>
+                    </div>
+
+                    <div class="flex justify-between gap-2 px-6 py-4 border-t rk-border-muted">
+                        <UButton v-if="detailStep === 0" variant="ghost" color="neutral" @click="detailOpen = false">Cerrar</UButton>
+                        <UButton v-else icon="i-lucide-arrow-left" color="neutral" variant="outline" @click="detailStep = 0">Regresar</UButton>
+
+                        <UButton v-if="detailStep === 0" icon="i-lucide-arrow-right" trailing color="neutral" variant="solid" @click="detailStep = 1">Continuar</UButton>
+                        <UButton v-else color="neutral" variant="ghost" @click="detailOpen = false">Cerrar</UButton>
                     </div>
                 </div>
             </template>
