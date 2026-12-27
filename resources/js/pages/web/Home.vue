@@ -57,7 +57,7 @@ defineProps<{
     </section>
 
     <!-- Categorías -->
-    <section v-if="categories.length" class="py-12 px-4 sm:px-6 lg:px-8 bg-zinc-50 dark:bg-zinc-900/50">
+    <section v-if="categories.length" class="mt-8 mb-8 px-4 sm:px-6 lg:px-8 bg-zinc-50 dark:bg-zinc-900/50">
         <h2 class="text-lg font-semibold text-zinc-800 dark:text-zinc-200 mb-6">
             Categorías
         </h2>
@@ -65,11 +65,10 @@ defineProps<{
             <UCarousel
                 v-slot="{ item }: { item: Category }"
                 loop
-                arrows
                 align="start"
-                :autoplay="{ delay: 3500, stopOnInteraction: false, stopOnMouseEnter: true }"
+                :autoplay="{ delay: 3500, stopOnInteraction: true, stopOnMouseEnter: true }"
                 :items="categories"
-                :ui="{ item: 'basis-1/4 sm:basis-1/6 lg:basis-1/8', viewport: 'overflow-hidden pt-1' }"
+                :ui="{ item: 'basis-1/3 sm:basis-1/6 lg:basis-1/8', viewport: 'overflow-hidden pt-1' }"
             >
                 <Link
                     :href="`/categorias/${item.slug}`"
@@ -79,11 +78,11 @@ defineProps<{
                         v-if="item.image_url"
                         :src="item.image_url"
                         :alt="item.name"
-                        class="w-16 h-16 rounded-full object-cover ring-2 ring-zinc-100 dark:ring-zinc-800 transition-opacity hover:opacity-80"
+                        class="w-20 sm:w-22 h-20 sm:h-22 rounded-full object-cover ring-2 ring-zinc-100 dark:ring-zinc-800 transition-opacity hover:opacity-80"
                     />
                     <div
                         v-else
-                        class="w-16 h-16 rounded-full bg-zinc-100 dark:bg-zinc-800 flex items-center justify-center ring-2 ring-zinc-200 dark:ring-zinc-700"
+                        class="w-20 sm:w-22 h-20 sm:h-22 rounded-full bg-zinc-100 dark:bg-zinc-800 flex items-center justify-center ring-2 ring-zinc-200 dark:ring-zinc-700"
                     >
                         <span class="text-zinc-500 dark:text-zinc-400 font-semibold text-lg">
                             {{ item.name[0] }}
@@ -98,7 +97,7 @@ defineProps<{
     </section>
 
     <!-- Marcas -->
-    <section v-if="brands.length" class="py-12 px-4 sm:px-6 lg:px-8">
+    <section v-if="brands.length" class="mb-8 px-4 sm:px-6 lg:px-8">
         <h2 class="text-lg font-semibold text-zinc-800 dark:text-zinc-200 mb-6">
             Marcas
         </h2>
@@ -106,26 +105,27 @@ defineProps<{
         <UCarousel
             v-slot="{ item }: { item: Brand }"
             loop
-            arrows
             align="start"
-            :autoplay="{ delay: 3500, stopOnInteraction: false, stopOnMouseEnter: true }"
+            :autoplay="{ delay: 3500, stopOnInteraction: true, stopOnMouseEnter: true }"
             :items="brands"
-            :ui="{ item: 'basis-1/4 sm:basis-1/6 lg:basis-1/8', viewport: 'overflow-hidden pt-1' }"
+            :ui="{ item: 'basis-1/3 sm:basis-1/4 lg:basis-1/6 2xl:basis-1/7', viewport: 'overflow-hidden pt-1' }"
         >
-            <div class="flex flex-col items-center gap-2 px-3">
-                <img
-                    v-if="item.logo_url"
-                    :src="item.logo_url"
-                    :alt="item.name"
-                    class="w-16 h-16 rounded-full object-cover ring-2 ring-zinc-100 dark:ring-zinc-800"
-                />
-                <div
-                    v-else
-                    class="w-16 h-16 rounded-full bg-zinc-100 dark:bg-zinc-800 flex items-center justify-center ring-2 ring-zinc-200 dark:ring-zinc-700"
-                >
-                    <span class="text-zinc-500 dark:text-zinc-400 font-semibold text-lg">
-                        {{ item.name[0] }}
-                    </span>
+            <div class="flex flex-col gap-2 px-2">
+                <div class="aspect-5/3 overflow-hidden rounded-lg bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700">
+                    <img
+                        v-if="item.logo_url"
+                        :src="item.logo_url"
+                        :alt="item.name"
+                        class="w-full h-full object-cover object-center"
+                    />
+                    <div
+                        v-else
+                        class="w-full h-full flex items-center justify-center"
+                    >
+                        <span class="text-zinc-500 dark:text-zinc-400 font-semibold text-lg">
+                            {{ item.name[0] }}
+                        </span>
+                    </div>
                 </div>
                 <span class="text-xs text-center text-zinc-600 dark:text-zinc-400 truncate w-full">
                     {{ item.name }}
@@ -136,7 +136,7 @@ defineProps<{
     </section>
 
     <!-- Productos -->
-    <section v-if="products.length" class="py-12 px-4 sm:px-6 lg:px-8">
+    <section v-if="products.length" class="mb-8 px-4 sm:px-6 lg:px-8">
         <h2 class="text-lg font-semibold text-zinc-800 dark:text-zinc-200 mb-6">
             Productos
         </h2>
@@ -145,7 +145,7 @@ defineProps<{
             loop
             arrows
             align="start"
-            :autoplay="{ delay: 3500, stopOnInteraction: false, stopOnMouseEnter: true }"
+            :autoplay="{ delay: 3500, stopOnInteraction: true, stopOnMouseEnter: true }"
             :items="products"
             :ui="{ item: 'basis-1/2 sm:basis-1/3 lg:basis-1/4' }"
         >
