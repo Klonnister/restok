@@ -99,6 +99,8 @@ const staticGroups = computed(() => [
 
 const visibleStaticGroups = computed(() => staticGroups.value.filter(g => g.items.length > 0))
 
+const hasConfigItems = computed(() => can('web.read') || can('users.read'))
+
 const webChildren = computed(() => [
     ...(can('schedule.read') ? [{ label: 'Horario', path: '/admin/horario', href: '/admin/horario', icon: 'i-lucide-clock' }] : []),
 ])
@@ -309,7 +311,7 @@ watch(() => page.url, () => { mobileMenuOpen.value = false })
                     </div>
 
                     <!-- Configuración -->
-                    <div>
+                    <div v-if="hasConfigItems">
                         <p class="px-2 pb-1.5 text-[10px] font-semibold uppercase tracking-wider rk-text-muted border-b rk-border-muted mb-1.5">Configuración</p>
                         <div class="space-y-0.5">
 
@@ -584,7 +586,7 @@ watch(() => page.url, () => { mobileMenuOpen.value = false })
                 </div>
 
                 <!-- Configuración -->
-                <div>
+                <div v-if="hasConfigItems">
                     <p class="px-3 pb-1 text-[10px] font-semibold uppercase tracking-wider rk-text-muted border-b rk-border-muted mb-1">
                         Configuración
                     </p>

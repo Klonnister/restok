@@ -264,6 +264,16 @@ function update() {
     })
 }
 
+// ─── Ver detalle ──────────────────────────────────────────────────────────────
+
+const detailOpen     = ref(false)
+const detailCustomer = ref<Customer | null>(null)
+
+function openDetail(customer: Customer) {
+    detailCustomer.value = customer
+    detailOpen.value     = true
+}
+
 // ─── Eliminar ─────────────────────────────────────────────────────────────────
 
 const deleteOpen       = ref(false)
@@ -460,6 +470,7 @@ function destroy() {
                             <td class="px-4 py-3 rk-text-muted text-sm">{{ formatDate(customer.created_at) }}</td>
                             <td class="px-4 py-3 text-right">
                                 <div class="flex items-center justify-end gap-1">
+                                    <UButton icon="i-lucide-eye" size="xs" color="neutral" variant="ghost" @click="openDetail(customer)" />
                                     <UButton v-if="can('customers.update')" icon="i-lucide-pencil" size="xs" color="neutral" variant="ghost" @click="openEdit(customer)" />
                                     <UButton v-if="can('customers.delete')" icon="i-lucide-trash-2" size="xs" color="error" variant="ghost" @click="confirmDelete(customer)" />
                                 </div>
@@ -498,6 +509,7 @@ function destroy() {
                             <p class="truncate font-semibold rk-text-strong">{{ customer.name }}</p>
                         </div>
                         <div class="flex shrink-0 gap-1 opacity-0 transition-opacity group-hover:opacity-100">
+                            <UButton icon="i-lucide-eye" size="xs" color="neutral" variant="ghost" @click="openDetail(customer)" />
                             <UButton v-if="can('customers.update')" icon="i-lucide-pencil" size="xs" color="neutral" variant="ghost" @click="openEdit(customer)" />
                             <UButton v-if="can('customers.delete')" icon="i-lucide-trash-2" size="xs" color="error" variant="ghost" @click="confirmDelete(customer)" />
                         </div>
@@ -653,6 +665,83 @@ function destroy() {
                     <div class="flex justify-end gap-2 border-t px-6 py-4 rk-border-muted">
                         <UButton variant="ghost" color="neutral" @click="editOpen = false">Cancelar</UButton>
                         <UButton color="neutral" variant="solid" :disabled="!editValid" :loading="editForm.processing" @click="update">Guardar</UButton>
+                    </div>
+                </div>
+            </template>
+        </USlideover>
+
+        <!-- ── Slideover: Ver detalle ───────────────────────────────────── -->
+        <USlideover v-model:open="detailOpen" :side="slideoverSide" :ui="slideoverUi">
+            <template #content>
+                <div v-if="detailCustomer" class="flex flex-1 min-h-0 flex-col">
+                    <div class="flex items-center justify-between border-b px-6 py-4 rk-border-muted">
+                        <div class="flex items-center gap-3">
+                            <div
+                                class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-bold text-white"
+                                :style="getAvatarStyle(detailCustomer)"
+                            >
+                                {{ getInitials(detailCustomer.name) }}
+                            </div>
+                            <div>
+                                <h2 class="text-base font-semibold rk-text-strong">{{ detailCustomer.name }}</h2>
+                                <p class="mt-0.5 text-xs rk-text-muted">Registrado el {{ formatDate(detailCustomer.created_at) }}</p>
+                            </div>
+                        </div>
+                        <UButton icon="i-lucide-x" variant="ghost" size="sm" @click="detailOpen = false" />
+                    </div>
+
+                    <div class="flex-1 overflow-y-auto px-6 py-5 space-y-5">
+                        <!-- Campos horizontales -->
+                        <div class="space-y-3">
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs font-semibold uppercase tracking-wider rk-text-muted">Nombre</span>
+                                <span class="text-sm rk-text-strong">{{ detailCustomer.name }}</span>
+                            </div>
+
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs font-semibold uppercase tracking-wider rk-text-muted">Teléfono</span>
+                                <span class="text-sm rk-text-strong">{{ formatPhone(detailCustomer.phone) }}</span>
+                            </div>
+
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs font-semibold uppercase tracking-wider rk-text-muted">Email</span>
+                                <span class="text-sm rk-text-strong">{{ detailCustomer.email ?? '—' }}</span>
+                            </div>
+
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs font-semibold uppercase tracking-wider rk-text-muted">Estado</span>
+                                <UBadge :color="detailCustomer.status === 'active' ? 'success' : 'error'" variant="subtle" size="sm">
+                                    {{ detailCustomer.status === 'active' ? 'Activo' : 'Bloqueado' }}
+                                </UBadge>
+                            </div>
+
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs font-semibold uppercase tracking-wider rk-text-muted">Pedidos</span>
+                                <UBadge v-if="detailCustomer.orders_count > 0" color="info" variant="subtle" size="sm">
+                                    {{ detailCustomer.orders_count }} {{ detailCustomer.orders_count === 1 ? 'pedido' : 'pedidos' }}
+                                </UBadge>
+                                <span v-else class="text-sm rk-text-muted">—</span>
+                            </div>
+
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs font-semibold uppercase tracking-wider rk-text-muted">Color de avatar</span>
+                                <div class="flex items-center gap-2">
+                                    <div class="h-5 w-8 rounded" :style="getAvatarStyle(detailCustomer)" />
+                                    <span class="font-mono text-xs rk-text-muted">{{ detailCustomer.bg_color ?? '—' }}</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Notas al fondo como bloque -->
+                        <div>
+                            <p class="mb-2 text-xs font-semibold uppercase tracking-wider rk-text-muted">Notas</p>
+                            <p v-if="detailCustomer.notes" class="text-sm rk-text-strong whitespace-pre-wrap">{{ detailCustomer.notes }}</p>
+                            <p v-else class="text-sm rk-text-muted italic">Sin notas.</p>
+                        </div>
+                    </div>
+
+                    <div class="flex justify-end border-t px-6 py-4 rk-border-muted">
+                        <UButton color="neutral" variant="ghost" @click="detailOpen = false">Cerrar</UButton>
                     </div>
                 </div>
             </template>

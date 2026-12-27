@@ -406,6 +406,18 @@ function update() {
         })
 }
 
+// ─── Ver detalle ──────────────────────────────────────────────────────────────
+
+const detailOpen   = ref(false)
+const detailBundle = ref<Bundle | null>(null)
+const detailStep   = ref(0)
+
+function openDetail(bundle: Bundle) {
+    detailBundle.value = bundle
+    detailStep.value   = 0
+    detailOpen.value   = true
+}
+
 // ─── Eliminar ─────────────────────────────────────────────────────────────────
 
 const deleteOpen   = ref(false)
@@ -552,6 +564,7 @@ function destroy() {
                         <td class="px-4 py-3 rk-text-muted text-sm">{{ formatDate(bundle.created_at) }}</td>
                         <td class="px-4 py-3 text-right">
                             <div class="flex items-center justify-end gap-1">
+                                <UButton icon="i-lucide-eye" size="xs" color="neutral" variant="ghost" @click="openDetail(bundle)" />
                                 <UButton v-if="can('bundles.update')" icon="i-lucide-pencil" size="xs" color="neutral" variant="ghost" @click="openEdit(bundle)" />
                                 <UButton v-if="can('bundles.delete')" icon="i-lucide-trash-2" size="xs" color="error" variant="ghost" @click="confirmDelete(bundle)" />
                             </div>
@@ -589,6 +602,7 @@ function destroy() {
                             </UBadge>
                         </div>
                         <div class="absolute right-2 top-2 z-10 flex gap-1 opacity-0 transition-opacity group-hover:opacity-100">
+                            <UButton icon="i-lucide-eye" size="xs" color="neutral" variant="solid" @click="openDetail(bundle)" />
                             <UButton v-if="can('bundles.update')" icon="i-lucide-pencil" size="xs" color="neutral" variant="solid" @click="openEdit(bundle)" />
                             <UButton v-if="can('bundles.delete')" icon="i-lucide-trash-2" size="xs" color="error" variant="solid" @click="confirmDelete(bundle)" />
                         </div>
@@ -1016,6 +1030,109 @@ function destroy() {
 
                         <UButton v-if="editStep === 0" icon="i-lucide-arrow-right" trailing color="neutral" variant="solid" :disabled="!editForm.name || !editForm.price" @click="editStep = 1">Continuar</UButton>
                         <UButton v-else color="neutral" variant="solid" :loading="editForm.processing" @click="update">Guardar</UButton>
+                    </div>
+                </div>
+            </template>
+        </USlideover>
+
+        <!-- ── Slideover: Ver detalle ───────────────────────────────────── -->
+        <USlideover v-model:open="detailOpen" :side="slideoverSide" :ui="slideoverUi">
+            <template #content>
+                <div v-if="detailBundle" class="flex flex-1 min-h-0 flex-col">
+                    <div class="flex items-center justify-between border-b px-6 py-4 rk-border-muted">
+                        <div>
+                            <h2 class="text-base font-semibold rk-text-strong">{{ detailBundle.name }}</h2>
+                            <p class="mt-0.5 text-xs rk-text-muted">Registrado el {{ formatDate(detailBundle.created_at) }}</p>
+                        </div>
+                        <UButton icon="i-lucide-x" variant="ghost" size="sm" @click="detailOpen = false" />
+                    </div>
+
+                    <div class="flex-1 overflow-y-auto px-6 py-5">
+                        <UStepper v-model="detailStep" :items="bundleStepItems" color="neutral" :linear="false" size="xs" class="w-full mb-6" />
+
+                        <Transition name="fade" mode="out-in">
+                        <!-- Step 0: General + Productos -->
+                        <div v-if="detailStep === 0" key="detail-step-0" class="space-y-5">
+
+                            <!-- Campos generales -->
+                            <div class="space-y-3">
+                                <div class="flex items-center justify-between">
+                                    <span class="text-xs font-semibold uppercase tracking-wider rk-text-muted">Nombre</span>
+                                    <span class="text-sm rk-text-strong">{{ detailBundle.name }}</span>
+                                </div>
+
+                                <div class="flex items-center justify-between">
+                                    <span class="text-xs font-semibold uppercase tracking-wider rk-text-muted">Precio</span>
+                                    <span class="text-sm rk-text-strong">{{ formatPrice(detailBundle.price) }}</span>
+                                </div>
+
+                                <div v-if="detailBundle.sale_price" class="flex items-center justify-between">
+                                    <span class="text-xs font-semibold uppercase tracking-wider rk-text-muted">Precio oferta</span>
+                                    <div class="flex items-center gap-2">
+                                        <span class="text-sm font-semibold text-green-600 dark:text-green-400">{{ formatPrice(detailBundle.sale_price) }}</span>
+                                        <UBadge v-if="detailBundle.sale_percentage" color="success" variant="subtle" size="xs">-{{ Math.round(detailBundle.sale_percentage) }}%</UBadge>
+                                    </div>
+                                </div>
+
+                                <div class="flex items-center justify-between">
+                                    <span class="text-xs font-semibold uppercase tracking-wider rk-text-muted">Estado</span>
+                                    <UBadge :color="detailBundle.is_active ? 'success' : 'neutral'" variant="subtle" size="sm">
+                                        {{ detailBundle.is_active ? 'Activo' : 'Inactivo' }}
+                                    </UBadge>
+                                </div>
+
+                                <div v-if="detailBundle.disabled_at" class="flex items-center justify-between">
+                                    <span class="text-xs font-semibold uppercase tracking-wider rk-text-muted">Desactivado en</span>
+                                    <span class="text-sm rk-text-strong">{{ formatDate(detailBundle.disabled_at) }}</span>
+                                </div>
+                            </div>
+
+                            <!-- Productos incluidos -->
+                            <div>
+                                <p class="mb-2 text-xs font-semibold uppercase tracking-wider rk-text-muted">Productos</p>
+                                <div v-if="detailBundle.products.length > 0" class="space-y-1.5">
+                                    <div
+                                        v-for="p in detailBundle.products"
+                                        :key="p.id"
+                                        class="flex items-center gap-3 rounded border px-3 py-2 rk-border-card"
+                                    >
+                                        <div class="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded rk-border-card rk-bg-elevated">
+                                            <img v-if="p.thumbnail_url" :src="p.thumbnail_url" :alt="p.name" class="h-full w-full object-cover" />
+                                            <UIcon v-else name="i-lucide-package" class="h-3.5 w-3.5 rk-text-muted" />
+                                        </div>
+                                        <span class="flex-1 truncate text-sm rk-text-strong">{{ p.name }}</span>
+                                        <span class="shrink-0 text-sm font-semibold rk-text-muted">×{{ p.quantity }}</span>
+                                    </div>
+                                </div>
+                                <p v-else class="text-sm rk-text-muted italic">Sin productos.</p>
+                            </div>
+                        </div>
+
+                        <!-- Step 1: Descripción -->
+                        <div v-else key="detail-step-1" class="space-y-5">
+                            <div v-if="detailBundle.image_url" class="overflow-hidden rounded-lg">
+                                <img :src="detailBundle.image_url" :alt="detailBundle.name" class="w-full object-cover" />
+                            </div>
+
+                            <div>
+                                <p class="mb-2 text-xs font-semibold uppercase tracking-wider rk-text-muted">Descripción</p>
+                                <div
+                                    v-if="detailBundle.description"
+                                    class="prose prose-sm dark:prose-invert max-w-none text-sm rk-text-strong"
+                                    v-html="detailBundle.description"
+                                />
+                                <p v-else class="text-sm rk-text-muted italic">Sin descripción.</p>
+                            </div>
+                        </div>
+                        </Transition>
+                    </div>
+
+                    <div class="flex justify-between gap-2 border-t px-6 py-4 rk-border-muted">
+                        <UButton v-if="detailStep === 0" variant="ghost" color="neutral" @click="detailOpen = false">Cerrar</UButton>
+                        <UButton v-else icon="i-lucide-arrow-left" color="neutral" variant="outline" @click="detailStep = 0">Regresar</UButton>
+
+                        <UButton v-if="detailStep === 0" icon="i-lucide-arrow-right" trailing color="neutral" variant="solid" @click="detailStep = 1">Continuar</UButton>
+                        <UButton v-else color="neutral" variant="ghost" @click="detailOpen = false">Cerrar</UButton>
                     </div>
                 </div>
             </template>
