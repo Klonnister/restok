@@ -134,7 +134,7 @@ function toggleSort(field: 'name' | 'price') {
                     :placeholder="`Buscar ${resolvedItemLabelPlural}...`"
                     leading-icon="i-lucide-search"
                     :trailing="searchQuery ? true : false"
-                    class="mb-5"
+                    class="mb-5 w-full"
                 >
                     <template v-if="searchQuery" #trailing>
                         <UButton
@@ -174,7 +174,7 @@ function toggleSort(field: 'name' | 'price') {
                 </div>
 
                 <!-- Sort bar + mobile filter button -->
-                <div class="flex items-center justify-between mb-4">
+                <div class="flex items-center justify-between lg:justify-end mb-4">
                     <!-- Filtros button (mobile only) -->
                     <UButton
                         class="lg:hidden"
@@ -308,6 +308,7 @@ function toggleSort(field: 'name' | 'price') {
                         v-model="searchQuery"
                         :placeholder="`Buscar ${resolvedItemLabelPlural}...`"
                         leading-icon="i-lucide-search"
+                        class="w-full"
                         :trailing="searchQuery ? true : false"
                     >
                         <template v-if="searchQuery" #trailing>
