@@ -54,7 +54,7 @@ defineProps<{
                         Catálogo
                     </UButton>
                     <UButton
-                        href="/nuestra-historia"
+                        href="/nosotros"
                         color="neutral"
                         variant="outline"
                         size="lg"

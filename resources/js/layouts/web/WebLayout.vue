@@ -7,6 +7,7 @@ const navLinks = [
     { label: 'Inicio', href: '/' },
     { label: 'Productos', href: '/catalogo' },
     { label: 'Combos', href: '/combos' },
+    { label: 'Nosotros', href: '/nosotros' },
 ]
 
 const colorMode = useColorMode()

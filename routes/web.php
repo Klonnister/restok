@@ -33,6 +33,7 @@ Route::get('/marcas/{brand:slug}', [BrandCatalogController::class, 'index'])->na
 Route::get('/combos', [BundleCatalogController::class, 'index'])->name('bundles.index');
 Route::get('/combos/{bundle:slug}', [BundleCatalogController::class, 'show'])->name('bundles.show');
 
+Route::get('/nosotros', fn () => Inertia\Inertia::render('web/About'))->name('about');
 Route::get('/forbidden', fn () => Inertia\Inertia::render('errors/403'))->name('forbidden');
 
 Route::middleware('guest')->group(function () {
