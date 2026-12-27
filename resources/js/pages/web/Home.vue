@@ -26,7 +26,7 @@ defineProps<{
             src="/images/decoration/banner.jpg"
             alt=""
             aria-hidden="true"
-            class="absolute inset-0 w-full h-full object-cover opacity-50"
+            class="absolute inset-0 w-full h-full object-cover opacity-75 dark:opacity-50"
         />
 
         <div class="absolute bottom-0 left-0 right-0 px-4 sm:px-6 lg:px-8 pb-12">
@@ -39,25 +39,31 @@ defineProps<{
                     Ut enim ad minim veniam, quis nostrud exercitation ullamco.
                 </p>
                 <div class="mt-8 flex flex-wrap gap-3">
-                    <Link
+                    <UButton
                         href="/catalogo"
-                        class="inline-flex items-center px-6 py-3 rounded-lg bg-white text-zinc-900 text-sm font-semibold hover:bg-zinc-100 transition-colors"
+                        color="neutral"
+                        variant="solid"
+                        size="lg"
+                        class="bg-white! text-zinc-900! hover:bg-zinc-100! focus-visible:outline-white!"
                     >
                         Catálogo
-                    </Link>
-                    <Link
+                    </UButton>
+                    <UButton
                         href="/nuestra-historia"
-                        class="inline-flex items-center px-6 py-3 rounded-lg border border-white text-white text-sm font-semibold hover:bg-white/10 transition-colors"
+                        color="neutral"
+                        variant="outline"
+                        size="lg"
+                        class="ring-white/70! text-white! hover:bg-white/10! focus-visible:ring-white!"
                     >
                         Nuestra historia
-                    </Link>
+                    </UButton>
                 </div>
             </div>
         </div>
     </section>
 
     <!-- Categorías -->
-    <section v-if="categories.length" class="mt-8 mb-8 px-4 sm:px-6 lg:px-8 bg-zinc-50 dark:bg-zinc-900/50">
+    <section v-if="categories.length" class="mt-8 mb-8 px-4 sm:px-6 lg:px-8">
         <h2 class="text-lg font-semibold text-zinc-800 dark:text-zinc-200 mb-6">
             Categorías
         </h2>
@@ -156,7 +162,7 @@ defineProps<{
     </section>
 
     <!-- Combos -->
-    <section v-if="bundles.length" class="py-12 px-4 sm:px-6 lg:px-8 bg-zinc-50 dark:bg-zinc-900/50">
+    <section v-if="bundles.length" class="py-12 px-4 sm:px-6 lg:px-8">
         <h2 class="text-lg font-semibold text-zinc-800 dark:text-zinc-200 mb-6">
             Combos
         </h2>
