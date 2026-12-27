@@ -22,7 +22,11 @@ class AppServiceProvider extends ServiceProvider
     {
         Fortify::ignoreRoutes();
 
-        $this->app->singleton(Client::class, fn () => \OpenAI::client(config('services.openai.key')));
+        $this->app->singleton(Client::class, fn () => \OpenAI::factory()
+            ->withApiKey(config('services.openai.key'))
+            ->withHttpClient(new \GuzzleHttp\Client(['timeout' => 60, 'connect_timeout' => 10]))
+            ->make()
+        );
     }
 
     /**
