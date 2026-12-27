@@ -57,6 +57,7 @@ export type Category = {
     id: number
     product_type_id: number
     name: string
+    slug: string
     is_active: boolean
     image_url: string | null
     products_count: number
@@ -258,6 +259,7 @@ export type AiRequest = {
 
 export type Product = {
     id: number
+    slug: string
     name: string
     description: string | null
     price: number
@@ -266,7 +268,7 @@ export type Product = {
     is_available: boolean
     image_url: string | null
     category: { id: number; name: string } | null
-    brand:    { id: number; name: string } | null
+    brand:    { id: number; name: string; logo_url: string | null } | null
     product_type: { id: number; name: string }
     bundles_count: number
     active_bundles: Array<{ id: number; name: string }>

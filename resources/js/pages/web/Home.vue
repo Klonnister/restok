@@ -71,12 +71,15 @@ defineProps<{
                 :items="categories"
                 :ui="{ item: 'basis-1/4 sm:basis-1/6 lg:basis-1/8', viewport: 'overflow-hidden pt-1' }"
             >
-                <div class="flex flex-col items-center gap-2 px-3">
+                <Link
+                    :href="`/categorias/${item.slug}`"
+                    class="flex flex-col items-center gap-2 px-3"
+                >
                     <img
                         v-if="item.image_url"
                         :src="item.image_url"
                         :alt="item.name"
-                        class="w-16 h-16 rounded-full object-cover ring-2 ring-zinc-100 dark:ring-zinc-800"
+                        class="w-16 h-16 rounded-full object-cover ring-2 ring-zinc-100 dark:ring-zinc-800 transition-opacity hover:opacity-80"
                     />
                     <div
                         v-else
@@ -89,7 +92,7 @@ defineProps<{
                     <span class="text-xs text-center text-zinc-600 dark:text-zinc-400 truncate w-full">
                         {{ item.name }}
                     </span>
-                </div>
+                </Link>
             </UCarousel>
         </div>
     </section>
@@ -147,7 +150,7 @@ defineProps<{
             :ui="{ item: 'basis-1/2 sm:basis-1/3 lg:basis-1/4' }"
         >
             <div class="mx-2">
-                <ProductCard :item="item" />
+                <ProductCard :item="item" :href="`/catalogo/${item.slug}`" :brand="item.brand?.name" />
             </div>
         </UCarousel>
     </section>

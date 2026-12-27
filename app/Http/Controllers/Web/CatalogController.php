@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
+use App\Http\Resources\BrandResource;
+use App\Http\Resources\CategoryResource;
 use App\Http\Resources\ProductResource;
 use App\Models\Brand;
 use App\Models\Category;
@@ -13,6 +15,15 @@ use Inertia\Response;
 
 class CatalogController extends Controller
 {
+    public function show(Product $product): Response
+    {
+        $product->load(['media', 'category', 'brand.media', 'productType']);
+
+        return Inertia::render('web/ProductDetail', [
+            'product' => ProductResource::make($product)->resolve(),
+        ]);
+    }
+
     public function index(Request $request): Response
     {
         $selectedCategories = array_values(array_filter(explode(',', $request->input('categoria', ''))));
@@ -65,13 +76,34 @@ class CatalogController extends Controller
 
         $products = $query->paginate(24)->withQueryString();
 
-        $allBrands = Brand::active()->orderBy('name')->get(['id', 'name', 'slug']);
-        $allCategories = Category::active()->orderBy('name')->get(['id', 'name', 'slug']);
+        $allBrands = Brand::active()
+            ->whereHas('products', fn ($q) => $q->where('is_available', true))
+            ->orderBy('name')
+            ->get(['id', 'name', 'slug']);
+
+        $allCategories = Category::active()
+            ->whereHas('products', fn ($q) => $q->where('is_available', true))
+            ->orderBy('name')
+            ->get(['id', 'name', 'slug']);
+
+        $carouselBrands = Brand::active()
+            ->whereHas('products', fn ($q) => $q->where('is_available', true))
+            ->with('media')
+            ->orderBy('name')
+            ->get();
+
+        $carouselCategories = Category::active()
+            ->whereHas('products', fn ($q) => $q->where('is_available', true))
+            ->with('media')
+            ->orderBy('name')
+            ->get();
 
         return Inertia::render('web/Catalog', [
             'products' => ProductResource::collection($products),
             'brands' => $allBrands,
             'categories' => $allCategories,
+            'carouselBrands' => BrandResource::collection($carouselBrands)->resolve(),
+            'carouselCategories' => CategoryResource::collection($carouselCategories)->resolve(),
             'filters' => [
                 'search' => $searchQuery,
                 'categories' => $selectedCategories,
