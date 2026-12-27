@@ -138,6 +138,25 @@ const specialPermissionLabels: Record<string, string> = {
     'ai.usage.read':       'Ver historial de uso',
 }
 
+const allPermissions = computed(() => props.permissionGroups.flatMap(g => g.permissions))
+
+function selectAll(form: { permissions: string[] }) {
+    form.permissions = [...allPermissions.value]
+}
+
+function deselectAll(form: { permissions: string[] }) {
+    form.permissions = []
+}
+
+function toggleGroup(form: { permissions: string[] }, permissions: string[], check: boolean) {
+    if (check) {
+        const toAdd = permissions.filter(p => !form.permissions.includes(p))
+        form.permissions = [...form.permissions, ...toAdd]
+    } else {
+        form.permissions = form.permissions.filter(p => !permissions.includes(p))
+    }
+}
+
 const permissionLabels = computed<Record<string, string>>(() => {
     const labels: Record<string, string> = { ...specialPermissionLabels }
 
@@ -237,13 +256,21 @@ const permissionLabels = computed<Record<string, string>>(() => {
                             <UInput v-model="createForm.name" placeholder="Ej: cashier" class="w-full" />
                         </UFormField>
                         <div>
-                            <p class="text-sm font-semibold rk-text-strong mb-3">Permisos</p>
+                            <div class="flex items-center justify-between mb-3">
+                                <p class="text-sm font-semibold rk-text-strong">Permisos</p>
+                                <div class="flex items-center gap-0.5">
+                                    <UButton size="xs" variant="link" color="neutral" @click="selectAll(createForm)">Seleccionar todo</UButton>
+                                    <span class="rk-text-muted text-xs">·</span>
+                                    <UButton size="xs" variant="link" color="neutral" @click="deselectAll(createForm)">Ninguno</UButton>
+                                </div>
+                            </div>
                             <PermissionMatrix
                                 :permission-groups="props.permissionGroups"
                                 :module-labels="moduleLabels"
                                 :permission-labels="permissionLabels"
                                 :is-checked="isCreateChecked"
                                 :toggle="toggleCreate"
+                                :toggle-group="(perms, check) => toggleGroup(createForm, perms, check)"
                             />
                         </div>
                     </div>
@@ -273,13 +300,21 @@ const permissionLabels = computed<Record<string, string>>(() => {
                             <UInput v-model="editForm.name" class="w-full" />
                         </UFormField>
                         <div>
-                            <p class="text-sm font-semibold rk-text-strong mb-3">Permisos</p>
+                            <div class="flex items-center justify-between mb-3">
+                                <p class="text-sm font-semibold rk-text-strong">Permisos</p>
+                                <div class="flex items-center gap-0.5">
+                                    <UButton size="xs" variant="link" color="neutral" @click="selectAll(editForm)">Seleccionar todo</UButton>
+                                    <span class="rk-text-muted text-xs">·</span>
+                                    <UButton size="xs" variant="link" color="neutral" @click="deselectAll(editForm)">Ninguno</UButton>
+                                </div>
+                            </div>
                             <PermissionMatrix
                                 :permission-groups="props.permissionGroups"
                                 :module-labels="moduleLabels"
                                 :permission-labels="permissionLabels"
                                 :is-checked="isEditChecked"
                                 :toggle="toggleEdit"
+                                :toggle-group="(perms, check) => toggleGroup(editForm, perms, check)"
                             />
                         </div>
                     </div>
