@@ -22,13 +22,17 @@ defineProps<{
     <ProductCatalog
         :products="products"
         :brands="brands"
-        :categories="categories"
+        :categories="[]"
         :filters="filters"
         base-url="/catalogo"
+        :show-categories="false"
     >
-        <template #carousels>
+        <template
+            v-if="(carouselCategories.length && !filters.categories.length) || (carouselBrands.length && !filters.brands.length)"
+            #carousels
+        >
             <!-- Category carousel -->
-            <div v-if="carouselCategories.length">
+            <div v-if="carouselCategories.length && !filters.categories.length">
                 <p class="text-sm font-semibold text-zinc-500 dark:text-zinc-400 mb-3">Categorías</p>
                 <div class="mask-[linear-gradient(to_right,transparent,black_8%,black_92%,transparent)]">
                     <UCarousel
@@ -62,7 +66,7 @@ defineProps<{
             </div>
 
             <!-- Brand carousel -->
-            <div v-if="carouselBrands.length">
+            <div v-if="carouselBrands.length && !filters.brands.length">
                 <p class="text-sm font-semibold text-zinc-500 dark:text-zinc-400 mb-3">Marcas</p>
                 <div class="mask-[linear-gradient(to_right,transparent,black_8%,black_92%,transparent)]">
                     <UCarousel

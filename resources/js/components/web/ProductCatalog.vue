@@ -6,7 +6,7 @@ import ProductCard from '@/components/web/ProductCard.vue'
 import CatalogFilters from '@/components/web/CatalogFilters.vue'
 import type { CatalogFilterOption, CatalogFilters as FiltersType, Paginator, Product } from '@/types'
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
     products: Paginator<Product>
     brands: CatalogFilterOption[]
     categories: CatalogFilterOption[]
@@ -16,7 +16,10 @@ const props = defineProps<{
     showBrands?: boolean
     title?: string
     itemLabel?: string
-}>()
+}>(), {
+    showCategories: true,
+    showBrands: true,
+})
 
 const filterOpen  = ref(false)
 const searchQuery = ref(props.filters.search)
@@ -317,7 +320,7 @@ function toggleSort(field: 'name' | 'price') {
                         </template>
                     </UInput>
                     <CatalogFilters
-                        :brands="brands"
+                        :brands="showBrands !== false ? brands : []"
                         :categories="showCategories !== false ? categories : []"
                         :filters="filters"
                         @apply="applyFilters"
