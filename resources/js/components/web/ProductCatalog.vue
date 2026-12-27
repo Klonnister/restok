@@ -13,6 +13,7 @@ const props = defineProps<{
     filters: FiltersType
     baseUrl: string
     showCategories?: boolean
+    showBrands?: boolean
     title?: string
     itemLabel?: string
 }>()
@@ -29,7 +30,7 @@ const resolvedItemLabelPlural = computed(() =>
 const activeFiltersCount = computed(() => {
     let count = 0
     if (props.showCategories !== false && props.filters.categories.length) count++
-    if (props.filters.brands.length) count++
+    if (props.showBrands !== false && props.filters.brands.length) count++
     if (props.filters.sale) count++
     if (props.filters.available) count++
     if (props.filters.min_price !== null) count++
@@ -49,7 +50,7 @@ function navigate(partial: Partial<FiltersType>, page = 1) {
             categoria:      props.showCategories !== false && f.categories.length
                                 ? f.categories.join(',')
                                 : undefined,
-            marca:          f.brands.length ? f.brands.join(',') : undefined,
+            marca:          props.showBrands !== false && f.brands.length ? f.brands.join(',') : undefined,
             oferta:         f.sale ? '1' : undefined,
             disponibilidad: f.available ? '1' : undefined,
             precio_min:     f.min_price ?? undefined,
@@ -142,7 +143,7 @@ function toggleSort(field: 'name' | 'price') {
                     </template>
                 </UInput>
                 <CatalogFilters
-                    :brands="brands"
+                    :brands="showBrands !== false ? brands : []"
                     :categories="showCategories !== false ? categories : []"
                     :filters="filters"
                     @apply="applyFilters"
@@ -161,6 +162,11 @@ function toggleSort(field: 'name' | 'price') {
                         {{ products.meta.total }}
                         {{ products.meta.total === 1 ? resolvedItemLabel : resolvedItemLabelPlural }}{{ hasAnyFilter ? ' filtrados' : '' }}
                     </span>
+                </div>
+
+                <!-- Carousels slot -->
+                <div v-if="$slots.carousels" class="mb-6">
+                    <slot name="carousels" />
                 </div>
 
                 <!-- Sort bar + mobile filter button -->
