@@ -13,6 +13,7 @@ class DeleteOriginalAfterConversionsListener
         $media = $event->media;
 
         $expected = ConversionCollection::createForMedia($media)
+            ->filter(fn ($c) => $c->shouldBePerformedOn($media->collection_name))
             ->map(fn ($c) => $c->getName());
 
         if ($expected->isEmpty()) {
