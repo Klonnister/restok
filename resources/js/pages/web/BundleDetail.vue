@@ -4,6 +4,7 @@ import { computed } from 'vue'
 import WebLayout from '@/layouts/web/WebLayout.vue'
 import ProductCard from '@/components/web/ProductCard.vue'
 import { formatMoney } from '@/composables/usePrice'
+import { parseMarkdown } from '@/utils/markdown'
 import type { Bundle } from '@/types'
 import BundleCatalogController from '@/actions/App/Http/Controllers/Web/BundleCatalogController'
 import catalog from '@/routes/catalog'
@@ -11,6 +12,7 @@ import catalog from '@/routes/catalog'
 defineOptions({ layout: WebLayout })
 
 const props = defineProps<{ bundle: Bundle }>()
+const descriptionHtml = computed(() => parseMarkdown(props.bundle.description))
 
 const productsAsCards = computed(() =>
     props.bundle.products.map(p => ({
@@ -146,15 +148,16 @@ const productsAsCards = computed(() =>
 
                 <!-- Description -->
                 <div
-                    v-if="bundle.description"
+                    v-if="descriptionHtml"
                     class="border-t border-zinc-200 dark:border-zinc-800 pt-5"
                 >
-                    <h2 class="text-xs font-semibold text-zinc-500 dark:text-zinc-400 uppercase tracking-widest mb-3">
+                    <!-- <h2 class="text-xs font-semibold text-zinc-500 dark:text-zinc-400 uppercase tracking-widest mb-3">
                         Descripción
-                    </h2>
-                    <p class="text-zinc-600 dark:text-zinc-300 leading-relaxed whitespace-pre-line">
-                        {{ bundle.description }}
-                    </p>
+                    </h2> -->
+                    <div
+                        class="prose prose-sm dark:prose-invert max-w-none text-zinc-600 dark:text-zinc-300"
+                        v-html="descriptionHtml"
+                    />
                 </div>
 
             </div>

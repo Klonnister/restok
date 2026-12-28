@@ -1,5 +1,6 @@
 ﻿<script setup lang="ts">
 import { ref, computed, watch, nextTick } from 'vue'
+import { parseMarkdown } from '@/utils/markdown'
 import { useForm, router, Link } from '@inertiajs/vue3'
 import BundleCatalogController from '@/actions/App/Http/Controllers/Web/BundleCatalogController'
 import { useToast } from '@nuxt/ui/composables/useToast'
@@ -99,7 +100,7 @@ function setView(v: 'list' | 'cards') {
 const breakpoints   = useBreakpoints(breakpointsTailwind)
 const isMobile      = breakpoints.smaller('lg')
 const slideoverSide   = computed(() => isMobile.value ? 'bottom' as const : 'right' as const)
-const slideoverUi     = computed(() => isMobile.value ? { content: 'rounded-t-2xl max-h-[90vh] flex flex-col overflow-hidden' } : {})
+const slideoverUi     = computed(() => isMobile.value ? { content: 'rounded-t-2xl max-h-[90vh] flex flex-col overflow-hidden' } : { content: 'lg:max-w-xl' })
 const filterSlideoverUi = computed(() => isMobile.value ? { content: 'rounded-t-2xl max-h-[90vh] flex flex-col overflow-hidden' } : { width: 'max-w-xs' })
 
 // ─── Filtros server-side ─────────────────────────────────────────────────────
@@ -414,6 +415,7 @@ function update() {
 const detailOpen   = ref(false)
 const detailBundle = ref<Bundle | null>(null)
 const detailStep   = ref(0)
+const detailDescriptionHtml = computed(() => parseMarkdown(detailBundle.value?.description ?? null))
 
 function openDetail(bundle: Bundle) {
     detailBundle.value = bundle
@@ -531,7 +533,7 @@ function destroy() {
                         <td class="px-4 py-3">
                             <div class="flex items-center gap-3">
                                 <div class="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded rk-border-card rk-bg-elevated">
-                                    <img v-if="bundle.image_url" :src="bundle.image_url" :alt="bundle.name" class="h-full w-full object-cover" />
+                                    <img v-if="bundle.thumbnail_url" :src="bundle.thumbnail_url" :alt="bundle.name" class="h-full w-full object-cover" />
                                     <UIcon v-else name="i-lucide-boxes" class="h-4 w-4 rk-text-muted" />
                                 </div>
                                 <span class="font-medium rk-text-strong">{{ bundle.name }}</span>
@@ -593,7 +595,7 @@ function destroy() {
                 >
                     <!-- Imagen -->
                     <div class="relative aspect-5/4 overflow-hidden rk-bg-elevated flex items-center justify-center">
-                        <img v-if="bundle.image_url" :src="bundle.image_url" :alt="bundle.name" class="h-full w-full object-cover" />
+                        <img v-if="bundle.thumbnail_url" :src="bundle.thumbnail_url" :alt="bundle.name" class="h-full w-full object-cover" />
                         <UIcon v-else name="i-lucide-boxes" class="h-10 w-10 rk-text-muted" />
                         <!-- Badges superiores izquierdos -->
                         <div class="absolute left-2 top-2 z-10 flex gap-1">
@@ -1141,9 +1143,9 @@ function destroy() {
                             <div>
                                 <p class="mb-2 text-xs font-semibold uppercase tracking-wider rk-text-muted">Descripción</p>
                                 <div
-                                    v-if="detailBundle.description"
+                                    v-if="detailDescriptionHtml"
                                     class="prose prose-sm dark:prose-invert max-w-none text-sm rk-text-strong"
-                                    v-html="detailBundle.description"
+                                    v-html="detailDescriptionHtml"
                                 />
                                 <p v-else class="text-sm rk-text-muted italic">Sin descripción.</p>
                             </div>

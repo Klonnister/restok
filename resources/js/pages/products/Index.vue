@@ -1,5 +1,6 @@
 ﻿<script setup lang="ts">
 import { ref, computed, watch, nextTick } from 'vue'
+import { parseMarkdown } from '@/utils/markdown'
 import { useBreakpoints, breakpointsTailwind } from '@vueuse/core'
 import { useForm, router, Link } from '@inertiajs/vue3'
 import { useToast } from '@nuxt/ui/composables/useToast'
@@ -90,7 +91,7 @@ const props = defineProps<{
 const breakpoints  = useBreakpoints(breakpointsTailwind)
 const isMobile     = breakpoints.smaller('lg')
 const slideoverSide     = computed(() => isMobile.value ? 'bottom' as const : 'right' as const)
-const slideoverUi       = computed(() => isMobile.value ? { content: 'rounded-t-2xl max-h-[90vh] flex flex-col overflow-hidden' } : {})
+const slideoverUi       = computed(() => isMobile.value ? { content: 'rounded-t-2xl max-h-[90vh] flex flex-col overflow-hidden' } : { content: 'lg:max-w-xl' })
 const filterSlideoverUi = computed(() => isMobile.value ? { content: 'rounded-t-2xl max-h-[90vh] flex flex-col overflow-hidden' } : { width: 'max-w-xs' })
 
 // ─── Vista ────────────────────────────────────────────────────────────────────
@@ -399,6 +400,7 @@ function update() {
 const detailOpen    = ref(false)
 const detailProduct = ref<Product | null>(null)
 const detailStep    = ref(0)
+const detailDescriptionHtml = computed(() => parseMarkdown(detailProduct.value?.description ?? null))
 
 function openDetail(product: Product) {
     detailProduct.value = product
@@ -638,8 +640,8 @@ function doUpdateAvailability(product: Product, isAvailable: boolean, deactivate
                             <div class="flex items-center gap-3">
                                 <div class="w-8 h-8 rounded rk-border-card overflow-hidden shrink-0 flex items-center justify-center">
                                     <img
-                                        v-if="product.image_url"
-                                        :src="product.image_url"
+                                        v-if="product.thumbnail_url"
+                                        :src="product.thumbnail_url"
                                         :alt="product.name"
                                         class="w-full h-full object-cover"
                                     />
@@ -713,8 +715,8 @@ function doUpdateAvailability(product: Product, isAvailable: boolean, deactivate
                     <!-- Imagen + acciones superpuestas -->
                     <div class="aspect-square rk-bg-elevated flex items-center justify-center overflow-hidden relative group">
                         <img
-                            v-if="product.image_url"
-                            :src="product.image_url"
+                            v-if="product.thumbnail_url"
+                            :src="product.thumbnail_url"
                             :alt="product.name"
                             class="w-full h-full object-cover"
                         />
@@ -1067,9 +1069,9 @@ function doUpdateAvailability(product: Product, isAvailable: boolean, deactivate
                             <div>
                                 <p class="mb-2 text-xs font-semibold uppercase tracking-wider rk-text-muted">Descripción</p>
                                 <div
-                                    v-if="detailProduct.description"
+                                    v-if="detailDescriptionHtml"
                                     class="prose prose-sm dark:prose-invert max-w-none text-sm rk-text-strong"
-                                    v-html="detailProduct.description"
+                                    v-html="detailDescriptionHtml"
                                 />
                                 <p v-else class="text-sm rk-text-muted italic">Sin descripción.</p>
                             </div>

@@ -54,6 +54,11 @@ export default defineConfig({
                         content: 'z-[55]',
                     },
                 },
+                dropdownMenu: {
+                    slots: {
+                        content: 'z-[55]',
+                    },
+                },
             },
         }),
         wayfinder({

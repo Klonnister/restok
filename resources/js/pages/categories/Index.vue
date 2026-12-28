@@ -58,6 +58,7 @@ interface Category {
     is_active: boolean
     products_count: number
     image_url: string | null
+    thumbnail_url: string | null
     created_at: string
 }
 
@@ -429,7 +430,7 @@ function destroy() {
                         <td class="px-4 py-3">
                             <div class="flex items-center gap-3">
                                 <div class="h-8 w-8 shrink-0 overflow-hidden rounded rk-border-card flex items-center justify-center rk-bg-elevated">
-                                    <img v-if="category.image_url" :src="category.image_url" :alt="category.name" class="h-full w-full object-cover" />
+                                    <img v-if="category.thumbnail_url" :src="category.thumbnail_url" :alt="category.name" class="h-full w-full object-cover" />
                                     <UIcon v-else name="i-lucide-layers" class="h-4 w-4 rk-text-muted" />
                                 </div>
                                 <span class="rk-text-strong">{{ category.name }}</span>
@@ -478,7 +479,7 @@ function destroy() {
                 >
                     <!-- Cabecera con imagen -->
                     <div class="relative aspect-5/3 overflow-hidden rk-bg-elevated flex items-center justify-center">
-                        <img v-if="category.image_url" :src="category.image_url" :alt="category.name" class="h-full w-full object-cover" />
+                        <img v-if="category.thumbnail_url" :src="category.thumbnail_url" :alt="category.name" class="h-full w-full object-cover" />
                         <UIcon v-else name="i-lucide-layers" class="h-10 w-10 rk-text-muted" />
                         <UBadge
                             :color="category.is_active ? 'info' : 'error'"
