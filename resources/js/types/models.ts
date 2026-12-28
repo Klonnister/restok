@@ -50,6 +50,7 @@ export type Brand = {
     slug: string
     is_active: boolean
     logo_url: string | null
+    thumbnail_url: string | null
     products_count: number
     created_at: string
 }
@@ -61,6 +62,7 @@ export type Category = {
     slug: string
     is_active: boolean
     image_url: string | null
+    thumbnail_url: string | null
     products_count: number
     created_at: string
 }
@@ -101,7 +103,8 @@ export type User = {
     role_alias: string | null
     status: 'pending' | 'active' | 'blocked'
     notes: string | null
-    avatar_url: string
+    avatar_url: string | null
+    thumbnail_url: string | null
     created_at: string
 }
 
@@ -131,6 +134,7 @@ export type Bundle = {
     name: string
     description: string | null
     image_url: string | null
+    thumbnail_url: string | null
     price: number
     sale_price: number | null
     sale_percentage: number | null
@@ -276,6 +280,7 @@ export type Product = {
     sale_percentage: number | null
     is_available: boolean
     image_url: string | null
+    thumbnail_url: string | null
     category: { id: number; name: string } | null
     brand:    { id: number; name: string; logo_url: string | null } | null
     product_type: { id: number; name: string }

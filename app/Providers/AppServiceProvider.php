@@ -2,16 +2,19 @@
 
 namespace App\Providers;
 
+use App\Listeners\DeleteOriginalAfterConversionsListener;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 use Laravel\Fortify\Fortify;
 use OpenAI\Client;
+use Spatie\MediaLibrary\Conversions\Events\ConversionHasBeenCompletedEvent;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -34,10 +37,11 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-
         $this->configureDefaults();
         $this->defineGates();
         $this->configureRouteBindings();
+
+        Event::listen(ConversionHasBeenCompletedEvent::class, DeleteOriginalAfterConversionsListener::class);
     }
 
     protected function configureRouteBindings(): void

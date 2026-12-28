@@ -73,5 +73,9 @@ class User extends Authenticatable implements HasMedia, MustVerifyEmail
             ->width(200)
             ->height(200)
             ->optimize();
+
+        $this->addMediaConversion('cover')
+            ->width(500)
+            ->optimize();
     }
 }

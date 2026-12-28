@@ -66,5 +66,9 @@ class Bundle extends Model implements HasMedia
             ->width(400)
             ->height(300)
             ->optimize();
+
+        $this->addMediaConversion('cover')
+            ->width(900)
+            ->optimize();
     }
 }

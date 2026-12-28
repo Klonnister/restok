@@ -288,7 +288,7 @@ const editStep0Valid = computed(() => !!editForm.name && !!editForm.email)
 function openEdit(user: User) {
     editingId.value      = user.id
     editStep.value       = 0
-    editAvatarUrl.value  = user.avatar_url as string
+    editAvatarUrl.value  = user.avatar_url ?? ''
     editClearAvatar.value = false
     editForm.name        = user.name
     editForm.email       = user.email
@@ -500,8 +500,8 @@ function destroy() {
                         <td class="px-4 py-3">
                             <div class="flex items-center gap-3">
                                 <img
-                                    v-if="user.avatar_url"
-                                    :src="user.avatar_url as string"
+                                    v-if="user.thumbnail_url"
+                                    :src="user.thumbnail_url"
                                     class="h-8 w-8 shrink-0 rounded object-cover"
                                 />
                                 <div v-else class="flex h-8 w-8 shrink-0 items-center justify-center rounded rk-bg-elevated">
@@ -568,7 +568,7 @@ function destroy() {
                 >
                     <!-- Imagen / Avatar -->
                     <div class="relative aspect-5/3 flex items-center justify-center overflow-hidden rk-bg-elevated">
-                        <img v-if="user.avatar_url" :src="user.avatar_url as string" :alt="user.name" class="h-full w-full object-cover" />
+                        <img v-if="user.avatar_url" :src="user.avatar_url" :alt="user.name" class="h-full w-full object-cover" />
                         <span v-else class="text-4xl font-bold rk-text-muted">{{ user.name.charAt(0).toUpperCase() }}</span>
                         <div class="absolute right-2 top-2 flex gap-1 opacity-0 transition-opacity group-hover:opacity-100">
                             <UButton v-if="can('users.update')" icon="i-lucide-pencil" size="xs" color="neutral" variant="solid" @click="openEdit(user)" />

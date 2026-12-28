@@ -21,7 +21,8 @@ class ProductResource extends JsonResource
             'sale_price' => $this->sale_price ? (float) $this->sale_price : null,
             'sale_percentage' => $this->sale_percentage ? (float) $this->sale_percentage : null,
             'is_available' => $this->is_available,
-            'image_url' => $this->getFirstMediaUrl('cover') ?: null,
+            'image_url' => $this->getFirstMediaUrl('cover', 'cover') ?: null,
+            'thumbnail_url' => $this->getFirstMediaUrl('cover', 'thumbnail') ?: null,
             'category' => $this->category
                 ? ['id' => $this->category->id, 'name' => $this->category->name]
                 : null,
@@ -29,7 +30,7 @@ class ProductResource extends JsonResource
                 ? [
                     'id' => $this->brand->id,
                     'name' => $this->brand->name,
-                    'logo_url' => $this->brand->getFirstMediaUrl('logo') ?: null,
+                    'logo_url' => $this->brand->getFirstMediaUrl('logo', 'thumbnail') ?: null,
                 ]
                 : null,
             'product_type' => [

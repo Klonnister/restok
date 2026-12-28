@@ -18,7 +18,8 @@ class BrandResource extends JsonResource
             'product_type_id' => $this->product_type_id,
             'name' => $this->name,
             'is_active' => $this->is_active,
-            'logo_url' => $this->getFirstMediaUrl('logo') ?: null,
+            'logo_url' => $this->getFirstMediaUrl('logo', 'cover') ?: null,
+            'thumbnail_url' => $this->getFirstMediaUrl('logo', 'thumbnail') ?: null,
             'products_count' => $this->products_count ?? 0,
             'created_at' => $this->created_at?->toDateTimeString(),
         ];

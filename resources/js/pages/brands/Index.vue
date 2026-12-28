@@ -334,7 +334,7 @@ function destroy() {
                         <td class="px-4 py-3 rk-text-strong">
                             <div class="flex items-center gap-3">
                                 <div class="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-lg rk-border-card">
-                                    <img v-if="brand.logo_url" :src="brand.logo_url" :alt="brand.name" class="h-full w-full object-contain" />
+                                    <img v-if="brand.thumbnail_url" :src="brand.thumbnail_url" :alt="brand.name" class="h-full w-full object-contain" />
                                     <UIcon v-else name="i-lucide-tag" class="h-4 w-4 rk-text-muted" />
                                 </div>
                                 {{ brand.name }}
@@ -381,7 +381,7 @@ function destroy() {
                 >
                     <!-- Logo + acciones -->
                     <div class="group relative aspect-5/3 overflow-hidden rk-bg-elevated flex items-center justify-center">
-                        <img v-if="brand.logo_url" :src="brand.logo_url" :alt="brand.name" class="h-full w-full object-cover" />
+                        <img v-if="brand.thumbnail_url" :src="brand.thumbnail_url" :alt="brand.name" class="h-full w-full object-cover" />
                         <UIcon v-else name="i-lucide-image" class="h-10 w-10 rk-text-muted" />
                         <UBadge
                             :color="brand.is_active ? 'info' : 'error'"

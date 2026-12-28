@@ -72,5 +72,9 @@ class Brand extends Model implements HasMedia
             ->width(200)
             ->height(200)
             ->optimize();
+
+        $this->addMediaConversion('cover')
+            ->width(600)
+            ->optimize();
     }
 }

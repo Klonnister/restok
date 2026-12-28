@@ -20,7 +20,8 @@ class CategoryResource extends JsonResource
             'description' => $this->description,
             'is_active' => $this->is_active,
             'products_count' => $this->whenCounted('products'),
-            'image_url' => $this->getFirstMediaUrl('image') ?: null,
+            'image_url' => $this->getFirstMediaUrl('image', 'cover') ?: null,
+            'thumbnail_url' => $this->getFirstMediaUrl('image', 'thumbnail') ?: null,
             'created_at' => $this->created_at?->toDateTimeString(),
         ];
     }
