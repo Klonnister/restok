@@ -42,7 +42,7 @@ Route::middleware('guest')->group(function () {
     Route::post('/admin', [AuthController::class, 'store'])->name('admin.store');
 
     Route::get('/register-admin', [RegisterController::class, 'create'])->name('register-admin');
-    Route::post('/register-admin', [RegisterController::class, 'store'])->name('register-admin.store');
+    Route::post('/register-admin', [RegisterController::class, 'store'])->name('register-admin.store')->middleware('throttle:5,1');
 });
 
 Route::middleware('auth')->prefix('admin')->group(function () {
