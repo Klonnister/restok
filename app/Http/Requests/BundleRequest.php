@@ -21,8 +21,8 @@ class BundleRequest extends FormRequest
             'name' => ['required', 'string', 'min:3', 'max:120'],
             'description' => ['nullable', 'string', 'max:20000'],
             'image' => $this->route('bundle')
-                ? ['nullable', 'image', 'max:1536']
-                : ['required', 'image', 'max:1536'],
+                ? ['nullable', 'image', 'max:5120']
+                : ['required', 'image', 'max:5120'],
             'price' => ['required', 'numeric', 'min:0.01', 'max:999999.99'],
             'sale_price' => ['nullable', 'numeric', 'min:0.01', 'lt:price'],
             'sale_percentage' => ['nullable', 'integer', 'min:1', 'max:99'],

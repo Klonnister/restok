@@ -959,7 +959,7 @@ function doUpdateAvailability(product: Product, isAvailable: boolean, deactivate
                                         Generar
                                     </button>
                                 </div>
-                                <DescriptionEditor v-model="editForm.description" />
+                                <DescriptionEditor v-model="editForm.description" :upload-url="`/admin/api/productos/${editingId}/imagenes-descripcion`" />
                                 <p v-if="editForm.errors.description" class="text-sm text-red-500 mt-1">{{ editForm.errors.description }}</p>
                             </div>
                         </div>

@@ -65,8 +65,11 @@ export default defineConfig({
             formVariants: true,
         }),
     ]),
+    resolve: {
+        dedupe: ['@tiptap/core', '@tiptap/pm', '@tiptap/vue-3'],
+    },
     ssr: {
-        noExternal: ['@nuxt/ui'],
+        noExternal: ['@nuxt/ui', '@tiptap/core', '@tiptap/pm', '@tiptap/vue-3'],
     },
     server: {
         watch: {

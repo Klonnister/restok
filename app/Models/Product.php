@@ -104,6 +104,7 @@ class Product extends Model implements HasMedia
     public function registerMediaCollections(): void
     {
         $this->addMediaCollection('cover')->singleFile();
+        $this->addMediaCollection('description_images');
     }
 
     public function registerMediaConversions(?Media $media = null): void
@@ -116,5 +117,12 @@ class Product extends Model implements HasMedia
         $this->addMediaConversion('cover')
             ->width(900)
             ->optimize();
+
+        $this->addMediaConversion('web')
+            ->width(800)
+            ->height(800)
+            ->optimize()
+            ->nonQueued()
+            ->performOnCollections('description_images');
     }
 }

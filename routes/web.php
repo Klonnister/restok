@@ -12,6 +12,7 @@ use App\Http\Controllers\BundleController;
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\CouponController;
 use App\Http\Controllers\CustomerController;
+use App\Http\Controllers\DescriptionImageController;
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\ProductTypeController;
@@ -155,6 +156,8 @@ Route::middleware('auth')->prefix('admin')->group(function () {
         Route::get('/combos/buscar', [BundleController::class, 'search'])->name('bundles.search');
         Route::get('/clientes/buscar', [CustomerController::class, 'search'])->name('customers.search');
         Route::get('/cupones/verificar', [CouponController::class, 'check'])->name('coupons.check');
+        Route::post('/productos/{product}/imagenes-descripcion', [DescriptionImageController::class, 'storeProduct'])->name('products.description-images.store');
+        Route::post('/combos/{bundle}/imagenes-descripcion', [DescriptionImageController::class, 'storeBundle'])->name('bundles.description-images.store');
     });
 });
 

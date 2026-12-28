@@ -34,8 +34,8 @@ function handleFile(file: File) {
         return
     }
 
-    if (file.size > 1536 * 1024) {
-        error.value = 'La imagen no puede superar 1.5 MB.'
+    if (file.size > 5120 * 1024) {
+        error.value = 'La imagen no puede superar 5 MB.'
         return
     }
 
@@ -97,7 +97,7 @@ function remove() {
             <span class="text-sm rk-text-muted text-center leading-tight">
                 Arrastra una imagen o <span class="underline">haz clic</span>
             </span>
-            <span class="text-xs rk-text-muted opacity-60">Formato imagen · máx. 1.5 MB</span>
+            <span class="text-xs rk-text-muted opacity-60">Formato imagen · máx. 5 MB</span>
         </div>
 
         <input

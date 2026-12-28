@@ -35,8 +35,8 @@ class ProductRequest extends FormRequest
                 : ['nullable', 'integer', 'exists:brands,id'],
             'is_available' => ['required', 'boolean'],
             'image' => $this->route('product')
-                ? ['nullable', 'image', 'max:1536']
-                : ['required', 'image', 'max:1536'],
+                ? ['nullable', 'image', 'max:5120']
+                : ['required', 'image', 'max:5120'],
         ];
     }
 
@@ -61,7 +61,7 @@ class ProductRequest extends FormRequest
             'category_id.exists' => 'La categoría seleccionada no existe.',
             'price.min' => 'El precio debe ser mayor a Q0.00.',
             'image.required' => 'La imagen es obligatoria al crear un producto.',
-            'image.max' => 'La imagen no debe pesar más de 1.5 MB.',
+            'image.max' => 'La imagen no debe pesar más de 5 MB.',
         ];
     }
 }

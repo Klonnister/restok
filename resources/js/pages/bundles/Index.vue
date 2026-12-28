@@ -1033,7 +1033,7 @@ function destroy() {
                                         Generar
                                     </button>
                                 </div>
-                                <DescriptionEditor v-model="editForm.description" />
+                                <DescriptionEditor v-model="editForm.description" :upload-url="`/admin/api/combos/${editingId}/imagenes-descripcion`" />
                                 <p v-if="editForm.errors.description" class="mt-1 text-sm text-red-500">{{ editForm.errors.description }}</p>
                             </div>
                         </div>
