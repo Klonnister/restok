@@ -55,6 +55,7 @@ class HandleInertiaRequests extends Middleware
                 'success' => fn () => session('success'),
                 'generated_password' => fn () => session('generated_password'),
             ],
+            'turnstileSiteKey' => config('services.turnstile.site_key'),
         ];
     }
 }

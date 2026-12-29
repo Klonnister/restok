@@ -1,18 +1,22 @@
 <script setup lang="ts">
-import { watch, onMounted } from 'vue'
+import { watch, onMounted, ref } from 'vue'
 import { useForm, usePage } from '@inertiajs/vue3'
 import { useToast } from '@nuxt/ui/composables/useToast'
 import admin from '@/routes/admin'
 import AuthLayout from '@/layouts/auth/AuthLayout.vue'
+import TurnstileWidget from '@/components/TurnstileWidget.vue'
 
 defineOptions({ layout: AuthLayout })
 
 const toast = useToast()
 const page  = usePage<{ flash: { success?: string } }>()
 
+const turnstile = ref<InstanceType<typeof TurnstileWidget> | null>(null)
+
 const form = useForm({
     email: '',
     password: '',
+    cf_turnstile_response: '',
 })
 
 watch(() => form.errors.account, (msg) => {
@@ -30,7 +34,10 @@ onMounted(() => {
 
 function submit() {
     form.post(admin.store.url(), {
-        onFinish: () => form.reset('password'),
+        onFinish: () => {
+            form.reset('password')
+            turnstile.value?.reset()
+        },
     })
 }
 </script>
@@ -62,6 +69,13 @@ function submit() {
                     class="w-full"
                 />
             </UFormField>
+
+            <TurnstileWidget
+                ref="turnstile"
+                v-model="form.cf_turnstile_response"
+                :site-key="$page.props.turnstileSiteKey"
+                :error="form.errors.cf_turnstile_response"
+            />
 
             <UButton
                 type="submit"

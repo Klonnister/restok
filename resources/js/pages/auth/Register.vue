@@ -1,10 +1,14 @@
 <script setup lang="ts">
+import { ref } from 'vue'
 import { useForm } from '@inertiajs/vue3'
 import register from '@/routes/register-admin'
 import PhoneInput from '@/components/PhoneInput.vue'
 import AuthLayout from '@/layouts/auth/AuthLayout.vue'
+import TurnstileWidget from '@/components/TurnstileWidget.vue'
 
 defineOptions({ layout: AuthLayout });
+
+const turnstile = ref<InstanceType<typeof TurnstileWidget> | null>(null)
 
 const form = useForm({
     name: '',
@@ -12,11 +16,15 @@ const form = useForm({
     phone: '',
     password: '',
     password_confirmation: '',
+    cf_turnstile_response: '',
 });
 
 function submit() {
     form.post(register.store.url(), {
-        onFinish: () => form.reset('password', 'password_confirmation'),
+        onFinish: () => {
+            form.reset('password', 'password_confirmation')
+            turnstile.value?.reset()
+        },
     });
 }
 </script>
@@ -72,6 +80,13 @@ function submit() {
                     class="w-full"
                 />
             </UFormField>
+
+            <TurnstileWidget
+                ref="turnstile"
+                v-model="form.cf_turnstile_response"
+                :site-key="$page.props.turnstileSiteKey"
+                :error="form.errors.cf_turnstile_response"
+            />
 
             <UButton
                 type="submit"
