@@ -41,6 +41,7 @@ export type WebCardItem = {
     sale_price: number | null
     sale_percentage: number | null
     image_url: string | null
+    is_available: boolean
 }
 
 export type Brand = {
@@ -268,6 +269,23 @@ export type AiEmbeddingSummary = {
     count:        number
     total_tokens: number
     cost_usd:     number
+}
+
+export type CartItem = {
+    type: 'product' | 'bundle'
+    id: number
+    quantity: number
+}
+
+export type ResolvedCartItem = {
+    type: 'product' | 'bundle'
+    id: number
+    quantity: number
+    name: string
+    price: number
+    sale_price: number | null
+    sale_percentage: number | null
+    thumbnail_url: string | null
 }
 
 export type Product = {

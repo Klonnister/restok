@@ -1,7 +1,10 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, onMounted } from 'vue'
 import { useColorMode } from '@vueuse/core'
 import { Link } from '@inertiajs/vue3'
+import { useCartStore } from '@/stores/cart'
+import SearchOverlay from '@/components/web/SearchOverlay.vue'
+import CartDrawer from '@/components/web/CartDrawer.vue'
 
 const navLinks = [
     { label: 'Inicio', href: '/' },
@@ -12,6 +15,9 @@ const navLinks = [
 
 const colorMode = useColorMode()
 const isDark    = computed(() => colorMode.value === 'dark')
+const cart      = useCartStore()
+
+onMounted(() => cart.hydrate())
 
 function toggleDark() {
     colorMode.value = isDark.value ? 'light' : 'dark'
@@ -41,6 +47,8 @@ function toggleDark() {
                         >
                             {{ link.label }}
                         </Link>
+                        <SearchOverlay />
+                        <CartDrawer />
                         <UButton
                             :icon="isDark ? 'i-lucide-sun' : 'i-lucide-moon'"
                             variant="ghost"

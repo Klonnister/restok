@@ -21,9 +21,11 @@ use App\Http\Controllers\ScheduleController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\Web\BrandCatalogController;
 use App\Http\Controllers\Web\BundleCatalogController;
+use App\Http\Controllers\Web\CartController;
 use App\Http\Controllers\Web\CatalogController;
 use App\Http\Controllers\Web\CategoryCatalogController;
 use App\Http\Controllers\Web\HomeController;
+use App\Http\Controllers\Web\SearchController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [HomeController::class, 'index'])->name('home');
@@ -33,6 +35,13 @@ Route::get('/categorias/{category:slug}', [CategoryCatalogController::class, 'in
 Route::get('/marcas/{brand:slug}', [BrandCatalogController::class, 'index'])->name('brand.index');
 Route::get('/combos', [BundleCatalogController::class, 'index'])->name('bundles.index');
 Route::get('/combos/{bundle:slug}', [BundleCatalogController::class, 'show'])->name('bundles.show');
+
+Route::get('/buscar', SearchController::class)->middleware('throttle:30,1')->name('search');
+
+Route::middleware('throttle:60,1')->group(function () {
+    Route::get('/carrito/productos', [CartController::class, 'resolveProducts'])->name('carrito.productos');
+    Route::get('/carrito/bundles', [CartController::class, 'resolveBundles'])->name('carrito.bundles');
+});
 
 Route::get('/nosotros', fn () => Inertia\Inertia::render('web/About'))->name('about');
 Route::get('/forbidden', fn () => Inertia\Inertia::render('errors/403'))->name('forbidden');
