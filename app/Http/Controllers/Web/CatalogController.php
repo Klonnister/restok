@@ -29,7 +29,6 @@ class CatalogController extends Controller
         $selectedCategories = array_values(array_filter(explode(',', $request->input('categoria', ''))));
         $selectedBrands = array_values(array_filter(explode(',', $request->input('marca', ''))));
         $sale = $request->boolean('oferta');
-        $available = $request->input('disponibilidad') === '1';
         $minPrice = $request->filled('precio_min') ? (float) $request->input('precio_min') : null;
         $maxPrice = $request->filled('precio_max') ? (float) $request->input('precio_max') : null;
         $sort = in_array($request->input('orden'), ['name', 'price']) ? $request->input('orden') : 'name';
@@ -39,11 +38,7 @@ class CatalogController extends Controller
         // Laravel's paginator reads "page" by default; map "pagina" to it
         $request->merge(['page' => $request->input('pagina', 1)]);
 
-        $query = Product::query()->with(['media', 'category', 'brand', 'productType']);
-
-        if ($available) {
-            $query->available();
-        }
+        $query = Product::available()->with(['media', 'category', 'brand', 'productType']);
 
         if (! empty($selectedCategories)) {
             $query->whereHas('category', fn ($q) => $q->whereIn('slug', $selectedCategories));
@@ -109,7 +104,6 @@ class CatalogController extends Controller
                 'categories' => $selectedCategories,
                 'brands' => $selectedBrands,
                 'sale' => $sale,
-                'available' => $available,
                 'min_price' => $minPrice,
                 'max_price' => $maxPrice,
                 'sort' => $sort,
