@@ -1,19 +1,38 @@
 <script setup lang="ts">
+import { ref } from 'vue'
 import { Link } from '@inertiajs/vue3'
+import { useToast } from '@nuxt/ui/composables/useToast'
 import { formatMoney } from '@/composables/usePrice'
+import { useCartStore } from '@/stores/cart'
 import type { Bundle } from '@/types'
 
-defineProps<{ item: Bundle; href?: string }>()
+const props = defineProps<{ item: Bundle; href?: string }>()
+
+const cart      = useCartStore()
+const toast     = useToast()
+const justAdded = ref(false)
+
+function addToCart() {
+    if (!props.item.is_active) {
+        toast.add({
+            title: 'Combo no disponible',
+            description: 'Este combo no está disponible en este momento.',
+            color: 'warning',
+        })
+        return
+    }
+    cart.add('bundle', props.item.id)
+    justAdded.value = true
+    setTimeout(() => { justAdded.value = false }, 1500)
+}
 </script>
 
 <template>
-    <component
-        :is="href ? Link : 'div'"
-        v-bind="href ? { href } : {}"
-        class="group flex flex-col overflow-hidden rounded-xl bg-zinc-100/5 dark:bg-zinc-800/50 border border-zinc-300 dark:border-zinc-700"
-    >
-        <!-- Image -->
+    <div class="group flex flex-col overflow-hidden rounded-xl bg-zinc-100/5 dark:bg-zinc-800/50 border border-zinc-300 dark:border-zinc-700">
+        <!-- Image — link overlay at z-0, button at z-10 -->
         <div class="relative aspect-5/4 overflow-hidden bg-zinc-200 dark:bg-zinc-800 flex items-center justify-center">
+            <Link v-if="href" :href="href" class="absolute inset-0 z-0" :aria-label="item.name" />
+
             <img
                 v-if="item.image_url"
                 :src="item.image_url"
@@ -27,12 +46,30 @@ defineProps<{ item: Bundle; href?: string }>()
                 :label="item.sale_percentage ? `-${Math.round(item.sale_percentage)}%` : 'Oferta'"
                 color="success"
                 size="xs"
-                class="absolute left-2 top-2"
+                class="absolute left-2 top-2 z-10"
             />
+
+            <button
+                class="absolute top-2 right-2 z-10 size-8 rounded-full flex items-center justify-center backdrop-blur-sm transition-all duration-200"
+                :class="justAdded
+                    ? 'bg-green-500/90 text-white scale-110'
+                    : 'bg-black/30 hover:bg-black/50 text-white'"
+                :aria-label="justAdded ? 'Agregado' : 'Agregar al carrito'"
+                @click="addToCart()"
+            >
+                <UIcon
+                    :name="justAdded ? 'i-lucide-check' : 'i-lucide-shopping-cart'"
+                    class="size-3.5"
+                />
+            </button>
         </div>
 
-        <!-- Info -->
-        <div class="flex flex-col gap-1 p-3">
+        <!-- Info — separate link so the text area also navigates -->
+        <component
+            :is="href ? Link : 'div'"
+            v-bind="href ? { href } : {}"
+            class="flex flex-col gap-1 p-3"
+        >
             <p class="text-sm font-medium leading-snug text-zinc-900 dark:text-zinc-100 truncate">
                 {{ item.name }}
             </p>
@@ -71,6 +108,6 @@ defineProps<{ item: Bundle; href?: string }>()
                     </p>
                 </div>
             </div>
-        </div>
-    </component>
+        </component>
+    </div>
 </template>
