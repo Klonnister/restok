@@ -121,6 +121,17 @@ class UserController extends Controller
         return redirect()->back();
     }
 
+    public function updateOrderNotifications(User $user, Request $request): RedirectResponse
+    {
+        if (! $request->user()->can('users.update')) {
+            return back()->with('error', 'No tienes permiso para editar usuarios.');
+        }
+
+        $user->update(['receives_order_notifications' => ! $user->receives_order_notifications]);
+
+        return redirect()->back();
+    }
+
     public function destroy(User $user, Request $request): RedirectResponse
     {
         if (! $request->user()->can('users.delete')) {

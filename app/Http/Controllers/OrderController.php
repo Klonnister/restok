@@ -13,8 +13,10 @@ use App\Models\Coupon;
 use App\Models\Order;
 use App\Models\Product;
 use App\Models\User;
+use App\Notifications\NewOrderNotification;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -157,6 +159,15 @@ class OrderController extends Controller
         ]);
 
         $coupon?->increment('uses_count');
+
+        $recipients = User::query()
+            ->whereDoesntHave('roles', fn ($q) => $q->where('name', 'customer'))
+            ->where('receives_order_notifications', true)
+            ->get();
+
+        if ($recipients->isNotEmpty()) {
+            Notification::send($recipients, new NewOrderNotification($order->load('items')));
+        }
 
         return redirect()->back();
     }

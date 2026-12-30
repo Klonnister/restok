@@ -194,6 +194,17 @@ function updateStatus(user: User, value: string) {
     })
 }
 
+function toggleOrderNotifications(user: User) {
+    const wasEnabled = user.receives_order_notifications
+    router.patch(UserController.updateOrderNotifications.url(user.id), {}, {
+        preserveScroll: true,
+        onSuccess: () => toast.add({
+            title: wasEnabled ? 'Notificaciones desactivadas' : 'Notificaciones activadas',
+            color: 'neutral',
+        }),
+    })
+}
+
 function formatPhone(phone: string | null): string {
     if (!phone) return '—'
     try {
@@ -487,6 +498,7 @@ function destroy() {
                         <th class="px-4 py-3 text-left font-normal rk-text-muted">Email / Teléfono</th>
                         <th class="px-4 py-3 text-center font-normal rk-text-muted">Rol</th>
                         <th class="px-4 py-3 text-center font-normal rk-text-muted">Estado</th>
+                        <th class="px-4 py-3 text-center font-normal rk-text-muted">Notif.</th>
                         <th class="px-4 py-3 text-left font-normal rk-text-muted">Registro</th>
                         <th class="px-4 py-3 text-right font-normal rk-text-muted">Acciones</th>
                     </tr>
@@ -527,6 +539,16 @@ function destroy() {
                                 {{ statusConfig[user.status].label }}
                             </UBadge>
                         </td>
+                        <td class="px-4 py-3 text-center">
+                            <USwitch
+                                v-if="can('users.update')"
+                                :model-value="user.receives_order_notifications"
+                                size="sm"
+                                color="neutral"
+                                @update:model-value="toggleOrderNotifications(user)"
+                            />
+                            <span v-else class="text-xs rk-text-muted">{{ user.receives_order_notifications ? 'Sí' : 'No' }}</span>
+                        </td>
                         <td class="px-4 py-3 rk-text-muted text-sm">{{ formatDate(user.created_at) }}</td>
                         <td class="px-4 py-3 text-right">
                             <div class="flex items-center justify-end gap-1">
@@ -536,7 +558,7 @@ function destroy() {
                         </td>
                     </tr>
                     <tr v-if="props.users.data.length === 0">
-                        <td colspan="6" class="px-4 py-8 text-center rk-text-muted">
+                        <td colspan="7" class="px-4 py-8 text-center rk-text-muted">
                             No se encontraron usuarios.
                         </td>
                     </tr>
@@ -606,6 +628,15 @@ function destroy() {
                             <UBadge v-else :color="statusConfig[user.status as 'pending'|'active'|'blocked'].color" variant="subtle" size="xs">
                                 {{ statusConfig[user.status as 'pending'|'active'|'blocked'].label }}
                             </UBadge>
+                        </div>
+                        <div v-if="can('users.update')" class="mt-2 flex items-center gap-1.5">
+                            <USwitch
+                                :model-value="user.receives_order_notifications"
+                                size="xs"
+                                color="neutral"
+                                @update:model-value="toggleOrderNotifications(user)"
+                            />
+                            <span class="text-xs rk-text-muted">Notif. de pedidos</span>
                         </div>
                     </div>
                 </div>

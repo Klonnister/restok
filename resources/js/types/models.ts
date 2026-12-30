@@ -104,6 +104,7 @@ export type User = {
     role_alias: string | null
     status: 'pending' | 'active' | 'blocked'
     notes: string | null
+    receives_order_notifications: boolean
     avatar_url: string | null
     thumbnail_url: string | null
     created_at: string
