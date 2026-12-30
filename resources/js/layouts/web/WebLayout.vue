@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useColorMode } from '@vueuse/core'
 import { Link, usePage } from '@inertiajs/vue3'
 import { useCartStore } from '@/stores/cart'
@@ -19,7 +19,11 @@ const colorMode   = useColorMode()
 const isDark      = computed(() => colorMode.value === 'dark')
 const cart        = useCartStore()
 
+const mobileMenuOpen = ref(false)
+
 onMounted(() => cart.hydrate())
+
+watch(() => page.url, () => { mobileMenuOpen.value = false })
 
 function toggleDark() {
     colorMode.value = isDark.value ? 'light' : 'dark'
@@ -40,27 +44,63 @@ function toggleDark() {
                         />
                     </Link>
 
-                    <nav class="flex items-center gap-6">
+                    <nav class="flex items-center gap-1 sm:gap-6">
+                        <!-- Links: solo sm+ -->
                         <Link
                             v-for="link in navLinks"
                             :key="link.href"
                             :href="link.href"
-                            class="text-sm font-medium text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100 transition-colors"
+                            class="hidden sm:block text-sm font-medium text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100 transition-colors"
                         >
                             {{ link.label }}
                         </Link>
-                        <SearchOverlay />
-                        <CartDrawer />
-                        <UButton
-                            :icon="isDark ? 'i-lucide-sun' : 'i-lucide-moon'"
-                            variant="ghost"
-                            color="neutral"
-                            size="sm"
-                            @click="toggleDark"
-                        />
+
+                        <div class="flex items-center gap-1 sm:gap-2">
+                            <!-- Siempre visibles -->
+                            <SearchOverlay />
+                            <CartDrawer />
+                            <UButton
+                                :icon="isDark ? 'i-lucide-sun' : 'i-lucide-moon'"
+                                variant="ghost"
+                                color="neutral"
+                                size="md"
+                                @click="toggleDark"
+                            />
+    
+                            <!-- Hamburger: solo móvil -->
+                            <UButton
+                                class="sm:hidden"
+                                :icon="mobileMenuOpen ? 'i-lucide-x' : 'i-lucide-menu'"
+                                variant="ghost"
+                                color="neutral"
+                                size="md"
+                                @click="mobileMenuOpen = !mobileMenuOpen"
+                            />
+                        </div>
+
                     </nav>
                 </div>
             </header>
+
+            <!-- Drawer móvil (solo links) -->
+            <USlideover
+                v-model:open="mobileMenuOpen"
+                side="top"
+                :ui="{ content: 'top-16 max-h-[calc(100dvh-64px)] rounded-b-2xl', overlay: 'top-16' }"
+            >
+                <template #content>
+                    <nav class="px-4 py-4 flex flex-col gap-1">
+                        <Link
+                            v-for="link in navLinks"
+                            :key="link.href"
+                            :href="link.href"
+                            class="px-3 py-3 rounded-lg text-base font-medium text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors"
+                        >
+                            {{ link.label }}
+                        </Link>
+                    </nav>
+                </template>
+            </USlideover>
 
             <main class="flex-1 max-w-7xl w-full mx-auto">
                 <slot />

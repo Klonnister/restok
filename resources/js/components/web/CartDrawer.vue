@@ -16,28 +16,33 @@ watch(isOpen, (open) => {
 
 <template>
     <!-- SSR placeholder: static button with no badge (cart is always empty on server) -->
-    <button
-        v-if="!isMounted"
-        class="relative p-1 text-zinc-600 dark:text-zinc-400"
-        aria-label="Carrito"
-    >
-        <UIcon name="i-lucide-shopping-cart" class="size-5" />
-    </button>
+    <div v-if="!isMounted" class="relative">
+        <UButton
+            icon="i-lucide-shopping-cart"
+            variant="ghost"
+            color="neutral"
+            size="md"
+            aria-label="Carrito"
+        />
+    </div>
 
     <USlideover v-else v-model:open="isOpen" side="right" :ui="{ content: 'w-full sm:max-w-sm flex flex-col' }">
         <!-- Trigger -->
-        <button
-            class="relative p-1 text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100 transition-colors"
-            aria-label="Carrito"
-        >
-            <UIcon name="i-lucide-shopping-cart" class="size-5" />
+        <div class="relative">
+            <UButton
+                icon="i-lucide-shopping-cart"
+                variant="ghost"
+                color="neutral"
+                size="md"
+                aria-label="Carrito"
+            />
             <span
                 v-if="cart.count > 0"
-                class="absolute -top-1 -right-1 size-4 rounded-full bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 text-[10px] font-semibold flex items-center justify-center leading-none"
+                class="absolute -top-1 -right-1 size-4 rounded-full bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 text-[10px] font-semibold flex items-center justify-center leading-none pointer-events-none"
             >
                 {{ cart.count > 99 ? '99+' : cart.count }}
             </span>
-        </button>
+        </div>
 
         <template #content>
             <!-- Header -->

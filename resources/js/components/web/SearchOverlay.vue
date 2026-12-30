@@ -124,7 +124,7 @@ function close() {
             icon="i-lucide-search"
             variant="ghost"
             color="neutral"
-            size="sm"
+            size="md"
             aria-label="Buscar"
         />
 
