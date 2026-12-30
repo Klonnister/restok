@@ -6,7 +6,9 @@ use App\Http\Controllers\AI\TemplateController;
 use App\Http\Controllers\AI\TextController;
 use App\Http\Controllers\AI\UsageController;
 use App\Http\Controllers\Auth\AuthController;
+use App\Http\Controllers\Auth\ForgotPasswordController;
 use App\Http\Controllers\Auth\RegisterController;
+use App\Http\Controllers\Auth\ResetPasswordController;
 use App\Http\Controllers\BrandController;
 use App\Http\Controllers\BundleController;
 use App\Http\Controllers\CategoryController;
@@ -24,6 +26,7 @@ use App\Http\Controllers\Web\BundleCatalogController;
 use App\Http\Controllers\Web\CartController;
 use App\Http\Controllers\Web\CatalogController;
 use App\Http\Controllers\Web\CategoryCatalogController;
+use App\Http\Controllers\Web\CheckoutController;
 use App\Http\Controllers\Web\HomeController;
 use App\Http\Controllers\Web\SearchController;
 use Illuminate\Support\Facades\Route;
@@ -38,9 +41,15 @@ Route::get('/combos/{bundle:slug}', [BundleCatalogController::class, 'show'])->n
 
 Route::get('/buscar', SearchController::class)->middleware('throttle:30,1')->name('search');
 
+Route::get('/pedido', [CheckoutController::class, 'index'])->name('checkout');
+
 Route::middleware('throttle:60,1')->group(function () {
     Route::get('/carrito/productos', [CartController::class, 'resolveProducts'])->name('carrito.productos');
     Route::get('/carrito/bundles', [CartController::class, 'resolveBundles'])->name('carrito.bundles');
+    Route::get('/pedido/cupon', [CouponController::class, 'check'])->name('checkout.coupon');
+    Route::get('/pedido/cliente', [CheckoutController::class, 'lookupCustomer'])->name('checkout.customer')->middleware('throttle:10,1');
+    Route::post('/pedido/cliente', [CheckoutController::class, 'storeCustomer'])->name('checkout.customer.store');
+    Route::post('/pedido/cliente/verificar', [CheckoutController::class, 'verifyCustomer'])->name('checkout.customer.verify')->middleware('throttle:10,1');
 });
 
 Route::get('/nosotros', fn () => Inertia\Inertia::render('web/About'))->name('about');
@@ -52,6 +61,11 @@ Route::middleware('guest')->group(function () {
 
     Route::get('/register-admin', [RegisterController::class, 'create'])->name('register-admin');
     Route::post('/register-admin', [RegisterController::class, 'store'])->name('register-admin.store')->middleware('throttle:5,1');
+
+    Route::get('/recuperar-contrasena', [ForgotPasswordController::class, 'create'])->name('password.forgot');
+    Route::post('/recuperar-contrasena', [ForgotPasswordController::class, 'store'])->name('password.forgot.store')->middleware('throttle:5,1');
+    Route::get('/restablecer-contrasena/{token}', [ResetPasswordController::class, 'create'])->name('password.reset');
+    Route::post('/restablecer-contrasena', [ResetPasswordController::class, 'store'])->name('password.reset.store')->middleware('throttle:5,1');
 });
 
 Route::middleware('auth')->prefix('admin')->group(function () {
@@ -116,6 +130,7 @@ Route::middleware('auth')->prefix('admin')->group(function () {
         Route::post('/usuarios', [UserController::class, 'store'])->name('users.store');
         Route::put('/usuarios/{user}', [UserController::class, 'update'])->name('users.update');
         Route::patch('/usuarios/{user}/estado', [UserController::class, 'updateStatus'])->name('users.updateStatus');
+        Route::patch('/usuarios/{user}/notificaciones', [UserController::class, 'updateOrderNotifications'])->name('users.updateOrderNotifications');
         Route::delete('/usuarios/{user}', [UserController::class, 'destroy'])->name('users.destroy');
     });
 

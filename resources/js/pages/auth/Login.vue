@@ -88,7 +88,7 @@ function submit() {
             </UButton>
 
             <div>
-                <a href="#" class="text-sm rk-text-muted underline hover:rk-text-strong">
+                <a href="/recuperar-contrasena" class="text-sm rk-text-muted underline hover:rk-text-strong">
                     Olvidé mi contraseña
                 </a>
             </div>

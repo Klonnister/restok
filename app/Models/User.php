@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Notifications\ResetPasswordNotification;
 use App\Support\MediaLibrary\UserPathGenerator;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
@@ -29,10 +30,11 @@ use Spatie\Permission\Traits\HasRoles;
  * @property string|null $two_factor_recovery_codes
  * @property Carbon|null $two_factor_confirmed_at
  * @property string|null $remember_token
+ * @property bool $receives_order_notifications
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
-#[Fillable(['name', 'email', 'phone', 'password', 'status', 'notes', 'bg_color'])]
+#[Fillable(['name', 'email', 'phone', 'password', 'status', 'notes', 'bg_color', 'receives_order_notifications'])]
 #[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token'])]
 class User extends Authenticatable implements HasMedia, MustVerifyEmail
 {
@@ -54,6 +56,7 @@ class User extends Authenticatable implements HasMedia, MustVerifyEmail
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'receives_order_notifications' => 'boolean',
         ];
     }
 
@@ -77,5 +80,10 @@ class User extends Authenticatable implements HasMedia, MustVerifyEmail
         $this->addMediaConversion('cover')
             ->width(500)
             ->optimize();
+    }
+
+    public function sendPasswordResetNotification($token): void
+    {
+        $this->notify(new ResetPasswordNotification($token));
     }
 }

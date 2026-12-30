@@ -26,7 +26,7 @@ function toggleDark() {
 </script>
 
 <template>
-    <UApp>
+    <UApp :toaster="{ position: 'top-center' }">
         <div class="min-h-screen flex flex-col">
             <header class="border-b border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950">
                 <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">

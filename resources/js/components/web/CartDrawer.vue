@@ -182,6 +182,8 @@ watch(isOpen, (open) => {
                     color="neutral"
                     block
                     trailing-icon="i-lucide-arrow-right"
+                    href="/pedido"
+                    @click="isOpen = false"
                 />
             </div>
         </template>
