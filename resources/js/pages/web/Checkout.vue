@@ -7,6 +7,7 @@ import { formatMoney } from '@/composables/usePrice'
 import { useCartStore } from '@/stores/cart'
 import RegisterCustomerModal from '@/components/web/RegisterCustomerModal.vue'
 import TurnstileWidget from '@/components/TurnstileWidget.vue'
+import PageMeta from '@/components/PageMeta.vue'
 
 defineOptions({ layout: WebLayout })
 
@@ -81,6 +82,12 @@ const contactForm          = reactive({ name: '', email: '' })
 const turnstileToken = ref('')
 const turnstileRef   = useTemplateRef<{ reset: () => void }>('turnstile')
 const lookupDone     = ref(false)
+const lookupError    = ref('')
+
+const verifiedPin   = ref('')
+const isSubmitting  = ref(false)
+const orderError    = ref('')
+const orderSuccess  = ref(false)
 
 const showTurnstile = computed(() => {
     const digits = phoneRaw.value.replace(/\D/g, '')
@@ -115,6 +122,7 @@ watch(pinVerifyValue, async (val) => {
         })
         const data = await res.json()
         if (res.ok) {
+            verifiedPin.value      = val.join('')
             customerVerified.value = true
             contactForm.name       = customerFound.value!.name
             contactForm.email      = customerFound.value!.email ?? ''
@@ -130,9 +138,10 @@ watch(pinVerifyValue, async (val) => {
     }
 })
 
-function onCustomerRegistered(customer: { id: number; name: string; email: string | null }) {
-    customerFound.value    = customer
+function onCustomerRegistered(customer: { id: number; name: string; email: string | null; pin: string }) {
+    customerFound.value    = { id: customer.id, name: customer.name, email: customer.email }
     customerVerified.value = true
+    verifiedPin.value      = customer.pin
     contactForm.name       = customer.name
     contactForm.email      = customer.email ?? ''
 }
@@ -151,6 +160,8 @@ async function doLookup(digits: string): Promise<void> {
         lookupDone.value = true
         if (data.found) {
             customerFound.value = data.customer
+        } else if (data.blocked) {
+            lookupError.value = data.message
         } else {
             showNewCustomerModal.value = true
         }
@@ -170,8 +181,11 @@ watch(phoneRaw, () => {
     pinVerifyError.value       = ''
     showNewCustomerModal.value = false
     lookupDone.value           = false
+    lookupError.value          = ''
     turnstileRef.value?.reset()
     turnstileToken.value       = ''
+    verifiedPin.value          = ''
+    orderError.value           = ''
 })
 
 watch(turnstileToken, (token) => {
@@ -181,17 +195,77 @@ watch(turnstileToken, (token) => {
         doLookup(digits)
     }
 })
+
+// ─── Order submission ─────────────────────────────────────────────────────────
+
+async function submitOrder() {
+    isSubmitting.value = true
+    orderError.value   = ''
+    try {
+        const res  = await fetch('/pedido', {
+            method:  'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Accept':       'application/json',
+                'X-XSRF-TOKEN': getCsrfToken(),
+            },
+            body: JSON.stringify({
+                customer_id:    customerFound.value!.id,
+                pin:            verifiedPin.value,
+                customer_name:  contactForm.name,
+                customer_email: contactForm.email || null,
+                coupon_code:    appliedCoupon.value?.code ?? null,
+                items: cart.resolvedItems.map(item => ({
+                    type:       item.type,
+                    product_id: item.type === 'product' ? item.id : null,
+                    bundle_id:  item.type === 'bundle'  ? item.id : null,
+                    quantity:   item.quantity,
+                })),
+            }),
+        })
+        const data = await res.json()
+
+        if (res.ok) {
+            cart.clear()
+            orderSuccess.value = true
+        } else if (res.status === 422) {
+            orderError.value = data.message ?? 'Verifica la información e intenta de nuevo.'
+        } else {
+            orderError.value = 'Error del servidor. Intenta de nuevo.'
+        }
+    } catch {
+        orderError.value = 'Error de conexión. Intenta de nuevo.'
+    } finally {
+        isSubmitting.value = false
+    }
+}
 </script>
 
 <template>
+    <PageMeta title="Realizar pedido" />
+
     <div class="min-h-screen py-8">
         <div class="max-w-4xl mx-auto px-4 lg:px-8">
 
             <!-- Page title -->
             <h1 class="text-2xl font-bold text-zinc-900 dark:text-zinc-100 mb-8 text-center">Checkout</h1>
 
+            <!-- Success state -->
+            <div v-if="orderSuccess" class="mt-16 flex flex-col items-center text-center space-y-4">
+                <div class="size-20 rounded-full bg-green-100 dark:bg-green-900/30 flex items-center justify-center">
+                    <UIcon name="i-lucide-check" class="size-10 text-green-600 dark:text-green-400" />
+                </div>
+                <h2 class="text-xl font-semibold text-zinc-900 dark:text-zinc-100">¡Pedido recibido!</h2>
+                <p class="text-sm text-zinc-500 dark:text-zinc-400 max-w-xs">
+                    Tu pedido fue enviado exitosamente. Pronto nos comunicaremos contigo.
+                </p>
+                <Link href="/catalogo" class="mt-4 inline-block text-sm font-medium text-zinc-900 dark:text-zinc-100 underline underline-offset-2">
+                    Seguir comprando
+                </Link>
+            </div>
+
             <!-- Stepper — header constrained so 2 steps don't stretch the full viewport -->
-            <UStepper
+            <UStepper v-else
                 ref="stepper"
                 v-model="currentStep"
                 :items="steps"
@@ -355,6 +429,11 @@ watch(turnstileToken, (token) => {
                                 </div>
                             </UFormField>
 
+                            <!-- Blocked customer error -->
+                            <p v-if="lookupError" class="text-sm text-yellow-600 dark:text-yellow-400">
+                                {{ lookupError }}
+                            </p>
+
                             <!-- Turnstile — gating the lookup -->
                             <div v-if="showTurnstile" class="flex justify-center py-2">
                                 <TurnstileWidget
@@ -395,7 +474,18 @@ watch(turnstileToken, (token) => {
                                 <UFormField label="Correo electrónico">
                                     <UInput v-model="contactForm.email" type="email" placeholder="correo@ejemplo.com" class="w-full" />
                                 </UFormField>
-                                <UButton label="Hacer pedido" color="neutral" trailing-icon="i-lucide-shopping-bag" block disabled />
+                                <UButton
+                                    label="Hacer pedido"
+                                    color="neutral"
+                                    trailing-icon="i-lucide-shopping-bag"
+                                    block
+                                    :loading="isSubmitting"
+                                    :disabled="!contactForm.name.trim() || isSubmitting"
+                                    @click="submitOrder"
+                                />
+                                <p v-if="orderError" class="text-sm text-red-500 dark:text-red-400 text-center">
+                                    {{ orderError }}
+                                </p>
                             </template>
                         </div>
 

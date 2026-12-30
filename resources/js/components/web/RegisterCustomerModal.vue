@@ -12,7 +12,7 @@ const props = defineProps<{
 
 const emit = defineEmits<{
     'update:open': [value: boolean]
-    'registered':  [customer: { id: number; name: string; email: string | null }]
+    'registered':  [customer: { id: number; name: string; email: string | null; pin: string }]
 }>()
 
 const page        = usePage()
@@ -78,7 +78,7 @@ async function submit() {
         const data = await res.json()
 
         if (res.ok) {
-            emit('registered', data.customer)
+            emit('registered', { ...data.customer, pin: form.pin.join('') })
             emit('update:open', false)
         } else if (res.status === 422) {
             const errs = data.errors as Record<string, string[]>
