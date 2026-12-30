@@ -13,6 +13,8 @@ const page = usePage<{
     flash:        { error?: string; success?: string }
 }>()
 
+const companyMeta = computed(() => (page.props as any).companyMeta as { name: string; logo: string | null })
+
 function can(permission: string): boolean {
     return (page.props.auth?.permissions ?? []).includes(permission)
 }
@@ -161,7 +163,7 @@ watch(() => page.url, () => { mobileMenuOpen.value = false })
     <div class="min-h-screen flex">
         <!-- ── Top bar mobile ─────────────────────────────────────────── -->
         <div class="lg:hidden fixed top-0 inset-x-0 z-40 h-14 rk-bg-elevated border-b rk-border-muted flex items-center justify-between px-4">
-            <img src="/images/logos/logo-color.png" alt="Logo" class="h-8 w-auto object-contain" />
+            <img :src="companyMeta.logo ?? '/images/logos/logo-color.png'" alt="Logo" class="h-8 w-auto object-contain" />
             <button
                 type="button"
                 class="p-2 rounded rk-text-muted hover:rk-text-strong hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors"
@@ -432,7 +434,7 @@ watch(() => page.url, () => { mobileMenuOpen.value = false })
                 href="/admin/configuraciones/perfil"
                 class="p-4 flex items-center gap-3 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors"
             >
-                <img src="/images/logos/logo-color.png" alt="Logo" class="h-10 w-auto shrink-0 object-contain scale-115" />
+                <img :src="companyMeta.logo ?? '/images/logos/logo-color.png'" alt="Logo" class="h-10 w-auto shrink-0 object-contain scale-115" />
                 <div class="min-w-0">
                     <p class="text-sm font-medium truncate rk-text-strong">{{ user?.name ?? 'Usuario' }}</p>
                     <p class="text-xs truncate rk-text-muted">Administrador</p>

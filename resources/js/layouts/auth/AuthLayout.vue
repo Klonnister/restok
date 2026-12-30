@@ -1,7 +1,10 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useColorMode } from '@vueuse/core'
+import { usePage } from '@inertiajs/vue3'
 
+const page = usePage()
+const companyMeta = computed(() => (page.props as any).companyMeta as { name: string; logo: string | null })
 const colorMode = useColorMode()
 const isDark = computed(() => colorMode.value === 'dark')
 
@@ -20,7 +23,7 @@ function toggleDark() {
                 style="background-image: url('/images/decoration/login.jpg')"
             >
                 <div class="absolute top-5 left-5">
-                    <img src="/images/logos/logo-color.png" alt="Logo" class="h-24" />
+                    <img :src="companyMeta.logo ?? '/images/logos/logo-color.png'" alt="Logo" class="h-24" />
                 </div>
 
                 <button
@@ -36,7 +39,7 @@ function toggleDark() {
             <div class="w-full lg:w-1/2 rk-bg-surface flex items-center justify-center px-12 py-10 min-h-screen">
                 <div class="w-full max-w-xs">
                     <img
-                        src="/images/logos/logo-color.png"
+                        :src="companyMeta.logo ?? '/images/logos/logo-color.png'"
                         alt="Logo"
                         class="h-32 mb-8 mx-auto lg:hidden"
                     />

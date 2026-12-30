@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted } from 'vue'
 import { useColorMode } from '@vueuse/core'
-import { Link } from '@inertiajs/vue3'
+import { Link, usePage } from '@inertiajs/vue3'
 import { useCartStore } from '@/stores/cart'
 import SearchOverlay from '@/components/web/SearchOverlay.vue'
 import CartDrawer from '@/components/web/CartDrawer.vue'
@@ -13,9 +13,11 @@ const navLinks = [
     { label: 'Nosotros', href: '/nosotros' },
 ]
 
-const colorMode = useColorMode()
-const isDark    = computed(() => colorMode.value === 'dark')
-const cart      = useCartStore()
+const page        = usePage()
+const companyMeta = computed(() => (page.props as any).companyMeta as { name: string; logo: string | null })
+const colorMode   = useColorMode()
+const isDark      = computed(() => colorMode.value === 'dark')
+const cart        = useCartStore()
 
 onMounted(() => cart.hydrate())
 
@@ -32,7 +34,7 @@ function toggleDark() {
                 <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
                     <Link href="/" class="shrink-0">
                         <img
-                            src="/images/logos/logo-color.png"
+                            :src="companyMeta.logo ?? '/images/logos/logo-color.png'"
                             alt="Logo"
                             class="h-12 w-auto object-contain"
                         />
