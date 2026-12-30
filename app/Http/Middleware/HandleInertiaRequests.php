@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\CompanyMeta;
 use App\Models\ProductType;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
@@ -47,6 +48,9 @@ class HandleInertiaRequests extends Middleware
                 'permissions' => $request->user()
                     ? $request->user()->getAllPermissions()->pluck('name')
                     : [],
+                'roles' => $request->user()
+                    ? $request->user()->getRoleNames()
+                    : [],
             ],
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
             'productTypes' => ProductType::orderBy('id')->get(['id', 'code', 'icon', 'name', 'accepts_orders', 'accepts_brand', 'accepts_category']),
@@ -56,6 +60,12 @@ class HandleInertiaRequests extends Middleware
                 'generated_password' => fn () => session('generated_password'),
             ],
             'turnstileSiteKey' => config('services.turnstile.site_key'),
+            'companyMeta' => fn () => [
+                'name' => CompanyMeta::where('code', 'name')->value('value') ?? config('app.name'),
+                'logo' => ($logo = CompanyMeta::where('code', 'logo')->value('value'))
+                    ? (str_starts_with($logo, 'http') ? $logo : asset($logo))
+                    : null,
+            ],
         ];
     }
 }

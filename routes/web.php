@@ -50,10 +50,10 @@ Route::middleware('throttle:60,1')->group(function () {
     Route::get('/pedido/cliente', [CheckoutController::class, 'lookupCustomer'])->name('checkout.customer')->middleware('throttle:10,1');
     Route::post('/pedido/cliente', [CheckoutController::class, 'storeCustomer'])->name('checkout.customer.store');
     Route::post('/pedido/cliente/verificar', [CheckoutController::class, 'verifyCustomer'])->name('checkout.customer.verify')->middleware('throttle:10,1');
+    Route::post('/pedido', [CheckoutController::class, 'storeOrder'])->name('checkout.order.store')->middleware('throttle:10,1');
 });
 
 Route::get('/nosotros', fn () => Inertia\Inertia::render('web/About'))->name('about');
-Route::get('/forbidden', fn () => Inertia\Inertia::render('errors/403'))->name('forbidden');
 
 Route::middleware('guest')->group(function () {
     Route::get('/admin', [AuthController::class, 'create'])->name('admin');
