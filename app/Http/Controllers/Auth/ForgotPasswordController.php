@@ -22,6 +22,12 @@ class ForgotPasswordController extends Controller
     {
         $user = User::where('email', $request->email)->first();
 
+        if ($user && $user->status === 'blocked') {
+            throw ValidationException::withMessages([
+                'email' => 'Tu cuenta se encuentra desactivada. Contáctanos para recibir asistencia.',
+            ]);
+        }
+
         if ($user && $user->hasRole('customer')) {
             throw ValidationException::withMessages([
                 'email' => 'No es posible recuperar la contraseña para este usuario. Contáctanos si necesitas ayuda.',

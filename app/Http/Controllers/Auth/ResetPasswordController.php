@@ -26,6 +26,14 @@ class ResetPasswordController extends Controller
 
     public function store(ResetPasswordRequest $request): RedirectResponse
     {
+        $user = User::where('email', $request->email)->first();
+
+        if ($user && $user->status === 'blocked') {
+            throw ValidationException::withMessages([
+                'email' => 'Tu cuenta se encuentra desactivada. Contáctanos para recibir asistencia.',
+            ]);
+        }
+
         $status = Password::reset(
             $request->only('email', 'password', 'password_confirmation', 'token'),
             function (User $user, string $password) {
