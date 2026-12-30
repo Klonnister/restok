@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { Head, Link } from '@inertiajs/vue3'
+import { Link } from '@inertiajs/vue3'
+import PageMeta from '@/components/PageMeta.vue'
 import WebLayout from '@/layouts/web/WebLayout.vue'
 import { formatMoney } from '@/composables/usePrice'
 import { parseMarkdown } from '@/utils/markdown'
@@ -14,7 +15,11 @@ const descriptionHtml = computed(() => parseMarkdown(props.product.description))
 </script>
 
 <template>
-    <Head :title="product.name" />
+    <PageMeta
+        :title="product.name"
+        :description="product.description ?? undefined"
+        :image="product.image_url"
+    />
 
     <div class="p-4 lg:p-8">
 

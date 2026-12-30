@@ -2,6 +2,7 @@
 import { useForm } from '@inertiajs/vue3'
 import ResetPasswordController from '@/actions/App/Http/Controllers/Auth/ResetPasswordController'
 import AuthLayout from '@/layouts/auth/AuthLayout.vue'
+import PageMeta from '@/components/PageMeta.vue'
 
 defineOptions({ layout: AuthLayout })
 
@@ -25,6 +26,8 @@ function submit() {
 </script>
 
 <template>
+    <PageMeta title="Restablecer contraseña" />
+
     <div class="space-y-6">
         <div>
             <h1 class="text-3xl font-bold rk-text-strong">

@@ -5,6 +5,7 @@ import register from '@/routes/register-admin'
 import PhoneInput from '@/components/PhoneInput.vue'
 import AuthLayout from '@/layouts/auth/AuthLayout.vue'
 import TurnstileWidget from '@/components/TurnstileWidget.vue'
+import PageMeta from '@/components/PageMeta.vue'
 
 defineOptions({ layout: AuthLayout });
 
@@ -30,6 +31,8 @@ function submit() {
 </script>
 
 <template>
+    <PageMeta title="Crear cuenta" description="Crea tu usuario para acceder al panel de administración." />
+
     <div class="space-y-6">
         <h1 class="text-3xl font-bold rk-text-strong">
             Crear cuenta

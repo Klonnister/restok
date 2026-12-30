@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { Head, Link } from '@inertiajs/vue3'
+import { Link } from '@inertiajs/vue3'
+import PageMeta from '@/components/PageMeta.vue'
 import WebLayout from '@/layouts/web/WebLayout.vue'
 import ProductCard from '@/components/web/ProductCard.vue'
 import BundleCard from '@/components/web/BundleCard.vue'
@@ -21,7 +22,10 @@ defineProps<{
 </script>
 
 <template>
-    <Head title="Inicio" />
+    <PageMeta
+        title="Inicio"
+        description="Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua."
+    />
 
     <!-- Hero -->
     <section

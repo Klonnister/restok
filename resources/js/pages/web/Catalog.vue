@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { Head, Link } from '@inertiajs/vue3'
+import { Link } from '@inertiajs/vue3'
+import PageMeta from '@/components/PageMeta.vue'
 import WebLayout from '@/layouts/web/WebLayout.vue'
 import ProductCatalog from '@/components/web/ProductCatalog.vue'
 import type { Brand, CatalogFilterOption, CatalogFilters as FiltersType, Category, Paginator, Product } from '@/types'
@@ -20,7 +21,10 @@ defineProps<{
 </script>
 
 <template>
-    <Head title="Catálogo" />
+    <PageMeta
+        title="Catálogo"
+        description="Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua."
+    />
 
     <ProductCatalog
         :products="products"

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { router } from '@inertiajs/vue3'
-import { Head } from '@inertiajs/vue3'
+import PageMeta from '@/components/PageMeta.vue'
 import { computed, ref, watch } from 'vue'
 import { useDebounceFn } from '@vueuse/core'
 import WebLayout from '@/layouts/web/WebLayout.vue'
@@ -95,7 +95,10 @@ function toggleSort(field: 'name' | 'price') {
 </script>
 
 <template>
-    <Head title="Combos" />
+    <PageMeta
+        title="Combos"
+        description="Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua."
+    />
 
     <div class="p-4 lg:p-8">
 

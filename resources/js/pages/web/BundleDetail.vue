@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { Head, Link } from '@inertiajs/vue3'
+import { Link } from '@inertiajs/vue3'
+import PageMeta from '@/components/PageMeta.vue'
 import { computed } from 'vue'
 import WebLayout from '@/layouts/web/WebLayout.vue'
 import ProductCard from '@/components/web/ProductCard.vue'
@@ -27,7 +28,11 @@ const productsAsCards = computed(() =>
 </script>
 
 <template>
-    <Head :title="bundle.name" />
+    <PageMeta
+        :title="bundle.name"
+        :description="bundle.description ?? undefined"
+        :image="bundle.image_url"
+    />
 
     <div class="p-4 lg:p-8">
 

@@ -1,12 +1,15 @@
 <script setup lang="ts">
-import { Head } from '@inertiajs/vue3'
 import WebLayout from '@/layouts/web/WebLayout.vue'
+import PageMeta from '@/components/PageMeta.vue'
 
 defineOptions({ layout: WebLayout })
 </script>
 
 <template>
-    <Head title="Nosotros" />
+    <PageMeta
+        title="Nosotros"
+        description="Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua."
+    />
 
     <!-- Banner image -->
     <div class="relative w-full h-72 sm:h-96 lg:h-120 overflow-hidden bg-zinc-900">

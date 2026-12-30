@@ -5,6 +5,7 @@ import { useToast } from '@nuxt/ui/composables/useToast'
 import ForgotPasswordController from '@/actions/App/Http/Controllers/Auth/ForgotPasswordController'
 import AuthLayout from '@/layouts/auth/AuthLayout.vue'
 import TurnstileWidget from '@/components/TurnstileWidget.vue'
+import PageMeta from '@/components/PageMeta.vue'
 
 defineOptions({ layout: AuthLayout })
 
@@ -33,6 +34,8 @@ function submit() {
 </script>
 
 <template>
+    <PageMeta title="Recuperar contraseña" />
+
     <div class="space-y-6">
         <div>
             <h1 class="text-3xl font-bold rk-text-strong">

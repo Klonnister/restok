@@ -64,7 +64,7 @@ class HandleInertiaRequests extends Middleware
                 'name' => CompanyMeta::where('code', 'name')->value('value') ?? config('app.name'),
                 'logo' => ($logo = CompanyMeta::where('code', 'logo')->value('value'))
                     ? (str_starts_with($logo, 'http') ? $logo : asset($logo))
-                    : null,
+                    : asset('images/logos/logo-color.png'),
             ],
         ];
     }

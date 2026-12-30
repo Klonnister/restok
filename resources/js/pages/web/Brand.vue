@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { router } from '@inertiajs/vue3'
-import { Head } from '@inertiajs/vue3'
+import PageMeta from '@/components/PageMeta.vue'
 import WebLayout from '@/layouts/web/WebLayout.vue'
 import ProductCatalog from '@/components/web/ProductCatalog.vue'
 import type { Category, CatalogFilterOption, CatalogFilters as FiltersType, Paginator, Product } from '@/types'
@@ -26,7 +26,7 @@ function applyCategoryFilter(slug: string) {
 </script>
 
 <template>
-    <Head :title="brand.name" />
+    <PageMeta :title="brand.name" :image="brand.logo_url" />
 
     <ProductCatalog
         :products="products"
