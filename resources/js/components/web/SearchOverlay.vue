@@ -152,7 +152,7 @@ function close() {
                         >
                             Buscar
                         </button>
-                        <button
+                        <!-- <button
                             class="flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-medium transition-colors"
                             :class="mode === 'vector'
                                 ? 'bg-zinc-900 text-white dark:bg-white dark:text-zinc-900'
@@ -161,7 +161,7 @@ function close() {
                         >
                             <UIcon name="i-lucide-sparkles" class="size-3.5" />
                             Recomiéndame
-                        </button>
+                        </button> -->
                         <span
                             v-if="mode === 'vector'"
                             class="ml-1 text-xs text-zinc-400 dark:text-zinc-500"
