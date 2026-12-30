@@ -474,18 +474,21 @@ async function submitOrder() {
                                 <UFormField label="Correo electrónico">
                                     <UInput v-model="contactForm.email" type="email" placeholder="correo@ejemplo.com" class="w-full" />
                                 </UFormField>
-                                <UButton
-                                    label="Hacer pedido"
-                                    color="neutral"
-                                    trailing-icon="i-lucide-shopping-bag"
-                                    block
-                                    :loading="isSubmitting"
-                                    :disabled="!contactForm.name.trim() || isSubmitting"
-                                    @click="submitOrder"
-                                />
-                                <p v-if="orderError" class="text-sm text-red-500 dark:text-red-400 text-center">
-                                    {{ orderError }}
-                                </p>
+                                <!-- Botón: solo visible en lg+ -->
+                                <div class="hidden lg:block space-y-2">
+                                    <UButton
+                                        label="Hacer pedido"
+                                        color="neutral"
+                                        trailing-icon="i-lucide-shopping-bag"
+                                        block
+                                        :loading="isSubmitting"
+                                        :disabled="!contactForm.name.trim() || isSubmitting"
+                                        @click="submitOrder"
+                                    />
+                                    <p v-if="orderError" class="text-sm text-red-500 dark:text-red-400 text-center">
+                                        {{ orderError }}
+                                    </p>
+                                </div>
                             </template>
                         </div>
 
@@ -590,6 +593,22 @@ async function submitOrder() {
                                     </span>
                                 </div>
                             </div>
+                        </div>
+
+                        <!-- Réplica del botón: solo visible en móvil (< lg), debajo del resumen -->
+                        <div v-if="customerVerified" class="lg:hidden space-y-2">
+                            <UButton
+                                label="Hacer pedido"
+                                color="neutral"
+                                trailing-icon="i-lucide-shopping-bag"
+                                block
+                                :loading="isSubmitting"
+                                :disabled="!contactForm.name.trim() || isSubmitting"
+                                @click="submitOrder"
+                            />
+                            <p v-if="orderError" class="text-sm text-red-500 dark:text-red-400 text-center">
+                                {{ orderError }}
+                            </p>
                         </div>
 
                     </div>
