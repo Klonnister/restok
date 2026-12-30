@@ -11,7 +11,7 @@ class CompanyMetaSeeder extends Seeder
     {
         $entries = [
             'name' => 'Restok',
-            'logo' => url('/images/logos/logo-color.png'),
+            'logo' => '/images/logos/logo-color.png',
         ];
 
         foreach ($entries as $code => $value) {

@@ -17,18 +17,21 @@ class UserSeeder extends Seeder
                 'name' => 'Dev',
                 'password' => Hash::make('venus1234'),
                 'status' => 'active',
+                'email_verified_at' => now(),
+                'receives_order_notifications' => true,
             ]
         );
 
         $dev->syncRoles('dev');
 
         $owner = User::firstOrCreate(
-            ['email' => 'owner@restok.test'],
+            ['email' => 'dennishumher25@hotmail.com'],
             [
                 'name' => 'Owner',
                 'password' => Hash::make('venus1234'),
                 'status' => 'active',
                 'email_verified_at' => now(),
+                'receives_order_notifications' => true,
             ]
         );
 
@@ -41,6 +44,7 @@ class UserSeeder extends Seeder
                 'password' => Hash::make('venus1234'),
                 'status' => 'active',
                 'email_verified_at' => now(),
+                'receives_order_notifications' => true,
             ]
         );
 
